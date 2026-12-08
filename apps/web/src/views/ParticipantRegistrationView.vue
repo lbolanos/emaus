@@ -211,7 +211,9 @@ const successScreen = ref<SuccessScreenInfo | null>(null)
 // "San Miguel Arcángel" → SMA-7. El número es el idOnRetreat operativo que
 // imprimen gafetes y listados; el prefijo sólo vive en esta pantalla.
 const retreatInitials = computed(() => {
-  const parish = (retreatData.value?.parish ?? '').trim()
+  // String(): retreatData llega tipado como any del fetch p\u00fablico, y sin esto
+  // los callbacks de filter/map pierden el tipo contextual (TS7006 en CI).
+  const parish = String(retreatData.value?.parish ?? '').trim()
   if (!parish) return ''
   return parish
     .split(/\s+/)
