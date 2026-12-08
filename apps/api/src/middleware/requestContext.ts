@@ -19,6 +19,7 @@ export function requestContextMiddleware(
 ): void {
 	const authReq = req as AuthenticatedRequest;
 	const idempotencyKey = readIdempotencyKey(req);
+	const mcpAuth = (req as any).mcpAuth as { tokenId: string } | undefined;
 	const ctx = {
 		userId: authReq.user?.id ?? null,
 		ip: req.ip ?? null,
@@ -26,6 +27,8 @@ export function requestContextMiddleware(
 		idempotencyKey: idempotencyKey || null,
 		clientTime: idempotencyKey ? readClientTime(req.get('X-Client-Time')) : null,
 		fromOutbox: Boolean(idempotencyKey) && req.get('X-Outbox-Sync') === '1',
+		channel: mcpAuth ? ('mcp' as const) : undefined,
+		apiTokenId: mcpAuth?.tokenId ?? null,
 	};
 	auditContext.run(ctx, () => next());
 }

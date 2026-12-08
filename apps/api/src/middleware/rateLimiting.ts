@@ -13,7 +13,10 @@ export const passwordResetLimiter = rateLimit({
 	},
 	standardHeaders: true,
 	legacyHeaders: false,
-	keyGenerator: (req: Request) => req.ip || 'unknown',
+	// MCP (fix specs/mcp-server): el loopback comparte IP — por usuario cuando
+	// va por bearer, por IP para el resto.
+	keyGenerator: (req: Request) =>
+		(req as any).mcpAuth ? `u:${(req.user as any)?.id}` : req.ip || 'unknown',
 	handler: (req: Request, res: Response) => {
 		console.warn(`⚠️  Rate limit - Password reset: IP=${req.ip}, Email=${req.body.email}`);
 		res.status(429).json({
