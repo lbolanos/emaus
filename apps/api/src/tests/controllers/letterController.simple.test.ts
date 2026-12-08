@@ -13,17 +13,6 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
-jest.mock('@/middleware/authorization', () => {
-	const actual = jest.requireActual('@/middleware/authorization');
-	return {
-		...actual,
-		authorizationService: {
-			...actual.authorizationService,
-			hasRetreatAccess: jest.fn(),
-			hasPermission: jest.fn(),
-		},
-	};
-});
 jest.mock('@/services/domainAuditService', () => {
 	const actual = jest.requireActual('@/services/domainAuditService');
 	return {
@@ -50,7 +39,15 @@ import {
 } from '@/controllers/letterController';
 
 const getDS = () => (TestDataFactory as any)['testDataSource'];
-const mockedHasRetreatAccess = authorizationService.hasRetreatAccess as jest.Mock;
+// SIN factory mock de authorization: checkRetreatPermission (función real del
+// módulo) usa la instancia interna del singleton, no el export — espiar el
+// singleton es lo único que la alcanza.
+const mockedHasRetreatAccess = jest
+	.spyOn(authorizationService, 'hasRetreatAccess')
+	.mockResolvedValue(true);
+const mockedHasPermissionInRetreat = jest
+	.spyOn(authorizationService, 'hasPermissionInRetreat')
+	.mockResolvedValue(true);
 
 const mockRes = () => {
 	// 200 como default: Express responde 200 si el handler solo llama res.json().
@@ -125,13 +122,14 @@ describe('letterController (integration)', () => {
 		retreat = await TestDataFactory.createTestRetreat();
 		letterId = await seedLetter();
 		mockedHasRetreatAccess.mockResolvedValue(true);
+		mockedHasPermissionInRetreat.mockResolvedValue(true);
 	});
 
 	describe('reviewLetterHandler', () => {
 		it('aprueba y sella reviewedAt/reviewedBy; audit con letterId y status', async () => {
 			const req = fakeReq({ params: { id: letterId }, body: { status: 'approved' } });
-			const res = mockRes();
-			await reviewLetterHandler(req, res);
+			const res = mockRes();;
+			await reviewLetterHandler(req, res);;
 
 			expect(res.statusCode).toBe(200);
 			expect(res.body.letter.status).toBe('approved');

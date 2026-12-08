@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import { domainAuditService } from '../services/domainAuditService';
 import { DomainAuditAction } from '@repo/types';
 import { s3Service } from '../services/s3Service';
@@ -122,8 +122,7 @@ export const getLetterHandler = async (req: Request, res: Response) => {
 	try {
 		const detail = await getLetterDetail(req.params.id);
 		if (!detail) return res.status(404).json({ message: 'Carta no encontrada' });
-		const userId = (req as any).user?.id;
-		const allowed = await authorizationService.hasRetreatAccess(userId, detail.letter.retreatId);
+		const allowed = await checkRetreatPermission(req, detail.letter.retreatId);
 		if (!allowed) return res.status(403).json({ message: 'Forbidden' });
 		void domainAuditService.log({
 			action: DomainAuditAction.LETTER_INBOX_VIEW,
@@ -151,7 +150,7 @@ export const reviewLetterHandler = async (req: Request, res: Response) => {
 		// tener acceso al retiro de ESA carta (regla anti-IDOR del repo).
 		const target = await getLetterRetreatId(req.params.id);
 		if (!target) return res.status(404).json({ message: 'Carta no encontrada' });
-		if (!(await authorizationService.hasRetreatAccess(userId, target.retreatId))) {
+		if (!(await checkRetreatPermission(req, target.retreatId))) {
 			return res.status(403).json({ message: 'Forbidden' });
 		}
 		const letter = await reviewLetter(target.id, status, userId);

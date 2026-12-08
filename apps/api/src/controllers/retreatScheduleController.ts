@@ -4,7 +4,7 @@ import {
 	ScheduleNotFoundError,
 	ScheduleForeignReferenceError,
 } from '../services/retreatScheduleService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import { assignmentDocumentsService } from '../services/assignmentDocumentsService';
 import { emitScheduleBell } from '../realtime';
 import { suggestForItems } from '../services/responsabilityMatcher';
@@ -14,9 +14,9 @@ import { getDefaultCharlas } from '../services/responsabilityService';
 import { parseOccurredAt, InvalidOccurredAtError } from '../utils/occurredAt';
 
 const checkRetreatAccess = async (req: Request, retreatId: string): Promise<boolean> => {
-	const userId = (req.user as any)?.id;
-	if (!userId) return false;
-	return authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return checkRetreatPermission(req, retreatId);
 };
 
 const mapError = (res: Response, err: unknown) => {

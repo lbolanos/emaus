@@ -12,7 +12,10 @@ import {
 	searchSpeakers as searchSpeakersService,
 	createAndAssignSpeaker as createAndAssignSpeakerService,
 } from '../services/responsabilityService';
-import { authorizationService } from '../middleware/authorization';
+import {
+	checkRetreatPermission,
+	ensureRetreatAccess,
+} from '../middleware/authorization';
 import {
 	charlaDocumentation,
 	responsibilityDocumentation,
@@ -24,11 +27,9 @@ const checkRetreatAccess = async (req: Request, retreatId: string): Promise<bool
 	if (!req.user) {
 		return false;
 	}
-	const userId = (req.user as any)?.id;
-	if (!userId) {
-		return false;
-	}
-	return await authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return await checkRetreatPermission(req, retreatId);
 };
 
 export const getAllResponsibilities = async (req: Request, res: Response, next: NextFunction) => {
@@ -88,6 +89,13 @@ export const createResponsability = async (req: Request, res: Response, next: Ne
 
 export const updateResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(req.params.id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Retreat responsability not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const updatedResponsability = await updateResponsabilityService(req.params.id, req.body);
 		if (updatedResponsability) {
 			res.json(updatedResponsability);
@@ -101,6 +109,13 @@ export const updateResponsability = async (req: Request, res: Response, next: Ne
 
 export const deleteResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(req.params.id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Retreat responsability not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		await deleteResponsabilityService(req.params.id);
 		res.status(204).send();
 	} catch (error) {
@@ -115,6 +130,13 @@ export const assignResponsability = async (req: Request, res: Response, next: Ne
 		if (!participantId) {
 			return res.status(400).json({ message: 'Participant ID is required' });
 		}
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Responsability or participant not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const responsability = await assignResponsabilityToParticipantService(id, participantId);
 		if (!responsability) {
 			return res.status(404).json({ message: 'Responsability or participant not found' });
@@ -128,6 +150,13 @@ export const assignResponsability = async (req: Request, res: Response, next: Ne
 export const removeResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id, participantId } = req.params;
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Responsability or participant not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const responsability = await removeResponsabilityFromParticipantService(id, participantId);
 		if (!responsability) {
 			return res.status(404).json({

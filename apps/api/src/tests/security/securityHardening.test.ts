@@ -874,7 +874,9 @@ describe('MEDIUM-P2-5: userManagement retreat access check', () => {
 			path.join(__dirname, '../../controllers/userManagementController.ts'),
 			'utf8',
 		);
-		expect(controllerFile).toContain('authorizationService.hasRetreatAccess');
+		// Desde el cruce por retiro (2026-12-08) el chequeo pasa por
+		// checkRetreatPermission — más estricto que el acceso simple.
+		expect(controllerFile).toContain('checkRetreatPermission');
 		expect(controllerFile).toContain('You do not have access to this retreat');
 	});
 
@@ -1288,29 +1290,43 @@ describe('MEDIUM-P3-8: Retreat bed controller has retreat access check', () => {
 		expect(controllerFile).toContain("from '../middleware/authorization'");
 	});
 
-	it('should check hasRetreatAccess in assignParticipantToBed', () => {
+	it('should check the retreat-scoped permission in assignParticipantToBed', () => {
 		const controllerFile = fs.readFileSync(
 			path.join(__dirname, '../../controllers/retreatBedController.ts'),
 			'utf8',
 		);
-		// Should contain the retreat access check pattern
-		expect(controllerFile).toContain('hasRetreatAccess');
+		// Since the retreat-scoped fix (2026-12-08) the in-transaction check is
+		// hasPermissionInRetreat — stricter than the old access-only check.
+		expect(controllerFile).toContain('hasPermissionInRetreat');
 		expect(controllerFile).toContain("'No access to this retreat'");
 	});
 
-	it('should check hasRetreatAccess in toggleBedActive', () => {
+	it('should scope both bed mutations (assign and toggle-active)', () => {
 		const controllerFile = fs.readFileSync(
 			path.join(__dirname, '../../controllers/retreatBedController.ts'),
 			'utf8',
 		);
-		// Both assignParticipantToBed and toggleBedActive should have the check
-		const matches = controllerFile.match(/hasRetreatAccess/g);
+		const matches = controllerFile.match(/hasPermissionInRetreat|ensureRetreatAccess/g);
 		expect(matches).toBeDefined();
 		expect(matches!.length).toBeGreaterThanOrEqual(2);
 	});
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// ─── Fix 2026-12-08: payment claims demand the permission IN the retreat ──
+describe('paymentReceiptClaimService: assertRetreatAccess uses hasPermissionInRetreat', () => {
+	it('the helper demands the scoped permission, not access-only', () => {
+		const serviceFile = fs.readFileSync(
+			path.join(__dirname, '../../services/paymentReceiptClaimService.ts'),
+			'utf8',
+		);
+		expect(serviceFile).toContain('hasPermissionInRetreat(userId, retreatId, permission)');
+		// Each call site passes the operation permission of its REST route.
+		expect(serviceFile).toContain("'payment:create'");
+		expect(serviceFile).toContain("'payment:update'");
+	});
+});
+
 // FOURTH-PASS SECURITY HARDENING TESTS
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -1384,14 +1400,14 @@ describe('MEDIUM-P4-3: verify-smtp requires user:manage permission', () => {
 
 // ─── MEDIUM-P4-4: TOCTOU fix — auth check inside transaction ──────────────
 describe('MEDIUM-P4-4: Bed assignment auth check inside transaction', () => {
-	it('should perform hasRetreatAccess check inside AppDataSource.transaction', () => {
+	it('should perform the scoped permission check inside AppDataSource.transaction', () => {
 		const controllerFile = fs.readFileSync(
 			path.join(__dirname, '../../controllers/retreatBedController.ts'),
 			'utf8',
 		);
 		// Find the transaction block in assignParticipantToBed
 		const txMatch = controllerFile.match(
-			/AppDataSource\.transaction\(async[\s\S]*?hasRetreatAccess/,
+			/AppDataSource\.transaction\(async[\s\S]*?hasPermissionInRetreat/,
 		);
 		expect(txMatch).toBeTruthy();
 	});

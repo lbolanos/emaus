@@ -11,7 +11,7 @@ import {
   SPECIAL_CASE_FIELDS,
 } from "@repo/types";
 import { z } from "zod";
-import { authorizationService, ensureRetreatAccess } from "../middleware/authorization";
+import { authorizationService, checkRetreatPermission, ensureRetreatAccess } from "../middleware/authorization";
 import { Participant } from "../entities/participant.entity";
 import { participantAvailabilityService } from "../services/participantAvailabilityService";
 import { getParticipantShirtOrderSummary } from "../services/shirtReportService";
@@ -1187,8 +1187,9 @@ export const logHealthDataExport = async (
     // rutas de este archivo).
     const userId = (req as any).user?.id;
     if (typeof retreatId === "string" && userId) {
-      const hasAccess = await authorizationService.hasRetreatAccess(userId, retreatId);
-      if (!hasAccess) {
+      // Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+      // the permissions the route's guards required.
+      if (!(await checkRetreatPermission(req, retreatId))) {
         return res.status(403).json({ message: "Forbidden" });
       }
     }

@@ -3,7 +3,7 @@ import {
 	retreatPreRetreatTaskService,
 	PreRetreatTaskNotFoundError,
 } from '../services/retreatPreRetreatTaskService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 
 const mapError = (res: Response, err: unknown) => {
 	if (err instanceof PreRetreatTaskNotFoundError) {
@@ -25,7 +25,7 @@ const loadTaskWithAccess = async (req: Request, res: Response) => {
 		return null;
 	}
 	const userId = (req.user as any)?.id;
-	const ok = userId && (await authorizationService.hasRetreatAccess(userId, task.retreatId));
+	const ok = userId && (await checkRetreatPermission(req, task.retreatId));
 	if (!ok) {
 		res.status(403).json({ message: 'Forbidden' });
 		return null;

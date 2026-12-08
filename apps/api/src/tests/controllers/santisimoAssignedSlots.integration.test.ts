@@ -21,11 +21,12 @@ const getDS = () => (TestDataFactory as any)['testDataSource'];
 
 // ── Mock de autorización ──────────────────────────────────────────────────────
 // Por defecto permite todo; algunos tests lo anulan con jest.spyOn.
-jest.mock('@/middleware/authorization', () => ({
-	authorizationService: {
-		hasRetreatAccess: jest.fn().mockResolvedValue(true),
-	},
-}));
+jest.mock('@/middleware/authorization', () => {
+	const actual = jest.requireActual('@/middleware/authorization');
+	jest.spyOn(actual.authorizationService, 'hasRetreatAccess').mockResolvedValue(true);
+	jest.spyOn(actual.authorizationService, 'hasPermissionInRetreat').mockResolvedValue(true);
+	return { ...actual };
+});
 
 // ── httpMock ligero ───────────────────────────────────────────────────────────
 

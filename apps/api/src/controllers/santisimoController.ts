@@ -7,7 +7,7 @@ import {
 	SantisimoPastError,
 } from '../services/santisimoService';
 import { retreatScheduleService } from '../services/retreatScheduleService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import RecaptchaService from '../services/recaptchaService';
 import { AppDataSource } from '../data-source';
 import { SantisimoSignup } from '../entities/santisimoSignup.entity';
@@ -16,9 +16,9 @@ import { parseSantisimoInviteToken } from '../utils/santisimoInviteToken';
 const recaptcha = new RecaptchaService();
 
 const checkRetreatAccess = async (req: Request, retreatId: string): Promise<boolean> => {
-	const userId = (req.user as any)?.id;
-	if (!userId) return false;
-	return authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return checkRetreatPermission(req, retreatId);
 };
 
 const mapError = (res: Response, err: unknown) => {

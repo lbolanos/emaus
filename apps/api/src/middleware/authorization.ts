@@ -19,6 +19,10 @@ export interface AuthenticatedRequest extends Request {
 		retreatId: string;
 		role: string;
 	}>;
+	/** Permissions recorded by `requirePermission` guards in the current chain. */
+	requiredPermissions?: string[];
+	/** Retreats already vetted by a retreat guard in the current chain. */
+	checkedRetreatIds?: string[];
 }
 
 export class AuthorizationService {
@@ -85,11 +89,14 @@ export class AuthorizationService {
 				.filter((ur) => ur.role); // Filter out any entries without valid roles
 		} else {
 			// Fetch from database
+			// Only ACTIVE memberships grant permissions: a pending invitation must
+			// not contribute to the permission union before it is accepted
+			// (fix 2026-12-08: a pending admin invitation granted its full role).
 			userRetreats = await AppDataSource.getRepository(UserRetreat)
 				.createQueryBuilder('userRetreat')
 				.leftJoinAndSelect('userRetreat.role', 'role')
 				.where('userRetreat.userId = :userId', { userId })
-				.andWhere('userRetreat.status IN (:...statuses)', { statuses: ['active', 'pending'] })
+				.andWhere('userRetreat.status = :status', { status: 'active' })
 				.getMany();
 
 			// Cache the results (only if we have valid role data)
@@ -210,21 +217,26 @@ export class AuthorizationService {
 			.where('userRole.userId = :userId', { userId })
 			.getMany();
 
-		// Get retreat-specific role data
-		const userRetreat = await AppDataSource.getRepository(UserRetreat)
+		// Get ALL active retreat role data. The schema allows several roles for
+		// the same (userId, retreatId) — UNIQUE(userId, retreatId, roleId) — so
+		// the effective permission set is the UNION of all of them. The previous
+		// getOne() picked one arbitrarily and also counted pending invitations.
+		const userRetreatRoles = await AppDataSource.getRepository(UserRetreat)
 			.createQueryBuilder('userRetreat')
 			.leftJoinAndSelect('userRetreat.role', 'role')
 			.where('userRetreat.userId = :userId', { userId })
 			.andWhere('userRetreat.retreatId = :retreatId', { retreatId })
-			.andWhere('userRetreat.status IN (:...statuses)', { statuses: ['active', 'pending'] })
-			.getOne();
+			.andWhere('userRetreat.status = :status', { status: 'active' })
+			.getMany();
 
-		// Collect all role IDs (global + retreat-specific)
+		// Collect all role IDs (global + every active retreat role)
 		const globalRoleIds = userRoles.filter((ur) => ur.role).map((ur) => ur.role.id);
 
-		const retreatRoleId = userRetreat?.role?.id;
+		const retreatRoleIds = userRetreatRoles
+			.filter((ur) => ur.role)
+			.map((ur) => ur.role.id);
 
-		const allRoleIds = [...new Set([...globalRoleIds, retreatRoleId].filter(Boolean))];
+		const allRoleIds = [...new Set([...globalRoleIds, ...retreatRoleIds])];
 
 		// Get permissions for all relevant roles
 		const rolePermissions = await AppDataSource.getRepository(RolePermission)
@@ -239,7 +251,7 @@ export class AuthorizationService {
 
 		const roles = [
 			...userRoles.filter((ur) => ur.role).map((ur) => ur.role.name),
-			...(userRetreat?.role ? [userRetreat.role.name] : []),
+			...userRetreatRoles.filter((ur) => ur.role).map((ur) => ur.role.name),
 		];
 
 		const result = {
@@ -270,6 +282,39 @@ export class AuthorizationService {
 	public async hasPermission(userId: string, permission: string): Promise<boolean> {
 		const userPermissions = await this.getUserPermissions(userId);
 		return userPermissions.permissions.includes(permission);
+	}
+
+	/**
+	 * Permission check scoped to ONE retreat: the permission must come from the
+	 * user's global roles or from their ACTIVE role(s) in that retreat, and the
+	 * user must have access to it. Superadmin always passes.
+	 *
+	 * `hasPermission` computes the union across ALL of a user's retreats, which
+	 * let an admin of retreat A pass write guards on retreat B where they are a
+	 * regular server (fix 2026-12-08). Guards that know which retreat they are
+	 * protecting must use this method instead.
+	 */
+	public async hasPermissionInRetreat(
+		userId: string,
+		retreatId: string,
+		permission: string,
+	): Promise<boolean> {
+		if (!permission || !permission.includes(':')) {
+			return false;
+		}
+
+		const isSuperadmin = await this.hasRole(userId, 'superadmin');
+		if (isSuperadmin) {
+			return true;
+		}
+
+		const hasAccess = await this.hasRetreatAccess(userId, retreatId);
+		if (!hasAccess) {
+			return false;
+		}
+
+		const scoped = await this.getUserPermissionsForRetreat(userId, retreatId);
+		return scoped.permissions.includes(permission);
 	}
 
 	/**
@@ -535,6 +580,57 @@ export class AuthorizationService {
 export const authorizationService = AuthorizationService.getInstance();
 
 /**
+ * Boolean core of the retreat-scoped crossing (fix 2026-12-08): verifies the
+ * user has access to the retreat, records it on the request, and demands every
+ * permission recorded by `requirePermission` guards in the same chain for THIS
+ * retreat. Order-independent: whichever guard or helper runs second performs
+ * the cross. Does NOT respond — returns false and lets the caller decide the
+ * shape of the 403. Used by the route guards (via
+ * `crossPermissionsWithRetreat`) and by controller-level helpers that keep
+ * their own 403 message.
+ */
+export async function checkRetreatPermission(req: any, retreatId: string): Promise<boolean> {
+	const userId = (req.user)?.id;;
+	if (!userId) {
+		return false;
+	}
+	if (!(await authorizationService.hasRetreatAccess(userId, retreatId))) {
+		return false;
+	}
+	req.checkedRetreatIds = [...new Set([...(req.checkedRetreatIds ?? []), retreatId])];
+	for (const requiredPermission of req.requiredPermissions ?? []) {
+		const scoped = await authorizationService.hasPermissionInRetreat(
+			userId,
+			retreatId,
+			requiredPermission,
+		);
+		if (!scoped) {
+			console.log(
+				`Retreat-scoped permission denied: user ${userId} lacks '${requiredPermission}' for retreat ${retreatId}`,
+			);
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Retreat-scoped crossing for route guards: same as `checkRetreatPermission`,
+ * but responds 403 itself.
+ */
+async function crossPermissionsWithRetreat(
+	req: any,
+	res: Response,
+	retreatId: string,
+): Promise<boolean> {
+	if (await checkRetreatPermission(req, retreatId)) {
+		return true;
+	}
+	res.status(403).json({ message: 'Forbidden' });
+	return false;
+}
+
+/**
  * Guard de acceso a retiro para usar DENTRO de un controller, cuando el
  * retreatId no viene en la ruta (viene del body o se deriva del registro
  * cargado por `:id`) y `requireRetreatAccess` no alcanza.
@@ -558,7 +654,8 @@ export async function ensureRetreatAccess(
 		res.status(403).json({ message: 'No tienes acceso a este retiro' });
 		return false;
 	}
-	return true;
+	// Crossing with permissions required by route-level guards.
+	return await crossPermissionsWithRetreat(req, res, retreatId);
 }
 
 /**
@@ -566,16 +663,23 @@ export async function ensureRetreatAccess(
  * tiene acceso. Para lecturas por participante (pagos/deudas) cuyo recurso puede
  * abarcar varios retiros y donde `requireRetreatAccess` (parámetro de ruta) no
  * alcanza. Superadmin recibe todo (bypass dentro de `hasRetreatAccess`).
+ *
+ * Con `permission`, el filtro exige además que el permiso valga EN ese retiro
+ * (hasPermissionInRetreat) en lugar de solo el acceso.
  */
 export async function filterByRetreatAccess<T extends { retreatId: string }>(
 	userId: string,
 	rows: T[],
+	permission?: string,
 ): Promise<T[]> {
 	const uniqueRetreatIds = [...new Set(rows.map((r) => r.retreatId))];
 	const accessible = new Set<string>();
 	await Promise.all(
 		uniqueRetreatIds.map(async (retreatId) => {
-			if (await authorizationService.hasRetreatAccess(userId, retreatId)) {
+			const allowed = permission
+				? await authorizationService.hasPermissionInRetreat(userId, retreatId, permission)
+				: await authorizationService.hasRetreatAccess(userId, retreatId);
+			if (allowed) {
 				accessible.add(retreatId);
 			}
 		}),
@@ -595,6 +699,24 @@ export const requirePermission = (permission: string): any => {
 			if (!hasPermission) {
 				console.log(`Permission denied: user ${req.user.id} lacks '${permission}'`);
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08): the global union only says
+			// the user holds the permission SOMEWHERE. If a retreat guard already
+			// ran in this chain, the permission must hold in each checked retreat.
+			req.requiredPermissions = [...(req.requiredPermissions ?? []), permission];
+			for (const checkedRetreatId of req.checkedRetreatIds ?? []) {
+				const scoped = await authorizationService.hasPermissionInRetreat(
+					req.user.id,
+					checkedRetreatId,
+					permission,
+				);
+				if (!scoped) {
+					console.log(
+						`Retreat-scoped permission denied: user ${req.user.id} lacks '${permission}' in retreat ${checkedRetreatId}`,
+					);
+					return res.status(403).json({ message: 'Forbidden' });
+				}
 			}
 
 			next();
@@ -675,6 +797,13 @@ export const requireRetreatAccess = (
 			if (!hasAccess) {
 				console.log(`Retreat access denied: user ${req.user.id} for retreat ${retreatId}`);
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08): record the protected
+			// retreat and demand every permission already recorded by
+			// `requirePermission` guards in this chain for THIS retreat.
+			if (!(await crossPermissionsWithRetreat(req, res, retreatId))) {
+				return;
 			}
 
 			next();
@@ -760,6 +889,13 @@ export const requireRetreatAccessOrCreator = (
 
 			if (!hasAccess && !isCreator) {
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08). Only when the user passed
+			// via membership: a creator without a user_retreats row keeps the old
+			// behavior until the creator exception (S-D1) is decided.
+			if (hasAccess && !(await crossPermissionsWithRetreat(req, res, retreatId))) {
+				return;
 			}
 
 			next();
