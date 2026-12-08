@@ -19,6 +19,10 @@ export interface AuthenticatedRequest extends Request {
 		retreatId: string;
 		role: string;
 	}>;
+	/** Permissions recorded by `requirePermission` guards in the current chain. */
+	requiredPermissions?: string[];
+	/** Retreats already vetted by a retreat guard in the current chain. */
+	checkedRetreatIds?: string[];
 }
 
 export class AuthorizationService {
@@ -576,6 +580,38 @@ export class AuthorizationService {
 export const authorizationService = AuthorizationService.getInstance();
 
 /**
+ * Retreat-scoped crossing (fix 2026-12-08). Records the protected retreat on
+ * the request and demands every permission recorded by `requirePermission`
+ * guards in the same chain for THIS retreat. Order-independent: whichever
+ * guard runs second performs the cross.
+ *
+ * Responds 403 and returns false when a recorded permission does not hold in
+ * the retreat; true otherwise.
+ */
+async function crossPermissionsWithRetreat(
+	req: any,
+	res: Response,
+	retreatId: string,
+): Promise<boolean> {
+	req.checkedRetreatIds = [...new Set([...(req.checkedRetreatIds ?? []), retreatId])];
+	for (const requiredPermission of req.requiredPermissions ?? []) {
+		const scoped = await authorizationService.hasPermissionInRetreat(
+			req.user.id,
+			retreatId,
+			requiredPermission,
+		);
+		if (!scoped) {
+			console.log(
+				`Retreat-scoped permission denied: user ${req.user.id} lacks '${requiredPermission}' for retreat ${retreatId}`,
+			);
+			res.status(403).json({ message: 'Forbidden' });
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Guard de acceso a retiro para usar DENTRO de un controller, cuando el
  * retreatId no viene en la ruta (viene del body o se deriva del registro
  * cargado por `:id`) y `requireRetreatAccess` no alcanza.
@@ -599,7 +635,8 @@ export async function ensureRetreatAccess(
 		res.status(403).json({ message: 'No tienes acceso a este retiro' });
 		return false;
 	}
-	return true;
+	// Crossing with permissions required by route-level guards.
+	return await crossPermissionsWithRetreat(req, res, retreatId);
 }
 
 /**
@@ -607,16 +644,23 @@ export async function ensureRetreatAccess(
  * tiene acceso. Para lecturas por participante (pagos/deudas) cuyo recurso puede
  * abarcar varios retiros y donde `requireRetreatAccess` (parámetro de ruta) no
  * alcanza. Superadmin recibe todo (bypass dentro de `hasRetreatAccess`).
+ *
+ * Con `permission`, el filtro exige además que el permiso valga EN ese retiro
+ * (hasPermissionInRetreat) en lugar de solo el acceso.
  */
 export async function filterByRetreatAccess<T extends { retreatId: string }>(
 	userId: string,
 	rows: T[],
+	permission?: string,
 ): Promise<T[]> {
 	const uniqueRetreatIds = [...new Set(rows.map((r) => r.retreatId))];
 	const accessible = new Set<string>();
 	await Promise.all(
 		uniqueRetreatIds.map(async (retreatId) => {
-			if (await authorizationService.hasRetreatAccess(userId, retreatId)) {
+			const allowed = permission
+				? await authorizationService.hasPermissionInRetreat(userId, retreatId, permission)
+				: await authorizationService.hasRetreatAccess(userId, retreatId);
+			if (allowed) {
 				accessible.add(retreatId);
 			}
 		}),
@@ -636,6 +680,24 @@ export const requirePermission = (permission: string): any => {
 			if (!hasPermission) {
 				console.log(`Permission denied: user ${req.user.id} lacks '${permission}'`);
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08): the global union only says
+			// the user holds the permission SOMEWHERE. If a retreat guard already
+			// ran in this chain, the permission must hold in each checked retreat.
+			req.requiredPermissions = [...(req.requiredPermissions ?? []), permission];
+			for (const checkedRetreatId of req.checkedRetreatIds ?? []) {
+				const scoped = await authorizationService.hasPermissionInRetreat(
+					req.user.id,
+					checkedRetreatId,
+					permission,
+				);
+				if (!scoped) {
+					console.log(
+						`Retreat-scoped permission denied: user ${req.user.id} lacks '${permission}' in retreat ${checkedRetreatId}`,
+					);
+					return res.status(403).json({ message: 'Forbidden' });
+				}
 			}
 
 			next();
@@ -716,6 +778,13 @@ export const requireRetreatAccess = (
 			if (!hasAccess) {
 				console.log(`Retreat access denied: user ${req.user.id} for retreat ${retreatId}`);
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08): record the protected
+			// retreat and demand every permission already recorded by
+			// `requirePermission` guards in this chain for THIS retreat.
+			if (!(await crossPermissionsWithRetreat(req, res, retreatId))) {
+				return;
 			}
 
 			next();
@@ -801,6 +870,13 @@ export const requireRetreatAccessOrCreator = (
 
 			if (!hasAccess && !isCreator) {
 				return res.status(403).json({ message: 'Forbidden' });
+			}
+
+			// Retreat-scoped crossing (fix 2026-12-08). Only when the user passed
+			// via membership: a creator without a user_retreats row keeps the old
+			// behavior until the creator exception (S-D1) is decided.
+			if (hasAccess && !(await crossPermissionsWithRetreat(req, res, retreatId))) {
+				return;
 			}
 
 			next();
