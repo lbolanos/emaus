@@ -2481,6 +2481,15 @@
       "recaptcha": "No pudimos verificar que no eres un robot. Recarga la página y vuelve a intentarlo.",
       "alreadyRegisteredTitle": "Ya estabas registrado"
     },
+    "successScreen": {
+      "title": "¡Registro exitoso!",
+      "folioLabel": "Tu folio de registro",
+      "folioHint": "Guarda este número: con él el equipo de Emaús te ubica en cualquier trámite del retiro (pago, talla de playera, gafete).",
+      "alreadyHint": "Ya existe un registro en este retiro con este correo. Si es tuyo, tu lugar está guardado y no necesitas registrarte de nuevo.",
+      "done": "Listo",
+      "registerAnother": "Registrar a otra persona",
+      "backToForm": "Volver a mis datos"
+    },
     "emailLookup": {
       "title": "Buscar registro existente",
       "description": "Ingresa tu correo electrónico para verificar si ya tienes un registro previo",

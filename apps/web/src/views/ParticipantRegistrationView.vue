@@ -193,7 +193,59 @@ const existingParticipantName = ref('')
 // correo del registro ajeno: el alta lo tomaría como suyo y sobrescribiría esa ficha.
 const deniedIdentity = ref(false)
 const isConfirming = ref(false)
-const showSuccessScreen = ref(false)
+/**
+ * Pantalla de confirmación al terminar el registro. Persistente (se cierra con
+ * botón, nunca sola) y con folio: sin ella el caminante volvía a la landing sin
+ * saber si quedó inscrito y se registraba otra vez (reporte Emaús Veracruz,
+ * 2026-11-29). `mode='already'` es el 409: informa el hecho sin anunciar éxito.
+ */
+type SuccessScreenInfo = {
+  mode: 'success' | 'already'
+  titleKey: string
+  name: string
+  folio: number | string | null
+  description?: string
+}
+const successScreen = ref<SuccessScreenInfo | null>(null)
+// Folio visible: iniciales del retiro (parroquia) + número secuencial —
+// "San Miguel Arcángel" → SMA-7. El número es el idOnRetreat operativo que
+// imprimen gafetes y listados; el prefijo sólo vive en esta pantalla.
+const retreatInitials = computed(() => {
+  const parish = (retreatData.value?.parish ?? '').trim()
+  if (!parish) return ''
+  return parish
+    .split(/\s+/)
+    .filter(
+      (w) => w.length > 1 && !['de', 'del', 'la', 'el', 'los', 'las', 'y', 'en'].includes(w.toLowerCase()),
+    )
+    .map((w) => w
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .charAt(0)
+      .toUpperCase())
+    .join('')
+})
+const folioCode = computed(() => {
+  const n = successScreen.value?.folio
+  if (n == null) return null
+  return retreatInitials.value ? `${retreatInitials.value}-${n}` : `Nº ${n}`
+})
+const resetWizardForNewRegistration = () => {
+  completedSteps.value.clear()
+  currentStep.value = 1
+  deniedIdentity.value = false
+  existingParticipantName.value = ''
+  formData.value = getInitialFormData()
+}
+const closeSuccessScreen = () => {
+  successScreen.value = null
+  resetWizardForNewRegistration()
+  isDialogOpen.value = false
+}
+const registerAnotherFromSuccess = () => {
+  successScreen.value = null
+  resetWizardForNewRegistration()
+}
 const lookupShirtSizes = ref<Record<string, string>>({})
 
 // Shirt types a server may request for this retreat. Same criteria as Step5ServerInfo:
@@ -677,7 +729,7 @@ const handleConfirmIdentity = async () => {
     // y vive dos minutos.
     const sendConfirmation = async () => {
       const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
-      await confirmExistingRegistration(
+      return confirmExistingRegistration(
         emailLookup.value,
         validRetreatId.value,
         effectiveType,
@@ -690,17 +742,18 @@ const handleConfirmIdentity = async () => {
 
     // Repetir la confirmación no duplica nada: el servidor la rechaza con 409
     // si ya está hecha (assertNotDoubleRegisteredInRetreat).
-    await retryOnceOnNetworkError(sendConfirmation, {
+    const confirmed = await retryOnceOnNetworkError(sendConfirmation, {
       onRetry: (err) => console.warn('Confirm registration: sin respuesta, reintentando una vez', err),
     })
-    // Show success screen briefly before closing
-    showSuccessScreen.value = true
+    successScreen.value = {
+      mode: 'success',
+      titleKey: 'serverRegistration.successScreen.title',
+      name:
+        existingParticipantName.value ||
+        [confirmed?.firstName, confirmed?.lastName].filter(Boolean).join(' '),
+      folio: confirmed?.registrationNumber ?? null,
+    }
     clearDraft()
-    setTimeout(() => {
-      showSuccessScreen.value = false
-      existingParticipantName.value = ''
-      isDialogOpen.value = false
-    }, 2500)
   } catch (error: any) {
     console.error('Confirm registration error:', error)
     // Este fallo no deja rastro en el servidor cuando la petición no llega:
@@ -717,13 +770,21 @@ const handleConfirmIdentity = async () => {
     // Un 409 después de nuestro propio reintento significa que el primer
     // intento sí había entrado: no es un fallo, ya quedó registrada.
     const alreadyRegistered = retried && error?.response?.status === 409
-    toast({
-      title: alreadyRegistered
-        ? t('serverRegistration.errors.alreadyRegisteredTitle')
-        : 'Error',
-      description: describeRegistrationError(error),
-      variant: alreadyRegistered ? undefined : 'destructive',
-    })
+    if (alreadyRegistered) {
+      successScreen.value = {
+        mode: 'already',
+        titleKey: 'serverRegistration.errors.alreadyRegisteredTitle',
+        name: existingParticipantName.value,
+        folio: null,
+        description: describeRegistrationError(error),
+      }
+    } else {
+      toast({
+        title: 'Error',
+        description: describeRegistrationError(error),
+        variant: 'destructive',
+      })
+    }
   } finally {
     isConfirming.value = false
   }
@@ -992,20 +1053,22 @@ const submitRegistration = async () => {
     // intento llegó al servidor y solo se perdió la respuesta, el token ya se
     // consumió y el segundo muere con "timeout-or-duplicate" en vez de dar el
     // 409 que se lee como "ya estabas registrado".
-    await retryOnceOnNetworkError(
+    const created = await retryOnceOnNetworkError(
       async () => {
         const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
         return participantStore.createParticipant(result.data, recaptchaToken)
       },
       { onRetry: (err) => console.warn('Registro: sin respuesta, reintentando una vez', err) },
     )
-    toast({ title: t('serverRegistration.toasts.successTitle') })
+    successScreen.value = {
+      mode: 'success',
+      titleKey: 'serverRegistration.successScreen.title',
+      name:
+        [created?.firstName, created?.lastName].filter(Boolean).join(' ') ||
+        [formData.value.firstName, formData.value.lastName].filter(Boolean).join(' '),
+      folio: created?.registrationNumber ?? null,
+    }
     clearDraft()
-    completedSteps.value.clear()
-    isDialogOpen.value = false
-    currentStep.value = 1
-    deniedIdentity.value = false
-    formData.value = getInitialFormData()
   } catch (error: any) {
     console.error('Submission error:', error)
     const retried = wasRetriedAfterNoResponse(error)
@@ -1033,17 +1096,18 @@ const submitRegistration = async () => {
       // persona, y decirle "quedaste registrado" a quien no lo está lo manda
       // a un retiro sin lugar. Se dice el hecho que es cierto en los dos
       // casos, sin variante destructiva si el reintento fue nuestro, y sin
-      // cerrar el formulario para no perder lo que escribió.
-      toast({
-        title: t(
-          retried
-            ? 'serverRegistration.errors.alreadyRegisteredTitle'
-            : 'serverRegistration.toasts.registrationFailedTitle',
-        ),
+      // cerrar el formulario para no perder lo que escribió (el botón de la
+      // pantalla regresa a los datos tal como estaban).
+      successScreen.value = {
+        mode: 'already',
+        titleKey: retried
+          ? 'serverRegistration.errors.alreadyRegisteredTitle'
+          : 'serverRegistration.toasts.registrationFailedTitle',
+        name: [formData.value.firstName, formData.value.lastName].filter(Boolean).join(' '),
+        folio: null,
         description:
           serverErrorMessage(error) || t('serverRegistration.emailLookup.alreadyRegistered'),
-        variant: retried ? undefined : 'destructive',
-      })
+      }
     } else {
       toast({
         title: t('serverRegistration.toasts.submissionFailedTitle'),
@@ -1288,17 +1352,52 @@ defineExpose({ validateStep, formData, formErrors, retreatData, retreatCountry, 
               </Button>
             </DialogTrigger>
         <DialogContent class="sm:max-w-[680px] md:max-w-[760px] max-h-[92vh] flex flex-col overflow-hidden p-4 sm:p-6">
-          <!-- Success Screen (shown briefly after confirming) -->
-          <template v-if="showSuccessScreen">
-            <div class="py-12 px-4 flex flex-col items-center justify-center text-center space-y-6">
-              <div class="w-20 h-20 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center animate-[bounceIn_0.5s_ease-out]">
-                <svg class="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <!-- Success / already-registered screen: persistente y con folio. El
+               caminante debe poder saber —y demostrar— que su registro quedó. -->
+          <template v-if="successScreen">
+            <div class="py-10 px-4 flex flex-col items-center justify-center text-center space-y-5">
+              <div
+                class="w-20 h-20 rounded-full flex items-center justify-center animate-[bounceIn_0.5s_ease-out]"
+                :class="successScreen.mode === 'success' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-amber-100 dark:bg-amber-900/30'"
+              >
+                <svg v-if="successScreen.mode === 'success'" class="w-10 h-10 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                 </svg>
+                <svg v-else class="w-10 h-10 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
               </div>
-              <div class="space-y-2">
-                <h2 class="text-2xl font-bold text-foreground">{{ $t('serverRegistration.emailLookup.success') }}</h2>
-                <p class="text-muted-foreground">{{ existingParticipantName }}</p>
+              <h2 class="text-2xl font-bold text-foreground">{{ $t(successScreen.titleKey) }}</h2>
+              <p v-if="successScreen.name" class="text-lg font-medium text-foreground">{{ successScreen.name }}</p>
+              <p v-if="retreatData?.parish" class="text-sm text-muted-foreground">{{ retreatData.parish }} · {{ formatDateRange(retreatData) }}</p>
+
+              <div
+                v-if="successScreen.mode === 'success' && successScreen.folio != null"
+                class="rounded-xl border bg-muted/40 px-8 py-4 space-y-1"
+                data-testid="registration-success-folio"
+              >
+                <p class="text-xs uppercase tracking-wide text-muted-foreground">{{ $t('serverRegistration.successScreen.folioLabel') }}</p>
+                <p class="text-4xl font-bold font-mono tabular-nums text-foreground">{{ folioCode }}</p>
+              </div>
+              <p v-if="successScreen.mode === 'success'" class="text-sm text-muted-foreground max-w-md">
+                {{ $t('serverRegistration.successScreen.folioHint') }}
+              </p>
+              <p v-else class="text-sm text-muted-foreground max-w-md whitespace-pre-line">
+                {{ successScreen.description || $t('serverRegistration.successScreen.alreadyHint') }}
+              </p>
+
+              <div class="flex flex-col-reverse sm:flex-row gap-3 pt-2">
+                <template v-if="successScreen.mode === 'success'">
+                  <Button variant="outline" size="lg" @click="registerAnotherFromSuccess">
+                    {{ $t('serverRegistration.successScreen.registerAnother') }}
+                  </Button>
+                  <Button size="lg" @click="closeSuccessScreen">
+                    {{ $t('serverRegistration.successScreen.done') }}
+                  </Button>
+                </template>
+                <Button v-else size="lg" @click="successScreen = null">
+                  {{ $t('serverRegistration.successScreen.backToForm') }}
+                </Button>
               </div>
             </div>
           </template>

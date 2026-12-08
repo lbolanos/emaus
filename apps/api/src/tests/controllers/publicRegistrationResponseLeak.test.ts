@@ -191,6 +191,7 @@ describe('public registration responses never echo sensitive fields', () => {
 			lastName: 'López',
 			type: 'server',
 			retreatId: '00000000-0000-0000-0000-000000000001',
+			registrationNumber: null,
 		});
 		for (const key of SENSITIVE_KEYS) {
 			expect(body).not.toHaveProperty(key);
@@ -256,6 +257,7 @@ describe('public registration responses never echo sensitive fields', () => {
 				lastName: 'López',
 				type: 'server',
 				retreatId: '00000000-0000-0000-0000-000000000001',
+				registrationNumber: null,
 			},
 			wife: {
 				id: 'wife-id',
@@ -263,6 +265,7 @@ describe('public registration responses never echo sensitive fields', () => {
 				lastName: 'López',
 				type: 'server',
 				retreatId: '00000000-0000-0000-0000-000000000001',
+				registrationNumber: null,
 			},
 		});
 		for (const key of SENSITIVE_KEYS) {

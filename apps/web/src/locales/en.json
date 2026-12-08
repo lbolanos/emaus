@@ -2390,6 +2390,15 @@
       "recaptcha": "We could not verify that you are not a robot. Please reload the page and try again.",
       "alreadyRegisteredTitle": "You were already registered"
     },
+    "successScreen": {
+      "title": "Registration successful!",
+      "folioLabel": "Your registration folio",
+      "folioHint": "Keep this number: the Emaús team uses it to find you for anything retreat-related (payment, shirt size, badge).",
+      "alreadyHint": "A registration with this email already exists for this retreat. If it's yours, your spot is saved and you don't need to register again.",
+      "done": "Done",
+      "registerAnother": "Register another person",
+      "backToForm": "Back to my details"
+    },
     "emailLookup": {
       "title": "Look up existing registration",
       "description": "Enter your email to check if you already have a previous registration",

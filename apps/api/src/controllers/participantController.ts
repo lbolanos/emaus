@@ -121,7 +121,10 @@ export function stripSensitiveHealthFields<T>(data: T): T {
  * — solo confirma que el alta ocurrió.
  */
 function toPublicRegistrationResult(
-	participant: Pick<Participant, "id" | "firstName" | "lastName" | "type" | "retreatId">,
+	participant: Pick<
+		Participant,
+		"id" | "firstName" | "lastName" | "type" | "retreatId" | "id_on_retreat"
+	>,
 ) {
 	return {
 		id: participant.id,
@@ -129,6 +132,9 @@ function toPublicRegistrationResult(
 		lastName: participant.lastName,
 		type: participant.type,
 		retreatId: participant.retreatId,
+		// Folio operativo: el mismo Nº secuencial por retiro que imprimen
+		// gafetes y listados. La pantalla de éxito se lo muestra al caminante.
+		registrationNumber: participant.id_on_retreat ?? null,
 	};
 }
 

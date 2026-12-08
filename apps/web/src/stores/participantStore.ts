@@ -111,18 +111,10 @@ export const useParticipantStore = defineStore('participant', () => {
 			}
 
 			participants.value.push(response.data);
-			toast({
-				title: 'Success',
-				description: 'Participant created successfully',
-			});
-		} catch (error: any) {
-			toast({
-				title: 'Error',
-				description:
-					apiErrorMessage(error, 'Failed to create Participant'),
-				variant: 'destructive',
-			});
-			throw error;
+			// Sin toast de éxito aquí: el único llamador es el registro público,
+			// que muestra su propia pantalla de confirmación con folio — un toast
+			// en inglés encima sería el doble aviso y en el idioma equivocado.
+			return response.data;
 		} finally {
 			loading.value = false;
 		}

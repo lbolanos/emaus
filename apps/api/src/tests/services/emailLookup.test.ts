@@ -292,6 +292,7 @@ describe("Email Lookup Feature - Server Registration", () => {
         id: "456",
         email: "new@example.com",
         firstName: "María",
+        id_on_retreat: 23,
       };
       mockCreateParticipant.mockResolvedValue(newParticipant);
 
@@ -305,10 +306,12 @@ describe("Email Lookup Feature - Server Registration", () => {
       expect(res.status).toHaveBeenCalledWith(201);
       // The response is the minimal public registration DTO
       // (toPublicRegistrationResult) — the raw participant never leaves the
-      // server.
+      // server. The folio (id_on_retreat) DOES travel: the success screen
+      // shows it to the walker.
       expect(res.json).toHaveBeenCalledWith({
         id: "456",
         firstName: "María",
+        registrationNumber: 23,
       });
     });
 
@@ -340,6 +343,7 @@ describe("Email Lookup Feature - Server Registration", () => {
         id: "123",
         firstName: "Juan Updated",
         retreatId: "retreat-1",
+        registrationNumber: null,
       });
     });
 

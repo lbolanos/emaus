@@ -130,13 +130,18 @@ describe('Server registration — confirmar identidad cuando la petición se pie
 			success: true,
 			firstName: 'Ana',
 			lastName: 'López',
+			registrationNumber: 12,
 		});
 		const vm = await mountAtConfirmScreen();
 
 		await runConfirm(vm);
 
 		expect(confirm).toHaveBeenCalledTimes(2);
-		expect(vm.showSuccessScreen).toBe(true);
+		expect(vm.successScreen?.mode).toBe('success');
+		expect(vm.successScreen?.folio).toBe(12);
+		// Persistente: ya no se auto-cierra a los 2.5 s.
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(vm.successScreen).not.toBeNull();
 		expect(toastMock).not.toHaveBeenCalled();
 	});
 
@@ -147,7 +152,7 @@ describe('Server registration — confirmar identidad cuando la petición se pie
 		await runConfirm(vm);
 
 		expect(vi.mocked(confirmExistingRegistration)).toHaveBeenCalledTimes(2);
-		expect(vm.showSuccessScreen).toBe(false);
+		expect(vm.successScreen).toBeNull();
 		expect(toastMock).toHaveBeenCalledWith(
 			expect.objectContaining({
 				description: 'serverRegistration.errors.connectionLost',
@@ -208,11 +213,11 @@ describe('Server registration — confirmar identidad cuando la petición se pie
 
 		await runConfirm(vm);
 
-		expect(toastMock).toHaveBeenCalledWith({
-			title: 'serverRegistration.errors.alreadyRegisteredTitle',
-			description: 'Este correo ya está registrado en este retiro como servidor.',
-			variant: undefined,
-		});
+		expect(vm.successScreen?.mode).toBe('already');
+		expect(vm.successScreen?.titleKey).toBe('serverRegistration.errors.alreadyRegisteredTitle');
+		expect(vm.successScreen?.description).toBe(
+			'Este correo ya está registrado en este retiro como servidor.',
+		);
 	});
 
 	// El token de reCAPTCHA v3 es de un solo uso: si el primer intento llegó al

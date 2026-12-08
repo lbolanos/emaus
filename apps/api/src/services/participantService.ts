@@ -455,7 +455,12 @@ export const confirmExistingParticipant = async (
   type: "server" | "partial_server",
   shirtSizes?: { shirtTypeId: string; size: string }[],
   meals?: { mealCount?: number | null; takesFridayMeal?: boolean | null },
-): Promise<{ success: true; firstName: string; lastName: string }> => {
+): Promise<{
+  success: true;
+  firstName: string;
+  lastName: string;
+  registrationNumber: number | null;
+}> => {
   const existing = await findParticipantByEmail(email);
   if (!existing) {
     throw new Error("Participant not found");
@@ -529,6 +534,8 @@ export const confirmExistingParticipant = async (
         : Number(meals.mealCount);
     const takesFridayMeal = meals?.takesFridayMeal ?? null;
 
+    let confirmedRegistrationNumber: number | null = null;
+
     if (!existingRp) {
       const nextId = await getNextIdOnRetreat(
         retreatId,
@@ -548,6 +555,7 @@ export const confirmExistingParticipant = async (
       };
       const rp = historyRepo.create(rpData);
       await historyRepo.save(rp);
+      confirmedRegistrationNumber = nextId;
     } else {
       existingRp.type = type;
       existingRp.isCancelled = false;
@@ -562,6 +570,7 @@ export const confirmExistingParticipant = async (
         );
       }
       await historyRepo.save(existingRp);
+      confirmedRegistrationNumber = existingRp.idOnRetreat ?? null;
     }
 
     if (existing.userId) {
@@ -646,6 +655,7 @@ export const confirmExistingParticipant = async (
       success: true as const,
       firstName: existing.firstName,
       lastName: existing.lastName,
+      registrationNumber: confirmedRegistrationNumber,
     };
   });
 };
