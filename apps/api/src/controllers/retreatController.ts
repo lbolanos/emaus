@@ -16,6 +16,7 @@ import { listShirtTypes } from "../services/shirtTypeService";
 import {
   AuthenticatedRequest,
   authorizationService,
+  ensureRetreatAccess,
 } from "../middleware/authorization";
 import { CommunityService } from "../services/communityService";
 import { AppDataSource } from "../data-source";
@@ -283,6 +284,12 @@ export const updateRetreat = async (
   next: NextFunction,
 ) => {
   try {
+    // Retreat-scoped crossing (fix 2026-12-08, round 2): retreat:update must
+    // hold in THIS retreat, not merely somewhere. EXCEPTION: link/unlink of a
+    // community — that flow is gated by assertCanLinkCommunity (community
+    // admin), and a community admin need not belong to the retreat.
+    const touchesCommunityLink = "communityId" in (req.body ?? {});
+    if (!touchesCommunityLink && !(await ensureRetreatAccess(req, res, req.params.id))) return;
     const refreshBeds = req.query.refreshBeds === "true";
     await assertCanLinkCommunity(req.body, (req as any).user?.id);
     const retreat = await update(req.params.id, req.body, refreshBeds);
@@ -310,6 +317,10 @@ export const cloneRetreatFrom = async (
   next: NextFunction,
 ) => {
   try {
+    // Retreat-scoped crossing (fix 2026-12-08, round 2): cloning reads the
+    // source retreat and writes the target — both must be allowed.
+    if (!(await ensureRetreatAccess(req, res, req.params.id))) return;
+    if (!(await ensureRetreatAccess(req, res, req.body?.sourceRetreatId))) return;
     const { sourceRetreatId, sections } = req.body;
     const result = await cloneRetreatSections(
       req.params.id,
@@ -336,6 +347,8 @@ export const deleteRetreat = async (
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized" });
     }
+    // Retreat-scoped crossing (fix 2026-12-08, round 2).
+    if (!(await ensureRetreatAccess(req, res, req.params.id))) return;
     await deleteRetreatService(req.params.id, { id: userId });
     res.status(204).send();
   } catch (error: any) {
@@ -357,6 +370,8 @@ export const getRetreatDeletionImpact = async (
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
+    // Retreat-scoped crossing (fix 2026-12-08, round 2, audit H7).
+    if (!(await ensureRetreatAccess(req, res, retreat.id))) return;
     const impact = await getRetreatDeletionImpactService(req.params.id);
     res.json(impact);
   } catch (error) {
@@ -423,6 +438,9 @@ export const exportRoomLabelsToDocx = async (
       return res.status(400).json({ message: "Invalid retreat ID" });
     }
 
+    // Retreat-scoped crossing (fix 2026-12-08, round 2, audit H7).
+    if (!(await ensureRetreatAccess(req, res, retreatId))) return;
+
     // Import the service function to avoid circular dependencies
     const { exportRoomLabelsToDocx } = await import("../services/roomService");
     const buffer = await exportRoomLabelsToDocx(retreatId);
@@ -462,6 +480,9 @@ export const exportBadgesToDocx = async (
     ) {
       return res.status(400).json({ message: "Invalid retreat ID" });
     }
+
+    // Retreat-scoped crossing (fix 2026-12-08, round 2, audit H7).
+    if (!(await ensureRetreatAccess(req, res, retreatId))) return;
 
     // Import the service function to avoid circular dependencies
     const { exportBadgesToDocx } = await import("../services/badgeService");
@@ -774,6 +795,8 @@ export const refreshRetreatBeds = async (
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
+    // Retreat-scoped crossing (fix 2026-12-08, round 2): retreat:update in THIS retreat.
+    if (!(await ensureRetreatAccess(req, res, retreat.id))) return;
     if (!retreat.houseId) {
       return res.status(400).json({ message: "Retreat has no house assigned" });
     }

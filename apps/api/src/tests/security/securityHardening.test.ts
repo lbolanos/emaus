@@ -1195,22 +1195,29 @@ describe('HIGH-P3-5: XSS prevention with DOMPurify in frontend components', () =
 		});
 	});
 
-	it('HelpView should sanitize marked output with DOMPurify', () => {
+	it('HelpView should sanitize markdown through renderHelpMarkdown (DOMPurify)', () => {
 		const helpFile = fs.readFileSync(
 			path.join(__dirname, '../../../../web/src/views/HelpView.vue'),
 			'utf8',
 		);
-		expect(helpFile).toContain('DOMPurify');
-		expect(helpFile).toContain('DOMPurify.sanitize');
+		// Desde el refactor de ayuda, el sanitize vive en el util compartido
+		// (apps/web/src/utils/helpMarkdown.ts, que usa DOMPurify); los
+		// componentes ya no importan DOMPurify directo. Se exige la ruta nueva
+		// en el componente y el DOMPurify en el util.
+		expect(helpFile).toContain('renderHelpMarkdown');
+		const utilFile = fs.readFileSync(
+			path.join(__dirname, '../../../../web/src/utils/helpMarkdown.ts'),
+			'utf8',
+		);
+		expect(utilFile).toContain('DOMPurify.sanitize');
 	});
 
-	it('HelpPanel should sanitize marked output with DOMPurify', () => {
+	it('HelpPanel should sanitize markdown through renderHelpMarkdown (DOMPurify)', () => {
 		const panelFile = fs.readFileSync(
 			path.join(__dirname, '../../../../web/src/components/HelpPanel.vue'),
 			'utf8',
 		);
-		expect(panelFile).toContain('DOMPurify');
-		expect(panelFile).toContain('DOMPurify.sanitize');
+		expect(panelFile).toContain('renderHelpMarkdown');
 	});
 });
 

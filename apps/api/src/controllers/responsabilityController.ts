@@ -13,8 +13,10 @@ import {
 	createAndAssignSpeaker as createAndAssignSpeakerService,
 } from '../services/responsabilityService';
 import {
+	authorizationService,
 	checkRetreatPermission,
 	ensureRetreatAccess,
+	filterByRetreatAccess,
 } from '../middleware/authorization';
 import {
 	charlaDocumentation,
@@ -45,7 +47,17 @@ export const getAllResponsibilities = async (req: Request, res: Response, next: 
 		}
 
 		const responsibilities = await findAllResponsibilities(retreatId as string | undefined);
-		res.json(responsibilities);
+		// Sin retreatId el listado cruza retiros: devolver solo los accesibles y
+		// con el permiso del retiro (fix 2026-12-08, round 2, audit H8). El
+		// permiso es el del guard de esta ruta: responsability:list.
+		const rows = retreatId
+			? responsibilities
+			: await filterByRetreatAccess(
+					(req.user as any)?.id,
+					responsibilities,
+					'responsability:list',
+				);
+		res.json(rows);
 	} catch (error) {
 		next(error);
 	}
@@ -176,8 +188,29 @@ export const searchSpeakers = async (req: Request, res: Response, next: NextFunc
 		if (!q || typeof q !== 'string') {
 			return res.status(400).json({ message: 'Search query "q" is required' });
 		}
-		const results = await searchSpeakersService(q, retreatId as string | undefined);
-		res.json(results);
+		// Retreat-scoped crossing (fix 2026-12-08, round 2, audit H8): with
+		// retreatId demand the permission there; without it, return only rows
+		// of retreats where the caller holds responsability:list (the guard of
+		// this route).
+		if (retreatId) {
+			if (!(await ensureRetreatAccess(req, res, retreatId as string))) return;
+			res.json(await searchSpeakersService(q, retreatId as string | undefined));
+			return;
+		}
+		const results = await searchSpeakersService(q, retreatId);
+		// Participant.retreatId es opcional: filas sin retiro (fichas huérfanas)
+		// solo pasan para superadmin; el resto exige el permiso en su retiro.
+		const userId = (req.user as any)?.id;
+		const visible = [];
+		for (const row of results) {
+			if (
+				!row.retreatId ||
+				(await authorizationService.hasPermissionInRetreat(userId, row.retreatId, 'responsability:list'))
+			) {
+				visible.push(row);
+			}
+		}
+		res.json(visible);
 	} catch (error) {
 		next(error);
 	}

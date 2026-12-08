@@ -66,6 +66,9 @@ jest.mock('../../data-source', () => ({
 const mockUpdateParticipant = jest.fn();
 jest.mock('../../services/participantService', () => ({
 	updateParticipant: mockUpdateParticipant,
+	// El cruce por retiro (fix 2026-12-08, round 2) carga la ficha antes de
+	// mutar; devolvemos una ficha del retiro del arnés.
+	findParticipantById: jest.fn().mockResolvedValue({ id: 'p-1', retreatId: 'retreat-1' }),
 }));
 
 jest.mock('../../services/domainAuditService', () => ({

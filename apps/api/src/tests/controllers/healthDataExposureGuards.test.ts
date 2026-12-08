@@ -50,6 +50,11 @@ const mockGetParticipantsByRetreat = jest.fn();
 const mockGetParticipantsByRole = jest.fn();
 const mockGetHistoryByParticipantId = jest.fn();
 const mockGetUserRetreatHistory = jest.fn();
+import { authorizationService } from '../../middleware/authorization';
+// El cruce por retiro (fix 2026-12-08) filtra los /history/* con
+// hasPermissionInRetreat; este suite ejercita el recorte de salud, no la
+// autorización — conceder por espía de singleton.
+jest.spyOn(authorizationService, 'hasPermissionInRetreat').mockResolvedValue(true);
 jest.mock('../../services/retreatParticipantService', () => ({
 	getParticipantsByRetreat: (...args: unknown[]) => mockGetParticipantsByRetreat(...args),
 	getParticipantsByRole: (...args: unknown[]) => mockGetParticipantsByRole(...args),

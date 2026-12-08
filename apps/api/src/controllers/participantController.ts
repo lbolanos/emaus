@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { authorizationService, checkRetreatPermission, ensureRetreatAccess } from "../middleware/authorization";
 import { Participant } from "../entities/participant.entity";
+import { RetreatParticipant } from "../entities/retreatParticipant.entity";
 import { participantAvailabilityService } from "../services/participantAvailabilityService";
 import { getParticipantShirtOrderSummary } from "../services/shirtReportService";
 import { domainAuditService, DomainAuditAction } from "../services/domainAuditService";
@@ -674,6 +675,20 @@ export const updateParticipant = async (
   next: NextFunction,
 ) => {
   try {
+    // Retreat-scoped crossing (fix 2026-12-08, round 2): the ficha is a global
+    // entity, but editing it demands the permission in the retreat it belongs
+    // to. Superadmin passes (bypass inside hasRetreatAccess).
+    const targetParticipant = await participantService.findParticipantById(req.params.id);
+    if (!targetParticipant) {
+      return res.status(404).json({ message: "Participant not found" });
+    }
+    if (
+      targetParticipant.retreatId &&
+      !(await ensureRetreatAccess(req, res, targetParticipant.retreatId))
+    ) {
+      return;
+    }
+
     const body = { ...req.body };
     const canSee = await canViewScholarshipAmount(req);
     if (!canSee && "scholarshipAmount" in body) {
@@ -778,6 +793,28 @@ export const deleteParticipant = async (
   next: NextFunction,
 ) => {
   try {
+    // Retreat-scoped crossing (fix 2026-12-08, round 2): the ficha is global —
+    // deleting it affects EVERY retreat the participant belongs to, so the
+    // caller needs participant:delete in all of them. Superadmin passes.
+    const target = await participantService.findParticipantById(req.params.id);
+    if (!target) {
+      return res.status(404).json({ message: "Participant not found" });
+    }
+    const { AppDataSource } = await import("../data-source");
+    const memberships = await AppDataSource.getRepository(
+      RetreatParticipant,
+    ).find({ where: { participantId: req.params.id } });
+    for (const membership of memberships) {
+      if (!(await authorizationService.hasPermissionInRetreat((req as any).user?.id, membership.retreatId, "participant:delete"))) {
+        return res.status(403).json({
+          message:
+            "La ficha pertenece a más de un retiro y no tienes permiso de borrado en todos ellos",
+        });
+      }
+    }
+    if (target.retreatId && !(await ensureRetreatAccess(req, res, target.retreatId))) {
+      return;
+    }
     await participantService.deleteParticipant(req.params.id);
     res.status(204).send();
   } catch (error) {
