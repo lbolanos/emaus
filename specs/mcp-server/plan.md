@@ -1,6 +1,6 @@
 # Plan: servidor MCP
 
-> Diseño técnico de `spec.md` v1.0. Las rutas de archivos nuevos son propuesta; las de
+> Diseño técnico de `spec.md` v1.1. Las rutas de archivos nuevos son propuesta; las de
 > archivos existentes están verificadas en `research.md`.
 
 ## 1. Arquitectura
@@ -75,9 +75,10 @@ rechazada en el paso 3. Criterio 13 lo fija.
 2. El SPA carga. Su guard de router exige login; si no hay sesión, login normal (local o
    Google) y vuelve a la misma URL.
 3. `OAuthConsentView.vue` pide `GET /api/oauth/requests/:id` (XHR same-site, con cookie) y
-   muestra aplicación, cuenta, retiros y roles del usuario, y el selector de alcance: «Solo
-   lectura» (por defecto) / «Lectura y escritura». Si A1 limita quién conecta, aquí se
-   muestra el rechazo.
+   muestra aplicación, cuenta, retiros y roles del usuario, el aviso de privacidad de A6 y el
+   selector de alcance: «Solo lectura» (por defecto) / «Lectura y escritura». Quien no sea
+   `superadmin` ni `admin` de algún retiro (A1) ve el rechazo con el motivo, y el endpoint
+   de decisión lo impone por su cuenta (la pantalla no es la barrera).
 4. Al aprobar, `POST …/decision` con CSRF; el API emite el `code` (un solo uso, 60 s, atado a
    usuario, cliente, `code_challenge`, `redirect_uri`, `resource`) y devuelve la URL; el SPA
    hace `window.location.assign(url)`.
@@ -190,9 +191,33 @@ mcp/
 `set_pre_retreat_task_status`, `create_pre_retreat_task` (`preRetreatTask:manage`);
 `add_team_member`, `remove_team_member` (`retreat:update`).
 
+**M5 — WhatsApp asistido (2)** (A3, `research.md` §9)
+
+| Tool | Permiso | Notas |
+| --- | --- | --- |
+| `list_message_templates` | `messageTemplate:read` | R; plantillas del retiro con su tipo y audiencia |
+| `prepare_whatsapp_message` | `participant:update` | W; un participante + texto libre o `templateId`; devuelve texto final y enlace; registra la comunicación |
+
+Cómo se construye sin duplicar la web:
+
+1. `sanitizePhoneForWhatsapp`, `buildWhatsAppChatLink` y `buildWhatsAppSendLink` se mueven de
+   `apps/web/src/utils/phone.ts` a `@repo/utils`; el archivo web los re-exporta para no tocar
+   sus seis consumidores. Lo mismo con `convertHtmlToWhatsApp`. Son funciones puras: usarlas
+   desde `mcp/tools/` no rompe la regla de §1 (el test de arquitectura veta services,
+   entidades y data-source, no utilidades puras).
+2. La tool pide por loopback la ficha, el retiro, la mesa y la plantilla; resuelve con
+   `replaceAllVariables`; si `findEmptyVariables` devuelve algo, error (R22).
+3. Variables con dato extra (próxima reunión, playeras, guardia, tareas): en v1 la tool
+   resuelve solo las que salen de ficha, retiro y mesa. Una plantilla que use las otras
+   falla por R22 con el nombre de la variable. Ampliar la cobertura es incremental.
+4. Con el enlace armado, `POST /participant-communications` por loopback (R23).
+5. La respuesta trae `text`, `url` y el contacto usado. La descripción de la tool le indica
+   a Claude mostrar el enlace para que el usuario lo abra; el MCP no puede abrirlo.
+
 **Deliberadamente fuera**: `create_participant` (el alta pública tiene captcha, confirmación
 por correo y reglas de cupo; se evalúa en v2), operaciones masivas (`rebalance`, `clear-all`,
-`auto-assign-beds`, `bed-assignments` DELETE), y todo lo de D8/A2/A3/A4. Total v1: 39 tools.
+`auto-assign-beds`, `bed-assignments` DELETE), WhatsApp a varios destinatarios, correo y
+secuencias, y todo lo de D8/A2/A4. Total v1: 41 tools.
 
 ## 6. Web
 

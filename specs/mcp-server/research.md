@@ -145,6 +145,31 @@ Consulta sobre una copia de solo lectura de la base de desarrollo (2026-12-08):
 - **Cloudflare**: `emaus.cc` está en DNS-only desde 2026-09-14, así que no hay proxy que
   bufferice o corte respuestas en streaming; el único intermediario es nginx.
 
+## 9. Cómo envía WhatsApp la web (base de A3)
+
+El servidor no manda WhatsApp: es un envío asistido, todo en el cliente.
+
+- `apps/web/src/components/MessageDialog.vue` resuelve las variables con `replaceAllVariables`
+  y avisa de las vacías con `findEmptyVariables` (ambas en `packages/utils/src/index.ts`),
+  convierte el HTML a texto de WhatsApp con `convertHtmlToWhatsApp`
+  (`apps/web/src/utils/message.ts`, **solo web**), arma el enlace con `buildWhatsAppSendLink`
+  (`apps/web/src/utils/phone.ts`, **solo web**) y lo abre con `window.open`.
+- `buildWhatsAppSendLink` produce `https://api.whatsapp.com/send?phone=<lada+dígitos>&text=…`.
+  La lada sale del país de la ficha (`resolveCountryToIso` y las tablas de `@repo/types`),
+  con México por defecto; sin dígitos devuelve `null`.
+- El registro en el historial es una llamada aparte: `POST /participant-communications`
+  (`participant:update`), con contacto, contenido, plantilla y audiencia.
+- Varias variables no salen de la ficha: la fecha de la próxima reunión, el resumen de
+  playeras, el enlace de guardia y las tareas del servidor se piden con llamadas extra antes
+  de resolver. El MCP sería el **cuarto** camino de resolución (hoy hay tres: secuencias,
+  manual y vista previa); R22 existe para que una variable que este camino no cubra falle
+  en vez de salir literal.
+- Las plantillas guardan HTML (correo) o texto plano (WhatsApp) en el mismo campo `message`;
+  hay que discriminar antes de convertir.
+- Otros cinco puntos de la web usan el mismo enlace (`WhatsAppSendQueue`,
+  `ParticipantBalances`, `PaymentReceiptClaimsPanel`, `LettersShareDialog`,
+  `MessageSequencesView`): mover la función a un paquete compartido los toca a todos.
+
 ## 8. Lo que no se pudo comprobar
 
 - Que `req.isAuthenticated()` de passport devuelva `true` con solo asignar `req.user` desde

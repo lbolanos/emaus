@@ -6,8 +6,9 @@
 
 ## Antes de M0 — cerrar decisiones
 
-- [ ] Leonardo cierra A1-A6 (`spec.md`) y confirma o corrige D1-D10.
-- [ ] Actualizar `spec.md` a v1.1 con lo cerrado.
+- [x] Leonardo cierra A1-A6 (2026-12-08). A3 cambió: WhatsApp asistido por enlace.
+- [x] `spec.md` a v1.1 con lo cerrado; `research.md` §9 y `plan.md` §5 con el diseño de A3.
+- [ ] Texto de privacidad (A6): arrancarlo ya con quien firma; bloquea M6, no el desarrollo.
 
 ## M0 — Spike de verificación externa (sin código de producto)
 
@@ -90,13 +91,21 @@ las dos tools; usuario sin retiros recibe lista vacía; token revocado → 401.
 - [ ] Texto de privacidad del consentimiento según A6 — lo cierra quien firma.
 - [ ] Suite de seguridad del AS (`plan.md` §3, una prueba por regla).
 
-**Verificación**: criterios 1, 2 (con túnel), 10, 11.
+**Verificación**: criterios 1, 2 (con túnel), 10, 11 y 18.
 
-## M5 — Escritura de coordinación (8 tools)
+## M5 — Escritura de coordinación (8 tools) y WhatsApp asistido (2)
 
 - [ ] `[P]` Responsabilidades (2) · `[P]` Minuto a Minuto (2) · `[P]` Tareas pre-retiro (2) ·
       `[P]` Equipos de servicio (2)
+- [ ] `[P]` Mover `buildWhatsAppSendLink` y compañía, y `convertHtmlToWhatsApp`, a
+      `@repo/utils` con re-export en la web; suites de web verdes sin tocar los consumidores.
+- [ ] `list_message_templates` y `prepare_whatsapp_message` (depende de la tarea anterior):
+      resolución de variables, R22, discriminar HTML de texto plano, registro en historial.
+- [ ] Tests: lada por país, sin teléfono → error, variable no resoluble → error sin enlace,
+      plantilla HTML convertida, registro creado con canal `mcp`.
 - [ ] Ampliar las matrices de M2/M3.
+
+**Verificación**: criterios 16 y 17.
 
 ## M6 — Endurecimiento y entrega
 

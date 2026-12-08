@@ -1,8 +1,9 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.0 (2026-12-08). Estado: **borrador para revisión**. Modo prospectivo:
-> nada de esto existe todavía. Las decisiones D1-D10 llevan recomendación pero no están
-> cerradas; las A1-A6 necesitan respuesta de Leonardo antes de empezar M1.
+> SDD spec — versión 1.1 (2026-12-08). Estado: **decisiones de producto cerradas; listo para
+> M0**. Modo prospectivo: nada de esto existe todavía. v1.1 cerró A1-A6 con Leonardo (A3 cambió
+> respecto a la recomendación: envío asistido por enlace de WhatsApp). D1-D10 siguen como
+> recomendadas, sin objeción. v1.0 era el borrador para revisión.
 
 **Branch**: `worktree-mcp-retreat-server` · **Fecha**: 2026-12-08
 
@@ -71,7 +72,7 @@ rol, ni uno más**.
 - **D7 — Catálogo curado por tarea, no un espejo de los ~700 endpoints.** Tools con nombre de
   intención (`move_walker_to_table`), no de ruta. Cada una declara `readOnlyHint` /
   `destructiveHint` para que Claude pida confirmación en las que mutan. Catálogo en `plan.md` §5.
-- **D8 — Sin tools de borrado ni de administración en v1.** Nada de eliminar retiros,
+- **D8 — Sin tools de borrado, de administración ni de envío desde el servidor en v1.** Nada de eliminar retiros,
   participantes o casas; nada de usuarios, roles, invitaciones ni overrides de permisos.
 - **D9 — Trazabilidad: cada escritura queda en la auditoría de dominio marcada como hecha por
   MCP y con qué cliente.** Y cada token registra su último uso.
@@ -79,25 +80,27 @@ rol, ni uno más**.
   OAuth responden 404 y el middleware bearer rechaza todo token. Permite llevar el código a
   master sin exponerlo.
 
-## Decisiones abiertas (necesitan a Leonardo)
+## Decisiones de producto (cerradas con Leonardo, 2026-12-08)
 
-- **A1 — ¿Quién puede conectar?** Recomendación: en v1 solo usuarios con rol `superadmin` o
-  `admin` de algún retiro (lista corta mientras se gana confianza); abrir al resto de roles
-  después. Alternativa: cualquier usuario con al menos un retiro activo desde el día uno.
-- **A2 — Datos de salud y contactos de emergencia.** Con D2 saldrían hacia Claude para quien
-  tenga `participant:health`. Recomendación: **v1 nunca los devuelve por MCP**, tenga el rol que
-  tenga (se eliminan en la capa MCP); v2 evalúa un scope `emaus:health` con consentimiento
-  explícito. Lo mismo para el contenido de las cartas de familias.
-- **A3 — Mensajería saliente (correo/WhatsApp, secuencias).** Recomendación: fuera de v1. Una
-  tool que envía a 100 caminantes disparada por una mala interpretación no tiene vuelta atrás.
-- **A4 — Comunidades** (miembros, reuniones, asistencia). Recomendación: fase posterior; v1 es
-  el retiro.
-- **A5 — Alcance de distribución.** ¿Conector personalizado que cada usuario añade a mano con
-  la URL, o además publicarlo en el directorio de Claude? Recomendación: a mano en v1.
-- **A6 — Privacidad.** Los datos personales de participantes pasan por Claude (un tercero) en
-  la cuenta de cada usuario. Hace falta decidir si esto requiere actualizar el aviso de
-  privacidad y si la pantalla de consentimiento debe decirlo con todas las letras.
-  Recomendación: sí a las dos; el texto lo cierra quien firma por la organización.
+- **A1 — Quién puede conectar: solo `superadmin` y `admin` de algún retiro en v1.** Lista
+  corta mientras se gana confianza; abrir al resto de roles es cambiar una condición.
+  *Descartado*: cualquier usuario con un retiro activo desde el día uno.
+- **A2 — Datos de salud, contactos de emergencia y cartas de familias: nunca salen por MCP en
+  v1**, tenga el rol que tenga (se eliminan en la capa MCP). v2 evalúa un scope
+  `emaus:health` con consentimiento explícito.
+- **A3 — WhatsApp por envío asistido, igual que la web.** El MCP **no envía nada**: una tool
+  prepara el mensaje y devuelve el enlace `api.whatsapp.com/send?phone=…&text=…`; el usuario
+  lo abre y manda desde su propio WhatsApp. Es el mismo mecanismo que `MessageDialog` en la
+  web (`research.md` §9). Un destinatario por llamada. Correo, secuencias y cualquier envío
+  que salga del servidor siguen fuera de v1. *Cambió respecto a la recomendación inicial*
+  (dejar toda la mensajería fuera): el enlace no dispara nada por sí solo, así que el riesgo
+  de un envío masivo accidental no aplica.
+- **A4 — Comunidades** (miembros, reuniones, asistencia): fase posterior; v1 es el retiro.
+- **A5 — Distribución: conector personalizado que cada usuario añade a mano con la URL.**
+  Sin publicar en el directorio de Claude.
+- **A6 — Privacidad: se actualiza el aviso de privacidad y la pantalla de consentimiento dice
+  con todas las letras que los datos de participantes pasan por Claude.** El texto lo cierra
+  quien firma por la organización; bloquea el encendido en producción, no el desarrollo.
 
 ## Requerimientos
 
@@ -142,6 +145,18 @@ rol, ni uno más**.
 - **R15** — Los textos libres de participantes (notas, comentarios) viajan marcados como dato
   no confiable en la respuesta de la tool.
 
+**WhatsApp asistido (A3)**
+
+- **R21** — `prepare_whatsapp_message` recibe un participante y un texto libre o una plantilla
+  del retiro, resuelve las variables y devuelve el texto final y el enlace de envío. El
+  teléfono lleva la lada del país de la ficha, con la misma regla que la web.
+- **R22** — Si queda alguna variable sin resolver, la tool **no** devuelve enlace: devuelve
+  el error con las variables faltantes. Nunca sale un `{participant.x}` literal a un caminante.
+- **R23** — La tool registra la comunicación en el historial del participante, como hace la
+  web al abrir el enlace; por eso exige `emaus:write` y `participant:update`.
+- **R24** — La función que arma el enlace es **una sola** para web y MCP (se mueve a un
+  paquete compartido); no se reimplementa.
+
 **Operación**
 
 - **R16** — Auditoría de dominio con canal `mcp` y el identificador del cliente OAuth (D9).
@@ -183,11 +198,19 @@ del worktree.
     no abrió un atajo para la cookie).
 14. `pnpm --filter api build` y arrancar `dist/index.js`: levanta y responde `/health`.
 15. Suites de `api` y `web` verdes, incluidas las nuevas.
+16. `prepare_whatsapp_message` para un participante con teléfono nacional a 10 dígitos
+    devuelve un enlace con lada; abrirlo muestra el chat correcto con el texto precargado, y
+    el historial de comunicaciones del participante en la web muestra el registro.
+17. La misma tool con una plantilla que usa una variable no resoluble devuelve error con el
+    nombre de la variable y ningún enlace.
+18. Un usuario con rol distinto de `superadmin`/`admin` (A1) no puede completar el
+    consentimiento: la pantalla le explica por qué.
 
 ## Fuera de alcance (v1)
 
 - Borrados y administración de usuarios/roles/permisos (D8).
-- Mensajería saliente y secuencias (A3), comunidades (A4), datos de salud y cartas (A2).
+- Correo, secuencias y todo envío que salga del servidor; WhatsApp a varios destinatarios en
+  una llamada (A3). Comunidades (A4), datos de salud y cartas (A2).
 - Subida de archivos: fotos, comprobantes, flyers, importación de Excel.
 - Generación de documentos (gafetes, etiquetas, PDFs): se siguen pidiendo en la web.
 - Reescribir Jessy sobre este catálogo. Es la evolución natural (un solo catálogo de tools
