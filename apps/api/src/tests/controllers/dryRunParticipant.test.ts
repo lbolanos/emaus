@@ -292,6 +292,7 @@ describe('Dry-Run Mode - createParticipant controller', () => {
 				lastName: 'Ruiz',
 				type: 'server',
 				retreatId: '00000000-0000-0000-0000-000000000001',
+				registrationNumber: null,
 			});
 			expect(mockValidateParticipant).not.toHaveBeenCalled();
 		});
