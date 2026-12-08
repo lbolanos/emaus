@@ -10,6 +10,7 @@ import { User } from "../../entities/user.entity";
 import { RetreatScheduleItem } from "../../entities/retreatScheduleItem.entity";
 import { RetreatMemorySong } from "../../entities/retreatMemorySong.entity";
 import * as bcrypt from "bcrypt";
+import { authorizationService } from "../../middleware/authorization";
 import { v4 as uuidv4 } from "uuid";
 import * as retreatController from "../../controllers/retreatController";
 import * as retreatService from "../../services/retreatService";
@@ -45,12 +46,15 @@ describe("Retreat Controller", () => {
   // Helper to get testDataSource
   const getTestDataSource = () => TestDataFactory["testDataSource"];
 
-  // Helper to create mock Request object
+  // Helper to create mock Request object. Usuario por defecto: los handlers
+  // ahora cruzan el permiso con el retiro (fix 2026-12-08, round 2) y estos
+  // tests ejercen la lógica del controller, no la autenticación — los tests
+  // de 401 pasan user: null explícito.
   const createMockRequest = (overrides: any = {}) => ({
     params: {},
     body: {},
     query: {},
-    user: null,
+    user: { id: "test-user" },
     ...overrides,
   });
 
@@ -100,6 +104,13 @@ describe("Retreat Controller", () => {
     // Recreate test user after clearing
     testUser = await createTestUser();
     jest.clearAllMocks();
+    // El cruce por retiro (fix 2026-12-08, round 2) llama a ensureRetreatAccess
+    // dentro de los handlers; estos tests ejercen la lógica del controller, no
+    // la autorización — conceder el acceso por singleton spy (la instancia
+    // interna no se alcanza con factory mocks).
+    jest.spyOn(authorizationService, "hasRetreatAccess").mockResolvedValue(true);
+    jest.spyOn(authorizationService, "hasPermissionInRetreat").mockResolvedValue(true);
+    jest.spyOn(authorizationService, "hasRole").mockResolvedValue(false);
   });
 
   describe("getAllRetreats", () => {

@@ -3,6 +3,10 @@ import { AppDataSource } from '../data-source';
 import { Responsability, ResponsabilityType } from '../entities/responsability.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { Participant } from '../entities/participant.entity';
+import {
+	ensureRetreatAccess,
+	filterByRetreatAccess,
+} from '../middleware/authorization';
 
 interface WhereClause {
 	retreatId?: string;
@@ -38,6 +42,8 @@ export class RetreatResponsabilityController {
 			if (!retreat) {
 				return res.status(404).json({ message: 'Retiro no encontrado' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, retreatId))) return;
 
 			// Create responsability
 			const responsability = responsabilityRepository.create({
@@ -78,6 +84,10 @@ export class RetreatResponsabilityController {
 				where.retreatId = retreatId as string;
 			}
 
+			if (retreatId) {
+				// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+				if (!(await ensureRetreatAccess(req, res, retreatId as string))) return;
+			}
 			if (participantId) {
 				where.participantId = participantId as string;
 			}
@@ -100,7 +110,17 @@ export class RetreatResponsabilityController {
 				order: { priority: 'ASC', name: 'ASC' },
 			});
 
-			res.json(responsibilities);
+			// Sin retreatId el listado cruza retiros: devolver solo los accesibles
+			// y con el permiso del retiro (fix 2026-12-08, audit H2).
+			let rows = responsibilities;
+			if (!retreatId) {
+				rows = await filterByRetreatAccess(
+					(req.user as any)?.id,
+					responsibilities,
+					'responsability:read',
+				);
+			}
+			res.json(rows);
 		} catch (error) {
 			console.error('Error getting responsibilities:', error);
 			res.status(500).json({ message: 'Error al obtener responsabilidades' });
@@ -120,8 +140,10 @@ export class RetreatResponsabilityController {
 			});
 
 			if (!responsability) {
-				return res.status(404).json({ message: 'Responsabilidad no encontrada' });
+				return res.status(404).json({ message: 'Responsibilidad no encontrada' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
 			res.json(responsability);
 		} catch (error) {
@@ -154,6 +176,8 @@ export class RetreatResponsabilityController {
 			if (!responsability) {
 				return res.status(404).json({ message: 'Responsibilidad no encontrada' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
 			// Update fields
 			if (name !== undefined) responsability.name = name;
@@ -185,6 +209,8 @@ export class RetreatResponsabilityController {
 			if (!responsability) {
 				return res.status(404).json({ message: 'Responsibilidad no encontrada' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
 			// Soft delete
 			responsability.isActive = false;
@@ -214,6 +240,8 @@ export class RetreatResponsabilityController {
 			if (!responsability) {
 				return res.status(404).json({ message: 'Responsibilidad no encontrada' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
 			if (!participant) {
 				return res.status(404).json({ message: 'Participante no encontrado' });
@@ -251,6 +279,8 @@ export class RetreatResponsabilityController {
 			if (!responsability) {
 				return res.status(404).json({ message: 'Responsibilidad no encontrada' });
 			}
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
 			responsability.participantId = undefined;
 			await responsabilityRepository.save(responsability);
@@ -266,6 +296,8 @@ export class RetreatResponsabilityController {
 	async getAvailableResponsibilities(req: Request, res: Response) {
 		try {
 			const { retreatId } = req.params;
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, retreatId))) return;
 
 			const responsabilityRepository = AppDataSource.getRepository(Responsability);
 
@@ -289,6 +321,8 @@ export class RetreatResponsabilityController {
 	async getResponsibilitiesSummaryByRetreat(req: Request, res: Response) {
 		try {
 			const { retreatId } = req.params;
+			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
+			if (!(await ensureRetreatAccess(req, res, retreatId))) return;
 
 			const responsabilityRepository = AppDataSource.getRepository(Responsability);
 			const participantRepository = AppDataSource.getRepository(Participant);

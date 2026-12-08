@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { InvitationService } from '../services/invitationService';
 import { AppDataSource } from '../data-source';
 import { User } from '../entities/user.entity';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import { RecaptchaService } from '../services/recaptchaService';
 
 const recaptchaService = new RecaptchaService();
@@ -39,8 +39,9 @@ export class InvitationController {
 					});
 				}
 
-				// Check retreat access
-				const hasAccess = await authorizationService.hasRetreatAccess(userId, invitation.retreatId);
+				// Check retreat access (crossed with the route's required
+				// permissions — fix 2026-12-08)
+				const hasAccess = await checkRetreatPermission(req, invitation.retreatId);
 				if (!hasAccess) {
 					return res.status(403).json({
 						error: `Forbidden - No access to retreat ${invitation.retreatId}`,

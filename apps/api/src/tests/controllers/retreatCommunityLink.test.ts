@@ -143,6 +143,24 @@ describe('vínculo retiro ↔ comunidad', () => {
 	it('una actualización que no menciona communityId no dispara el guard', async () => {
 		const outsider = await TestDataFactory.createTestUser();
 		const retreat = await TestDataFactory.createTestRetreat();
+		// La actualización de campos del retiro exige acceso AL retiro (fix
+		// 2026-12-08, round 2): dar al usuario rol admin activo en él — lo que
+		// este test ejercita es que el guard de COMUNIDAD no se dispara.
+		const { UserRole } = await import('@/entities/userRole.entity');
+		const adminRole = await AppDataSource.getRepository(
+			(await import('@/entities/role.entity')).Role,
+		).findOneByOrFail({ name: 'admin' });
+		await AppDataSource.getRepository(UserRole).save({
+			userId: outsider.id,
+			roleId: adminRole.id,
+		});
+		const { UserRetreat } = await import('@/entities/userRetreat.entity');
+		await AppDataSource.getRepository(UserRetreat).save({
+			userId: outsider.id,
+			retreatId: retreat.id,
+			roleId: adminRole.id,
+			status: 'active',
+		});
 
 		const res = createMockResponse();
 		const next = jest.fn();

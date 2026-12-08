@@ -32,6 +32,7 @@ type ShirtType = {
 	name: string;
 	optionalForServers: boolean;
 	sortOrder: number;
+	availableSizes?: string[];
 };
 
 // The dialog copy asserted below is the Spanish UI, so pin the locale: Playwright
@@ -120,6 +121,14 @@ async function pickSize(page: Page, shirtTypeId: string, size: string) {
 	await page.getByRole('option', { name: size, exact: true }).click();
 }
 
+/**
+ * Sizes as the retreat configured them (M/L/XL/XXL by default). The spec picks
+ * real options instead of hardcoded 'M'/'X' so it runs against any open
+ * retreat — a dated default with different sizes made it red before
+ * (2026-12-08, veracruzxxiv).
+ */
+const sizeOptions = (t: ShirtType) => (t.availableSizes?.length ? t.availableSizes : ['M', 'L', 'XL', 'XXL']);
+
 /** Reads the summary row for a label as `[label, value]`. */
 async function summaryRow(page: Page, label: string): Promise<string> {
 	const row = page.locator('div', { hasText: new RegExp(`^${label}`) });
@@ -157,15 +166,17 @@ test.describe('Server registration — shirt sizes', () => {
 
 		const [picked, ...untouched] = shirtTypes;
 		const lastPicked = shirtTypes[shirtTypes.length - 1];
+		const firstSize = sizeOptions(picked)[0];
+		const lastSize = sizeOptions(lastPicked).find((s) => s !== firstSize) ?? firstSize;
 
 		await openNewServerRegistration(page);
 		await fillStepsUntilServerInfo(page);
-		await pickSize(page, picked.id, 'M');
-		await pickSize(page, lastPicked.id, 'X');
+		await pickSize(page, picked.id, firstSize);
+		await pickSize(page, lastPicked.id, lastSize);
 		await goToSummary(page);
 
-		expect(await summaryRow(page, picked.name)).toContain('M');
-		expect(await summaryRow(page, lastPicked.name)).toContain('X');
+		expect(await summaryRow(page, picked.name)).toContain(firstSize);
+		expect(await summaryRow(page, lastPicked.name)).toContain(lastSize);
 
 		// Types left alone say "No necesita" — and only those.
 		for (const type of untouched.filter((t) => t.id !== lastPicked.id)) {
@@ -223,11 +234,13 @@ test.describe('Server registration — shirt sizes', () => {
 
 		const first = shirtTypes[0];
 		const last = shirtTypes[shirtTypes.length - 1];
+		const firstSize = sizeOptions(first)[0];
+		const lastSize = sizeOptions(last).find((s) => s !== firstSize) ?? firstSize;
 
 		await openNewServerRegistration(page);
 		await fillStepsUntilServerInfo(page);
-		await pickSize(page, first.id, 'M');
-		await pickSize(page, last.id, 'X');
+		await pickSize(page, first.id, firstSize);
+		await pickSize(page, last.id, lastSize);
 		await goToSummary(page);
 
 		const postRequest = page.waitForRequest(
@@ -239,8 +252,8 @@ test.describe('Server registration — shirt sizes', () => {
 		// Guard: the spec must never write to the database.
 		expect(body.dryRun).toBe(true);
 		expect(body.shirtSizes).toEqual([
-			{ shirtTypeId: first.id, size: 'M' },
-			{ shirtTypeId: last.id, size: 'X' },
+			{ shirtTypeId: first.id, size: firstSize },
+			{ shirtTypeId: last.id, size: lastSize },
 		]);
 	});
 });

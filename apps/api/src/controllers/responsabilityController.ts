@@ -12,7 +12,12 @@ import {
 	searchSpeakers as searchSpeakersService,
 	createAndAssignSpeaker as createAndAssignSpeakerService,
 } from '../services/responsabilityService';
-import { authorizationService } from '../middleware/authorization';
+import {
+	authorizationService,
+	checkRetreatPermission,
+	ensureRetreatAccess,
+	filterByRetreatAccess,
+} from '../middleware/authorization';
 import {
 	charlaDocumentation,
 	responsibilityDocumentation,
@@ -24,11 +29,9 @@ const checkRetreatAccess = async (req: Request, retreatId: string): Promise<bool
 	if (!req.user) {
 		return false;
 	}
-	const userId = (req.user as any)?.id;
-	if (!userId) {
-		return false;
-	}
-	return await authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return await checkRetreatPermission(req, retreatId);
 };
 
 export const getAllResponsibilities = async (req: Request, res: Response, next: NextFunction) => {
@@ -44,7 +47,17 @@ export const getAllResponsibilities = async (req: Request, res: Response, next: 
 		}
 
 		const responsibilities = await findAllResponsibilities(retreatId as string | undefined);
-		res.json(responsibilities);
+		// Sin retreatId el listado cruza retiros: devolver solo los accesibles y
+		// con el permiso del retiro (fix 2026-12-08, round 2, audit H8). El
+		// permiso es el del guard de esta ruta: responsability:list.
+		const rows = retreatId
+			? responsibilities
+			: await filterByRetreatAccess(
+					(req.user as any)?.id,
+					responsibilities,
+					'responsability:list',
+				);
+		res.json(rows);
 	} catch (error) {
 		next(error);
 	}
@@ -88,6 +101,13 @@ export const createResponsability = async (req: Request, res: Response, next: Ne
 
 export const updateResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(req.params.id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Retreat responsability not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const updatedResponsability = await updateResponsabilityService(req.params.id, req.body);
 		if (updatedResponsability) {
 			res.json(updatedResponsability);
@@ -101,6 +121,13 @@ export const updateResponsability = async (req: Request, res: Response, next: Ne
 
 export const deleteResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(req.params.id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Retreat responsability not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		await deleteResponsabilityService(req.params.id);
 		res.status(204).send();
 	} catch (error) {
@@ -115,6 +142,13 @@ export const assignResponsability = async (req: Request, res: Response, next: Ne
 		if (!participantId) {
 			return res.status(400).json({ message: 'Participant ID is required' });
 		}
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Responsability or participant not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const responsability = await assignResponsabilityToParticipantService(id, participantId);
 		if (!responsability) {
 			return res.status(404).json({ message: 'Responsability or participant not found' });
@@ -128,6 +162,13 @@ export const assignResponsability = async (req: Request, res: Response, next: Ne
 export const removeResponsability = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id, participantId } = req.params;
+		// Retreat-scoped crossing (fix 2026-12-08, audit H3).
+		const existing = await findResponsabilityById(id);
+		if (!existing) {
+			return res.status(404).json({ message: 'Responsability or participant not found' });
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const responsability = await removeResponsabilityFromParticipantService(id, participantId);
 		if (!responsability) {
 			return res.status(404).json({
@@ -147,8 +188,29 @@ export const searchSpeakers = async (req: Request, res: Response, next: NextFunc
 		if (!q || typeof q !== 'string') {
 			return res.status(400).json({ message: 'Search query "q" is required' });
 		}
-		const results = await searchSpeakersService(q, retreatId as string | undefined);
-		res.json(results);
+		// Retreat-scoped crossing (fix 2026-12-08, round 2, audit H8): with
+		// retreatId demand the permission there; without it, return only rows
+		// of retreats where the caller holds responsability:list (the guard of
+		// this route).
+		if (retreatId) {
+			if (!(await ensureRetreatAccess(req, res, retreatId as string))) return;
+			res.json(await searchSpeakersService(q, retreatId as string | undefined));
+			return;
+		}
+		const results = await searchSpeakersService(q, retreatId);
+		// Participant.retreatId es opcional: filas sin retiro (fichas huérfanas)
+		// solo pasan para superadmin; el resto exige el permiso en su retiro.
+		const userId = (req.user as any)?.id;
+		const visible = [];
+		for (const row of results) {
+			if (
+				!row.retreatId ||
+				(await authorizationService.hasPermissionInRetreat(userId, row.retreatId, 'responsability:list'))
+			) {
+				visible.push(row);
+			}
+		}
+		res.json(visible);
 	} catch (error) {
 		next(error);
 	}

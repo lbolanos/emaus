@@ -3,7 +3,7 @@ import {
 	participantAvailabilityService,
 	AvailabilityValidationError,
 } from '../services/participantAvailabilityService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import { santisimoService } from '../services/santisimoService';
 import { AppDataSource } from '../data-source';
 import { SantisimoSlot } from '../entities/santisimoSlot.entity';
@@ -12,9 +12,9 @@ import { Participant } from '../entities/participant.entity';
 import { ParticipantAvailability } from '../entities/participantAvailability.entity';
 
 const checkRetreatAccess = async (req: Request, retreatId: string): Promise<boolean> => {
-	const userId = (req.user as any)?.id;
-	if (!userId) return false;
-	return authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return checkRetreatPermission(req, retreatId);
 };
 
 export const getParticipantAvailability = async (req: Request, res: Response) => {

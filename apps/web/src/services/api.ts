@@ -1261,7 +1261,12 @@ export const confirmExistingRegistration = async (
   shirtSizes?: { shirtTypeId: string; size: string }[],
   availability?: { startTime: string; endTime: string }[],
   meals?: { mealCount?: number | null; takesFridayMeal?: boolean | null },
-): Promise<{ success: boolean; firstName: string; lastName: string }> => {
+): Promise<{
+  success: boolean;
+  firstName: string;
+  lastName: string;
+  registrationNumber?: number | null;
+}> => {
   const response = await api.post("/participants/confirm-registration", {
     email,
     retreatId,

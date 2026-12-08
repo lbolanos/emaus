@@ -4,7 +4,7 @@ import { Participant } from '../entities/participant.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { autoAssignBedsForRetreat } from '../services/participantService';
-import { authorizationService } from '../middleware/authorization';
+import { authorizationService, ensureRetreatAccess } from '../middleware/authorization';
 import { sortRetreatBedsNaturally } from '../utils/naturalSort';
 import { domainAuditService, DomainAuditAction } from '../services/domainAuditService';
 import { canViewHealthData, stripSensitiveHealthFields } from './participantController';
@@ -114,8 +114,16 @@ export const assignParticipantToBed = async (req: Request, res: Response, next: 
 			}
 			auditRetreatId = bedCheck.retreatId;
 			auditPreviousParticipantId = bedCheck.participantId ?? null;
-			const hasAccess = await authorizationService.hasRetreatAccess(userId, bedCheck.retreatId);
-			if (!hasAccess) {
+			// Retreat-scoped permission (fix 2026-12-08): the route-level guard
+			// checks the global union, which an admin of ANOTHER retreat passes.
+			// Inside the transaction we need the permission to hold in THIS
+			// retreat; thrown so the transaction rolls back.
+			const scopedPermission = await authorizationService.hasPermissionInRetreat(
+				userId,
+				bedCheck.retreatId,
+				'house:update',
+			);
+			if (!scopedPermission) {
 				throw new Error('No access to this retreat');
 			}
 
@@ -285,11 +293,7 @@ export const toggleBedActive = async (req: Request, res: Response, next: NextFun
 		}
 
 		// Verify retreat access
-		const hasAccess = await authorizationService.hasRetreatAccess(userId, bed.retreatId);
-		if (!hasAccess) {
-			res.status(403).json({ message: 'No access to this retreat' });
-			return;
-		}
+		if (!(await ensureRetreatAccess(req, res, bed.retreatId))) return;
 
 		// If disabling and bed has a participant, unassign them
 		const unassignedParticipantId = !isActive && bed.participantId ? bed.participantId : null;

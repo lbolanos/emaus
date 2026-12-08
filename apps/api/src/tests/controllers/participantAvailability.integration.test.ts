@@ -41,12 +41,14 @@ function mkReqRes(retreatId: string, slotId: string, ignoreAvailability?: boolea
 	return { req, res, getStatus: () => statusCode, getPayload: () => payload };
 }
 
-// Stub authorization para que checkRetreatAccess pase en tests.
-jest.mock('@/middleware/authorization', () => ({
-	authorizationService: {
-		hasRetreatAccess: async () => true,
-	},
-}));
+// Stub authorization para que checkRetreatAccess pase en tests (espiar el
+// singleton real: checkRetreatPermission usa la instancia interna).
+jest.mock('@/middleware/authorization', () => {
+	const actual = jest.requireActual('@/middleware/authorization');
+	jest.spyOn(actual.authorizationService, 'hasRetreatAccess').mockResolvedValue(true);
+	jest.spyOn(actual.authorizationService, 'hasPermissionInRetreat').mockResolvedValue(true);
+	return { ...actual };
+});
 
 describe('listEligibleServersForSlot (integration: real TypeORM)', () => {
 	let retreat: any;

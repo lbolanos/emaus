@@ -44,9 +44,15 @@ export class PaymentClaimError extends Error {
 }
 
 /** Anti-IDOR: el permiso payment:create/update NO basta — hay que tener acceso al retiro del claim. */
-async function assertRetreatAccess(userId: string, retreatId: string): Promise<void> {
+async function assertRetreatAccess(
+	userId: string,
+	retreatId: string,
+	permission: string,
+): Promise<void> {
 	const { authorizationService } = await import('../middleware/authorization');
-	if (!(await authorizationService.hasRetreatAccess(userId, retreatId))) {
+	// Retreat-scoped crossing (fix 2026-12-08, audit H6): access is not enough —
+	// the payment permission must HOLD in this retreat, not merely somewhere.
+	if (!(await authorizationService.hasPermissionInRetreat(userId, retreatId, permission))) {
 		throw new PaymentClaimError('no_access', 403);
 	}
 }
@@ -334,8 +340,9 @@ export async function applyReceiptClaim(
 	const repo = AppDataSource.getRepository(PaymentReceiptClaim);
 	const claim = await repo.findOne({ where: { id: claimId } });
 	if (!claim) throw new PaymentClaimError('unknown_claim', 404);
-	// Anti-IDOR: el permiso de pagos es global; el claim es de UN retiro.
-	await assertRetreatAccess(userId, claim.retreatId);
+	// Anti-IDOR (fix 2026-12-08): el claim es de UN retiro y el permiso debe
+	// valer EN ese retiro.
+	await assertRetreatAccess(userId, claim.retreatId, 'payment:create');
 	if (claim.status !== 'pending') throw new PaymentClaimError('claim_not_pending', 409);
 
 	const paymentId = randomUUID();
@@ -387,8 +394,9 @@ export async function dismissReceiptClaim(claimId: string, userId: string): Prom
 	const repo = AppDataSource.getRepository(PaymentReceiptClaim);
 	const claim = await repo.findOne({ where: { id: claimId } });
 	if (!claim) throw new PaymentClaimError('unknown_claim', 404);
-	// Anti-IDOR: el permiso de pagos es global; el claim es de UN retiro.
-	await assertRetreatAccess(userId, claim.retreatId);
+	// Anti-IDOR (fix 2026-12-08): el claim es de UN retiro y el permiso debe
+	// valer EN ese retiro.
+	await assertRetreatAccess(userId, claim.retreatId, 'payment:update');
 	if (claim.status !== 'pending') throw new PaymentClaimError('claim_not_pending', 409);
 
 	claim.status = 'dismissed';
@@ -429,7 +437,7 @@ async function loadLetterForReceipt(letterId: string, userId: string): Promise<L
 		relations: ['attachments', 'retreatParticipant'],
 	});
 	if (!letter) throw new PaymentClaimError('unknown_claim', 404);
-	await assertRetreatAccess(userId, letter.retreatId);
+	await assertRetreatAccess(userId, letter.retreatId, 'payment:create');
 	// Oculta = descartada; attached = ya es el comprobante de un pago.
 	if (letter.status === 'hidden' || letter.status === 'attached') {
 		throw new PaymentClaimError('claim_not_pending', 409, 'La carta ya no se puede registrar como pago');
@@ -554,7 +562,7 @@ export async function createPaymentFromLetter(
 		relations: ['attachments', 'retreatParticipant'],
 	});
 	if (!letter) throw new PaymentClaimError('unknown_claim', 404);
-	await assertRetreatAccess(userId, letter.retreatId);
+	await assertRetreatAccess(userId, letter.retreatId, 'payment:create');
 	if (letter.status !== 'pending') {
 		throw new PaymentClaimError('claim_not_pending', 409, 'La carta no está pendiente de revisión');
 	}

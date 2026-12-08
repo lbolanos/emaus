@@ -6,7 +6,7 @@ import { Participant } from '../entities/participant.entity';
 import { WhatsappInboxMessage } from '../entities/whatsappInboxMessage.entity';
 import { In, DeepPartial } from 'typeorm';
 import { EmailService, ParticipantEmailData } from '../services/emailService';
-import { authorizationService } from '../middleware/authorization';
+import { authorizationService, checkRetreatPermission } from '../middleware/authorization';
 import { acceptedJidDigitVariants } from '../services/waBridge';
 import { messageTemplateTypes, toNationalPhone } from '@repo/types';
 
@@ -31,11 +31,12 @@ class CreateCommunicationDTO {
 // global permission and does NOT restrict to the user's own retreats,
 // which is too coarse for write/SMTP endpoints.
 async function callerHasRetreatAccess(req: Request, retreatId: string): Promise<boolean> {
-	const userId = (req.user as any)?.id;
-	if (!userId || !retreatId) {
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	if (!retreatId) {
 		return false;
 	}
-	return authorizationService.hasRetreatAccess(userId, retreatId);
+	return checkRetreatPermission(req, retreatId);
 }
 
 export class ParticipantCommunicationController {

@@ -1,5 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
 import * as serviceTeamService from '../services/serviceTeamService';
+import { ensureRetreatAccess } from '../middleware/authorization';
+
+/**
+ * Loads the team and demands the retreat-scoped permission of this router
+ * (`retreat:update`) in the team's retreat (fix 2026-12-08, audit H1).
+ * Responds 404/403 itself; returns null when the caller must stop.
+ */
+async function loadTeamWithAccess(req: Request, res: Response, teamId: string) {
+	const team = await serviceTeamService.findTeamById(teamId);
+	if (!team) {
+		res.status(404).json({ message: 'Service team not found' });
+		return null;
+	}
+	if (!(await ensureRetreatAccess(req, res, team.retreatId))) {
+		return null;
+	}
+	return team;
+}
 
 export const getTeamsForRetreat = async (req: Request, res: Response, next: NextFunction) => {
 	try {
@@ -25,6 +43,7 @@ export const getTeam = async (req: Request, res: Response, next: NextFunction) =
 
 export const createTeam = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		if (!(await ensureRetreatAccess(req, res, req.body?.retreatId))) return;
 		const team = await serviceTeamService.createTeam(req.body);
 		res.status(201).json(team);
 	} catch (error: any) {
@@ -34,11 +53,10 @@ export const createTeam = async (req: Request, res: Response, next: NextFunction
 
 export const updateTeam = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		const team = await serviceTeamService.updateTeam(req.params.id, req.body);
-		if (!team) {
-			return res.status(404).json({ message: 'Service team not found' });
-		}
-		res.json(team);
+		const team = await loadTeamWithAccess(req, res, req.params.id);
+		if (!team) return;
+		const updated = await serviceTeamService.updateTeam(req.params.id, req.body);
+		res.json(updated);
 	} catch (error: any) {
 		next(error);
 	}
@@ -46,6 +64,7 @@ export const updateTeam = async (req: Request, res: Response, next: NextFunction
 
 export const deleteTeam = async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		if (!(await loadTeamWithAccess(req, res, req.params.id))) return;
 		await serviceTeamService.deleteTeam(req.params.id);
 		res.status(204).send();
 	} catch (error: any) {
@@ -57,6 +76,7 @@ export const addMember = async (req: Request, res: Response, next: NextFunction)
 	try {
 		const { id } = req.params;
 		const { participantId, role, sourceTeamId } = req.body;
+		if (!(await loadTeamWithAccess(req, res, id))) return;
 		const team = await serviceTeamService.addMember(id, participantId, role, sourceTeamId);
 		res.json(team);
 	} catch (error: any) {
@@ -67,6 +87,7 @@ export const addMember = async (req: Request, res: Response, next: NextFunction)
 export const removeMember = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id, participantId } = req.params;
+		if (!(await loadTeamWithAccess(req, res, id))) return;
 		const team = await serviceTeamService.removeMember(id, participantId);
 		res.json(team);
 	} catch (error: any) {
@@ -78,6 +99,7 @@ export const assignLeaderCtrl = async (req: Request, res: Response, next: NextFu
 	try {
 		const { id } = req.params;
 		const { participantId, sourceTeamId } = req.body;
+		if (!(await loadTeamWithAccess(req, res, id))) return;
 		const team = await serviceTeamService.assignLeader(id, participantId, sourceTeamId);
 		res.json(team);
 	} catch (error: any) {
@@ -88,6 +110,7 @@ export const assignLeaderCtrl = async (req: Request, res: Response, next: NextFu
 export const unassignLeaderCtrl = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id } = req.params;
+		if (!(await loadTeamWithAccess(req, res, id))) return;
 		const team = await serviceTeamService.unassignLeader(id);
 		res.json(team);
 	} catch (error: any) {

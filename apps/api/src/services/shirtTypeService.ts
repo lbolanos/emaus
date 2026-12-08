@@ -134,6 +134,10 @@ export const listShirtTypes = async (retreatId: string) => {
 	});
 };
 
+/** Retreat of one shirt type, for the controller's access crossing (audit H4). */
+export const findShirtTypeById = async (id: string): Promise<RetreatShirtType | null> =>
+	repo().findOne({ where: { id } });
+
 export const createShirtType = async (retreatId: string, data: ShirtTypeInput) => {
 	const sizePrices = normalizeSizePrices(data.sizePrices);
 	const savedType = await AppDataSource.transaction(async (em) => {

@@ -114,7 +114,13 @@ const VALID_SERVER = {
 const mountAtSummary = async () => {
 	global.fetch = vi.fn().mockResolvedValue({
 		ok: true,
-		json: () => Promise.resolve({ id: RETREAT_ID, isPublic: true, country: 'México', shirtTypes: [] }),
+		json: () => Promise.resolve({
+			id: RETREAT_ID,
+			isPublic: true,
+			country: 'México',
+			parish: 'San Miguel Arcángel',
+			shirtTypes: [],
+		}),
 	});
 	const pinia = createPinia();
 	setActivePinia(pinia);
@@ -162,14 +168,42 @@ describe('Server registration — enviar el formulario cuando la petición se pi
 		expect(createParticipantMock).toHaveBeenCalledTimes(1);
 	});
 
-	it('reintenta una vez y cierra como éxito si el segundo intento entra', async () => {
-		createParticipantMock.mockRejectedValueOnce(networkError()).mockResolvedValueOnce({ id: 'p1' });
+	it('reintenta una vez y muestra la pantalla de éxito con folio si el segundo intento entra', async () => {
+		createParticipantMock
+			.mockRejectedValueOnce(networkError())
+			.mockResolvedValueOnce({ id: 'p1', firstName: 'Juan', lastName: 'Pérez', registrationNumber: 41 });
 		const vm = await mountAtSummary();
 
 		await runSubmit(vm);
 
 		expect(createParticipantMock).toHaveBeenCalledTimes(2);
-		expect(toastTitles()).toEqual(['serverRegistration.toasts.successTitle']);
+		// La confirmación es una pantalla persistente, no un toast que se va solo.
+		expect(toastMock).not.toHaveBeenCalled();
+		expect(vm.successScreen?.mode).toBe('success');
+		expect(vm.successScreen?.name).toBe('Juan Pérez');
+		expect(vm.successScreen?.folio).toBe(41);
+		// Folio visible: iniciales del retiro + número (San Miguel Arcángel → SMA).
+		expect(vm.folioCode).toBe('SMA-41');
+		// El diálogo sigue abierto con la pantalla: lo cierra la persona.
+		expect(vm.isDialogOpen).toBe(true);
+	});
+
+	it('"Listo" cierra el diálogo y resetea el wizard; "Registrar a otra" resetea sin cerrar', async () => {
+		createParticipantMock.mockResolvedValue({ id: 'p1', registrationNumber: 7 });
+		const vm = await mountAtSummary();
+
+		await runSubmit(vm);
+		expect(vm.successScreen?.mode).toBe('success');
+
+		vm.registerAnotherFromSuccess();
+		expect(vm.successScreen).toBeNull();
+		expect(vm.currentStep).toBe(1);
+		expect(vm.isDialogOpen).toBe(true);
+
+		await runSubmit(vm);
+		vm.closeSuccessScreen();
+		expect(vm.successScreen).toBeNull();
+		expect(vm.currentStep).toBe(1);
 		expect(vm.isDialogOpen).toBe(false);
 	});
 
@@ -204,11 +238,9 @@ describe('Server registration — enviar el formulario cuando la petición se pi
 
 		await runSubmit(vm);
 
-		expect(toastMock).toHaveBeenCalledWith({
-			title: 'serverRegistration.errors.alreadyRegisteredTitle',
-			description: 'Ya está registrado en este retiro',
-			variant: undefined,
-		});
+		expect(vm.successScreen?.mode).toBe('already');
+		expect(vm.successScreen?.titleKey).toBe('serverRegistration.errors.alreadyRegisteredTitle');
+		expect(vm.successScreen?.description).toBe('Ya está registrado en este retiro');
 		expect(toastTitles()).not.toContain('serverRegistration.toasts.successTitle');
 		// El formulario queda abierto: no se pierde lo que escribió.
 		expect(vm.isDialogOpen).toBe(true);
@@ -225,11 +257,9 @@ describe('Server registration — enviar el formulario cuando la petición se pi
 		await runSubmit(vm);
 
 		expect(createParticipantMock).toHaveBeenCalledTimes(1);
-		expect(toastMock).toHaveBeenCalledWith({
-			title: 'serverRegistration.toasts.registrationFailedTitle',
-			description: 'Ya está registrado en este retiro',
-			variant: 'destructive',
-		});
+		expect(vm.successScreen?.mode).toBe('already');
+		expect(vm.successScreen?.titleKey).toBe('serverRegistration.toasts.registrationFailedTitle');
+		expect(vm.successScreen?.description).toBe('Ya está registrado en este retiro');
 		expect(vi.mocked(reportClientError)).not.toHaveBeenCalled();
 		expect(vm.isDialogOpen).toBe(true);
 	});

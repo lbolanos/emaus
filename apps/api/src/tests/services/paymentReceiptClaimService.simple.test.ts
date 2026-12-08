@@ -15,13 +15,9 @@ import { TestDataFactory } from '../test-utils/testDataFactory';
 // propia conexión, que la DB de test no trae; se simula con la regla real
 // —solo el revisor de ESTE retiro tiene acceso— y se verifica que el servicio
 // la consulta con el retiro del claim/carta.
-jest.mock('@/middleware/authorization', () => {
-	const actual = jest.requireActual('@/middleware/authorization');
-	return {
-		...actual,
-		authorizationService: { ...actual.authorizationService, hasRetreatAccess: jest.fn() },
-	};
-});
+// SIN factory mock de authorization: assertRetreatAccess usa la instancia
+// interna del singleton (import dinámico del módulo real) — espiar el
+// singleton es lo único que la alcanza.
 jest.mock('@/services/domainAuditService', () => {
 	const actual = jest.requireActual('@/services/domainAuditService');
 	return {
@@ -90,9 +86,11 @@ describe('paymentReceiptClaimService (integration)', () => {
 		const user = await TestDataFactory.createTestUser();
 		userId = user.id;
 		const { authorizationService } = await import('@/middleware/authorization');
-		(authorizationService.hasRetreatAccess as jest.Mock).mockImplementation(
-			async (uid: string, rid: string) => uid === userId && rid === retreat.id,
-		);
+		const grant = async (uid: string, rid: string) => uid === userId && rid === retreat.id;
+		jest.spyOn(authorizationService, 'hasRetreatAccess').mockImplementation(grant);
+		jest
+			.spyOn(authorizationService, 'hasPermissionInRetreat')
+			.mockImplementation(async (uid: string, rid: string) => grant(uid, rid));
 	});
 
 	const tokenFor = (participantId = participant.id): string =>
@@ -320,9 +318,13 @@ describe('paymentReceiptClaimService (integration)', () => {
 				code: 'no_access',
 				httpStatus: 403,
 			});
-			// Se consultó el acceso al retiro DEL CLAIM (no a otro).
+			// Se consultó el permiso EN el retiro DEL CLAIM (fix 2026-12-08).
 			const { authorizationService } = await import('@/middleware/authorization');
-			expect(authorizationService.hasRetreatAccess).toHaveBeenCalledWith(intruder, retreat.id);
+			expect(authorizationService.hasPermissionInRetreat).toHaveBeenCalledWith(
+				intruder,
+				retreat.id,
+				'payment:create',
+			);
 			expect(await getDS().getRepository(Payment).count()).toBe(paymentsBefore);
 			const claim = await getDS().getRepository(PaymentReceiptClaim).findOneByOrFail({ id: claimId });
 			expect(claim.status).toBe('pending');

@@ -209,9 +209,12 @@ test.describe('Confirmar identidad cuando la petición se pierde', () => {
 		// asks before confirming. The notice never travels to the network.
 		await confirmNoShirtIfNeeded(page);
 
-		await expect(toast(page, /Ya estabas registrado/i)).toBeVisible({ timeout: 15000 });
-		await expect(toast(page, /ya está registrado en este retiro/i)).toBeVisible();
-		await expect(toast(page, /Registro exitoso/i)).toHaveCount(0);
+		// El aviso es una pantalla persistente (no un toast que se va solo):
+		// informa el hecho sin anunciar éxito, y el botón regresa al formulario.
+		await expect(page.getByText(/Ya estabas registrado/i)).toBeVisible({ timeout: 15000 });
+		await expect(page.getByText(/ya está registrado en este retiro/i)).toBeVisible();
+		await expect(page.getByText(/Registro exitoso!/i)).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /Volver a mis datos/i })).toBeVisible();
 	});
 
 	test('un rechazo del API con motivo no se reintenta ni se reporta', async ({ page }) => {
