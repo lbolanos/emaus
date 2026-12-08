@@ -218,6 +218,9 @@ describe('mapa de camas y mesas — ficha de salud gateada por participant:healt
 	describe('assignParticipantToBed — respuesta de la mutación', () => {
 		beforeEach(() => {
 			jest.spyOn(authorizationService, 'hasRetreatAccess').mockResolvedValue(true);
+			// The in-transaction check now demands the scoped permission
+			// (fix 2026-12-08); grant it the same way.
+			jest.spyOn(authorizationService, 'hasPermissionInRetreat').mockResolvedValue(true);
 			// In-transaction reads. Both RetreatBed.findOne calls (bedCheck and
 			// existingBed) resolve to the same bed — same participantId means
 			// neither the "already assigned" nor the reassign path fires.
