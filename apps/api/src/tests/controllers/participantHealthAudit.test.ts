@@ -97,6 +97,13 @@ const participantWithHealth = {
 describe('auditoría de lectura/exportación de datos de salud', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		// El cruce por retiro (fix 2026-12-08, round 2) pregunta
+		// hasPermissionInRetreat en updateParticipant; este suite ejercita la
+		// auditoría de salud, no la autorización — conceder por espía.
+		jest.spyOn(authorizationService, 'hasPermissionInRetreat').mockResolvedValue(true);
+		jest.spyOn(authorizationService, 'hasRetreatAccess').mockResolvedValue(true);
+		// …y carga la ficha (findParticipantById) antes de mutar.
+		mockFindParticipantById.mockResolvedValue(participantWithHealth);
 	});
 
 	describe('getAllParticipants', () => {
@@ -244,7 +251,7 @@ describe('auditoría de lectura/exportación de datos de salud', () => {
 				body: { firstName: 'Ana', isCancelled: true },
 			});
 			const res = createMockRes();
-			await updateParticipant(req, res, mockNext);
+			await updateParticipant(req, res, mockNext);;
 
 			expect(res.status).not.toHaveBeenCalledWith(403);
 			expect(mockUpdateParticipant).toHaveBeenCalledWith('p-1', {

@@ -18,7 +18,7 @@ import {
 	getCharlistas,
 	syncRetreatFields,
 } from '../services/retreatParticipantService';
-import { ensureRetreatAccess } from '../middleware/authorization';
+import { ensureRetreatAccess, filterByRetreatAccess } from '../middleware/authorization';
 import { emitReceptionBagMade } from '../realtime';
 
 /**
@@ -141,7 +141,14 @@ export const getUserRetreatHistoryByIdController = async (
 
 		const { userId } = req.params;
 		const history = await getUserRetreatHistory(userId);
-		res.json(await stripHealthFromRetreatParticipants(req, history));
+		// Cross-retreat read: keep only retreats where the caller holds
+		// participant:read (fix 2026-12-08, round 2, audit H9).
+		const visible = await filterByRetreatAccess(
+			(req.user as any)?.id,
+			history,
+			'participant:read',
+		);
+		res.json(await stripHealthFromRetreatParticipants(req, visible));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -212,7 +219,14 @@ export const getHistoryByParticipantIdController = async (
 
 		const { participantId } = req.params;
 		const history = await getHistoryByParticipantId(participantId);
-		res.json(await stripHealthFromRetreatParticipants(req, history));
+		// Cross-retreat read: keep only retreats where the caller holds
+		// participant:read (fix 2026-12-08, round 2, audit H9).
+		const visible = await filterByRetreatAccess(
+			(req.user as any)?.id,
+			history,
+			'participant:read',
+		);
+		res.json(await stripHealthFromRetreatParticipants(req, visible));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -254,7 +268,18 @@ export const getCharlistasController = async (req: Request, res: Response): Prom
 		}
 
 		const { retreatId } = req.query;
-		const charlistas = await getCharlistas(retreatId as string | undefined);
+		let charlistas = await getCharlistas(retreatId as string | undefined);
+		// Cross-retreat read (fix 2026-12-08, round 2, audit H9): filter when
+		// the caller did not pin a retreat; demand the permission when they did.
+		if (retreatId) {
+			if (!(await ensureRetreatAccess(req, res, retreatId as string))) return;
+		} else {
+			charlistas = await filterByRetreatAccess(
+				(req.user as any)?.id,
+				charlistas,
+				'participant:read',
+			);
+		}
 		res.json(await stripHealthFromRetreatParticipants(req, charlistas));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
