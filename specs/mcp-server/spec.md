@@ -1,13 +1,13 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.2 (2026-12-08). Estado: **M0 hecho; pendiente D3 y el prerrequisito de
-> seguridad antes de M1**. Modo prospectivo: nada de esto existe todavía. v1.2 incorpora la
-> verificación externa (`research.md` §5 y §10): fija el SDK, confirma el transporte sin
-> estado y **reabre D3**. v1.1 cerró A1-A6 con Leonardo (A3: envío asistido por enlace de
+> SDD spec — versión 1.3 (2026-12-08). Estado: **D3 cerrada (D3-a, token personal); listo
+> para M1**. Modo prospectivo: nada de esto existe todavía. v1.3 cerró D3 con Leonardo.
+> v1.2 incorporó la verificación externa (`research.md` §5 y §10): fija el SDK, confirma el
+> transporte sin estado y reabrió D3. v1.1 cerró A1-A6 (A3: envío asistido por enlace de
 > WhatsApp). v1.0 era el borrador para revisión.
 >
-> **Prerrequisito**: el MCP hereda las reglas de autorización del REST (D6). Hay un arreglo de
-> esas reglas planificado fuera de este repo; M1 no empieza hasta que esté fusionado.
+> **Prerrequisito**: el MCP hereda las reglas de autorización del REST (D6). El arreglo de
+> esas reglas (S1-S4 + H1-H6 + ronda 2) se fusionó a master el 2026-12-08 — cumple.
 
 **Branch**: `worktree-mcp-retreat-server` · **Fecha**: 2026-12-08
 
@@ -58,25 +58,25 @@ rol, ni uno más**.
   *Descartado*: invocar services directo (patrón de Jessy): duplica las reglas de acceso en un
   segundo lugar que deriva del primero, y buena parte de la lógica vive en controllers
   (`research.md` §3).
-- **D3 — Autenticación: REABIERTA en v1.2, pendiente de Leonardo.** La v1.0 afirmaba que un
-  token estático no sirve como conector de claude.ai; al leer la guía de Claude resultó falso:
-  los conectores personalizados aceptan una credencial fija en una cabecera, en todos los
-  planes (`research.md` §5). Hay entonces dos caminos, que comparten el middleware bearer y
-  la tabla de tokens (D4), así que elegir uno no tira trabajo del otro:
-  - **D3-a — Token de acceso personal (recomendado para v1).** El usuario lo crea en su
-    perfil de Emaús (alcance y vencimiento), lo ve una sola vez y lo pega en Claude. Se
-    guarda hasheado; vence a los 90 días como máximo; se revoca desde el perfil. Sin ningún
+- **D3 — Autenticación: CERRADA en v1.3 — D3-a, token de acceso personal.** Leonardo la
+  cerró el 2026-12-08 con la recomendación. La v1.0 afirmaba que un token estático no sirve
+  como conector de claude.ai; al leer la guía de Claude resultó falso: los conectores
+  personalizados aceptan una credencial fija en una cabecera, en todos los planes
+  (`research.md` §5). Los dos caminos comparten el middleware bearer y la tabla de tokens
+  (D4):
+  - **D3-a — Token de acceso personal (ELEGIDO para v1).** El usuario lo crea en su perfil
+    de Emaús (alcance y vencimiento), lo ve una sola vez y lo pega en Claude. Se guarda
+    hasheado; vence a los 90 días como máximo; se revoca desde el perfil. Sin ningún
     endpoint público nuevo. Límite conocido: en una organización Team/Enterprise de Claude,
     si un Owner añade el conector, todos los miembros envían la misma clave y actúan como el
     dueño del token. Con A1 (solo `superadmin` y `admin`) y A5 (conector a mano) el riesgo es
     acotado, y el diálogo de creación lo advierte.
-  - **D3-b — OAuth 2.1 con PKCE y servidor de autorización propio.** Cada usuario entra con
-    su cuenta desde Claude, sin copiar nada; access token de 1 h y refresh rotativo. Registro
-    de clientes solo por Client ID Metadata Documents (el registro dinámico quedó obsoleto en
-    la especificación) y solo para documentos alojados en `claude.ai`. Es el camino correcto
-    al abrir el acceso a más roles o a organizaciones; cuesta un hito entero y es la mayor
-    superficie de seguridad nueva del proyecto.
-  Recomendación: **D3-a en v1; D3-b como hito posterior (M7)** cuando A1 se amplíe.
+  - **D3-b — OAuth 2.1 con PKCE y servidor de autorización propio (M7, posterior).** Cada
+    usuario entra con su cuenta desde Claude, sin copiar nada; access token de 1 h y refresh
+    rotativo. Registro de clientes solo por Client ID Metadata Documents (el registro
+    dinámico quedó obsoleto en la especificación) y solo para documentos alojados en
+    `claude.ai`. Es el camino al abrir el acceso a más roles o a organizaciones; su diseño
+    queda en `plan.md` §10.
   *Descartado*: delegar en un proveedor externo (Auth0 y similares: costo y otra cuenta que
   cuidar para ~50 usuarios).
 - **D4 — Un middleware «bearer» en el API convierte el token en `req.user`.** A partir de ahí

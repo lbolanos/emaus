@@ -84,8 +84,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 ## Decisiones
 
 - [x] A1-A6 cerradas (2026-12-08).
-- [ ] **D3**: Leonardo confirma D3-a (token personal) para v1. Estas fichas asumen D3-a.
-      Si elige D3-b, M4 se sustituye por M7 y lo replanifica el modelo grande.
+- [x] **D3 cerrada (2026-12-08): D3-a, token de acceso personal.** Estas fichas asumen D3-a ✓.
+      D3-b queda como hito M7 con su diseño en `plan.md` §10.
+- [x] Prerrequisito de seguridad: fusionado a master el 2026-12-08 (S1-S4 + H1-H6 + ronda 2).
 - [ ] Texto de privacidad de A6, con quien firma por la organización. Bloquea M6.4.
 
 ## M0 — Verificación externa ✅ (2026-12-08)
@@ -281,6 +282,13 @@ Todas: Sonnet, receta de §2 incluido el paso 7.
 
 ## M4 — Web: «Acceso desde Claude» (D3-a)
 
+- [ ] **M4.0** — Sonnet. S5 del arreglo de seguridad: permisos por retiro para los menús.
+      `GET /api/auth/my-retreat-permissions` (o similar; el guard ya existe como
+      `getUserPermissionsForRetreat`): el store de permisos del SPA consulta los permisos del
+      **retiro seleccionado** en vez de la unión, para que los 2 usuarios con roles cruzados
+      dejen de ver acciones que el REST les niega. Carga el plan de seguridad
+      (`~/Documents/Personal/emaus/seguridad/2026-12-08-autorizacion-por-retiro-plan.md`, §5
+      S5) antes. Test: con dos roles distintos, el menú muestra y oculta según el retiro.
 - [ ] **M4.1** — Sonnet. `apps/web/src/views/ClaudeAccessView.vue`, ruta, entrada de menú,
       claves i18n, servicio de API. `plan.md` §6. Carga `.claude/rules/frontend.md` antes.
 - [ ] **M4.2** — Sonnet. `apps/web/src/views/__tests__/ClaudeAccessView.test.ts`: no elegible
