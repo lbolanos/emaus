@@ -12,7 +12,7 @@ import {
 	searchSpeakers as searchSpeakersService,
 	createAndAssignSpeaker as createAndAssignSpeakerService,
 } from '../services/responsabilityService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import {
 	charlaDocumentation,
 	responsibilityDocumentation,
@@ -24,11 +24,9 @@ const checkRetreatAccess = async (req: Request, retreatId: string): Promise<bool
 	if (!req.user) {
 		return false;
 	}
-	const userId = (req.user as any)?.id;
-	if (!userId) {
-		return false;
-	}
-	return await authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return await checkRetreatPermission(req, retreatId);
 };
 
 export const getAllResponsibilities = async (req: Request, res: Response, next: NextFunction) => {

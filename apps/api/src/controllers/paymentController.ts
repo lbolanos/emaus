@@ -430,8 +430,9 @@ export class PaymentController {
 			});
 
 			// Un participante puede aparecer en varios retiros: devolver solo los pagos
-			// de retiros a los que el usuario tiene acceso (evita IDOR cross-retiro).
-			const accessible = await filterByRetreatAccess(userId, payments);
+			// de retiros a los que el usuario tiene acceso y donde su permiso de
+			// lectura de pagos vale (evita IDOR cross-retiro; fix 2026-12-08).
+			const accessible = await filterByRetreatAccess(userId, payments, 'payment:read');
 
 			res.json(await presignPaymentReceipts(accessible));
 		} catch (error) {

@@ -1,16 +1,17 @@
 import { Request, Response } from 'express';
 import { globalMessageSequenceService } from '../services/globalMessageSequenceService';
 import { messageSequenceService } from '../services/messageSequenceService';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 import {
 	createGlobalMessageSequenceSchema,
 	updateGlobalMessageSequenceSchema,
 } from '@repo/types';
 
 async function callerHasRetreatAccess(req: Request, retreatId: string): Promise<boolean> {
-	const userId = (req.user as any)?.id;
-	if (!userId || !retreatId) return false;
-	return authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	if (!retreatId) return false;
+	return checkRetreatPermission(req, retreatId);
 }
 
 /**

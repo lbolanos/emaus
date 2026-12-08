@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { MessageTemplateService } from '../services/messageTemplateService';
-import { authorizationService, requireCommunityAccess } from '../middleware/authorization';
+import { authorizationService, checkRetreatPermission, requireCommunityAccess } from '../middleware/authorization';
 import { CommunityAdmin } from '../entities/communityAdmin.entity';
 import { AppDataSource } from '../data-source';
 
@@ -11,11 +11,9 @@ const checkRetreatAccess = async (req: Request, retreatId: string): Promise<bool
 	if (!req.user) {
 		return false;
 	}
-	const userId = (req.user as any)?.id;
-	if (!userId) {
-		return false;
-	}
-	return await authorizationService.hasRetreatAccess(userId, retreatId);
+	// Retreat-scoped crossing (fix 2026-12-08): access to THIS retreat plus
+	// every permission required by the route's guards.
+	return await checkRetreatPermission(req, retreatId);
 };
 
 // Helper function to check community access

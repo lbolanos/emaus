@@ -874,7 +874,9 @@ describe('MEDIUM-P2-5: userManagement retreat access check', () => {
 			path.join(__dirname, '../../controllers/userManagementController.ts'),
 			'utf8',
 		);
-		expect(controllerFile).toContain('authorizationService.hasRetreatAccess');
+		// Desde el cruce por retiro (2026-12-08) el chequeo pasa por
+		// checkRetreatPermission — más estricto que el acceso simple.
+		expect(controllerFile).toContain('checkRetreatPermission');
 		expect(controllerFile).toContain('You do not have access to this retreat');
 	});
 

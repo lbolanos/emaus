@@ -4,7 +4,7 @@ import {
 	PreparationValidationError,
 	PreparationNotFoundError,
 } from '../services/retreatPreparationService';
-import { authorizationService } from '../middleware/authorization';
+import { authorizationService, checkRetreatPermission } from '../middleware/authorization';
 import { AppDataSource } from '../data-source';
 import { Retreat } from '../entities/retreat.entity';
 import { CommunityService } from '../services/communityService';
@@ -36,7 +36,7 @@ async function loadPreparationWithAccess(req: Request, res: Response) {
 		return null;
 	}
 	const userId = (req.user as any)?.id;
-	const ok = userId && (await authorizationService.hasRetreatAccess(userId, prep.retreatId));
+	const ok = userId && (await checkRetreatPermission(req, prep.retreatId));
 	if (!ok) {
 		res.status(403).json({ message: 'Forbidden' });
 		return null;
@@ -227,7 +227,7 @@ async function loadDocumentWithAccess(req: Request, res: Response) {
 	}
 	const userId = (req.user as any)?.id;
 	const ok =
-		userId && (await authorizationService.hasRetreatAccess(userId, doc.preparation.retreatId));
+		userId && (await checkRetreatPermission(req, doc.preparation.retreatId));
 	if (!ok) {
 		res.status(403).json({ message: 'Forbidden' });
 		return null;

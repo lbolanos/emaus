@@ -3,7 +3,7 @@ import { AppDataSource } from '../data-source';
 import { UserManagementMailer } from '../services/userManagementMailer';
 import { User } from '../entities/user.entity';
 import { Retreat } from '../entities/retreat.entity';
-import { authorizationService } from '../middleware/authorization';
+import { checkRetreatPermission } from '../middleware/authorization';
 
 const userRepository = AppDataSource.getRepository(User);
 const retreatRepository = AppDataSource.getRepository(Retreat);
@@ -26,9 +26,9 @@ export class UserManagementController {
 				});
 			}
 
-			// Verify user has access to this retreat
-			const hasAccess = await authorizationService.hasRetreatAccess(userId, retreatId);
-			if (!hasAccess) {
+			// Verify user has access to this retreat (crossed with the route's
+			// required permissions — fix 2026-12-08).
+			if (!(await checkRetreatPermission(req, retreatId))) {
 				return res.status(403).json({ error: 'You do not have access to this retreat' });
 			}
 
@@ -109,9 +109,9 @@ export class UserManagementController {
 				});
 			}
 
-			// Verify user has access to this retreat
-			const hasAccess = await authorizationService.hasRetreatAccess(userId, retreatId);
-			if (!hasAccess) {
+			// Verify user has access to this retreat (crossed with the route's
+			// required permissions — fix 2026-12-08).
+			if (!(await checkRetreatPermission(req, retreatId))) {
 				return res.status(403).json({ error: 'You do not have access to this retreat' });
 			}
 

@@ -580,35 +580,54 @@ export class AuthorizationService {
 export const authorizationService = AuthorizationService.getInstance();
 
 /**
- * Retreat-scoped crossing (fix 2026-12-08). Records the protected retreat on
- * the request and demands every permission recorded by `requirePermission`
- * guards in the same chain for THIS retreat. Order-independent: whichever
- * guard runs second performs the cross.
- *
- * Responds 403 and returns false when a recorded permission does not hold in
- * the retreat; true otherwise.
+ * Boolean core of the retreat-scoped crossing (fix 2026-12-08): verifies the
+ * user has access to the retreat, records it on the request, and demands every
+ * permission recorded by `requirePermission` guards in the same chain for THIS
+ * retreat. Order-independent: whichever guard or helper runs second performs
+ * the cross. Does NOT respond — returns false and lets the caller decide the
+ * shape of the 403. Used by the route guards (via
+ * `crossPermissionsWithRetreat`) and by controller-level helpers that keep
+ * their own 403 message.
+ */
+export async function checkRetreatPermission(req: any, retreatId: string): Promise<boolean> {
+	const userId = (req.user)?.id;;
+	if (!userId) {
+		return false;
+	}
+	if (!(await authorizationService.hasRetreatAccess(userId, retreatId))) {
+		return false;
+	}
+	req.checkedRetreatIds = [...new Set([...(req.checkedRetreatIds ?? []), retreatId])];
+	for (const requiredPermission of req.requiredPermissions ?? []) {
+		const scoped = await authorizationService.hasPermissionInRetreat(
+			userId,
+			retreatId,
+			requiredPermission,
+		);
+		if (!scoped) {
+			console.log(
+				`Retreat-scoped permission denied: user ${userId} lacks '${requiredPermission}' for retreat ${retreatId}`,
+			);
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Retreat-scoped crossing for route guards: same as `checkRetreatPermission`,
+ * but responds 403 itself.
  */
 async function crossPermissionsWithRetreat(
 	req: any,
 	res: Response,
 	retreatId: string,
 ): Promise<boolean> {
-	req.checkedRetreatIds = [...new Set([...(req.checkedRetreatIds ?? []), retreatId])];
-	for (const requiredPermission of req.requiredPermissions ?? []) {
-		const scoped = await authorizationService.hasPermissionInRetreat(
-			req.user.id,
-			retreatId,
-			requiredPermission,
-		);
-		if (!scoped) {
-			console.log(
-				`Retreat-scoped permission denied: user ${req.user.id} lacks '${requiredPermission}' for retreat ${retreatId}`,
-			);
-			res.status(403).json({ message: 'Forbidden' });
-			return false;
-		}
+	if (await checkRetreatPermission(req, retreatId)) {
+		return true;
 	}
-	return true;
+	res.status(403).json({ message: 'Forbidden' });
+	return false;
 }
 
 /**
