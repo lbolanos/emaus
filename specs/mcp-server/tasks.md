@@ -1,134 +1,346 @@
 # Tasks: servidor MCP
 
-> `[P]` = paralelizable con las otras `[P]` del mismo hito. Al cerrar cada hito: marcar las
-> casillas y anotar aquí las **desviaciones** respecto a `plan.md` (qué se hizo distinto y por
-> qué). Compuerta entre hitos: OK de commit de Leonardo.
+> Para `spec.md` v1.2 y `plan.md`. Escrito para que cada ficha la pueda ejecutar un modelo
+> pequeño (Sonnet 5) sin tomar decisiones de diseño: las decisiones ya están en `plan.md`.
+> Donde una ficha exige criterio, lo dice en su fila «Ejecutor».
 
-## Antes de M0 — cerrar decisiones
+## 0. Cómo ejecutar una ficha
 
-- [x] Leonardo cierra A1-A6 (2026-12-08). A3 cambió: WhatsApp asistido por enlace.
-- [x] `spec.md` a v1.1 con lo cerrado; `research.md` §8 y `plan.md` §5 con el diseño de A3.
-- [ ] Texto de privacidad (A6): arrancarlo ya con quien firma; bloquea M6, no el desarrollo.
+Estas reglas aplican a **todas** las fichas, no solo a la primera.
 
-## M0 — Spike de verificación externa (sin código de producto)
+1. Antes de empezar: lee `spec.md`, `plan.md` y la ficha completa. Trabaja en el worktree
+   `.claude/worktrees/mcp-retreat-server`, rama `worktree-mcp-retreat-server`.
+2. Haz solo lo que la ficha lista en «Archivos» y «Pasos». No refactorices, no renombres, no
+   arregles código vecino, no añadas dependencias que la ficha no nombre.
+3. Las rutas de archivo, nombres de función y firmas de `plan.md` se usan tal cual.
+4. Jest: una sola corrida a la vez. Antes de correr, `ps aux | grep "[j]est"` debe salir vacío.
+   Comando: `pnpm --filter api exec npx jest <ruta> --forceExit`. Nunca la suite entera sin
+   `--shard`.
+5. `tsc` del api tiene errores previos ajenos: mira solo los de tus archivos.
+6. Código y comentarios en inglés. Textos que ve el usuario final, en español y por i18n.
+7. Al terminar la ficha: su «Verificación» en verde → commit con solo tus archivos
+   (`feat(mcp): <qué>` + la línea `Co-Authored-By`). Sin push.
+8. **Detente y reporta, sin improvisar**, si: una ruta, función o archivo que la ficha nombra
+   no existe o tiene otra forma; un test existente se rompe y no es por un typo tuyo; la
+   ficha pide algo que contradice `plan.md`; o harías falta tocar un archivo fuera de «Archivos».
+9. Al cerrar un hito: marca las casillas, escribe las desviaciones en la sección final, y para.
+   El siguiente hito empieza con el OK de Leonardo.
 
-Objetivo: convertir en hechos lo marcado «por verificar» en `research.md` §5 y §9.
+## 1. Quién ejecuta qué
 
-- [ ] Leer entera la revisión vigente de la spec MCP de autorización; anotar endpoints
-      `/.well-known/` exactos y si el registro dinámico sigue siendo necesario.
-- [ ] Leer la doc de autenticación de conectores de Claude; confirmar CIMD, callback y qué
-      pide claude.ai frente a Claude Code.
-- [ ] Elegir línea del SDK (1.x vs v2) y versión exacta; comprobar compatibilidad con el zod
-      del repo y si trae helpers de AS reutilizables con almacenamiento propio.
-- [ ] Prototipo desechable fuera de `apps/api`: servidor MCP mínimo con una tool, sin auth,
-      conectado desde Claude Code. Confirma transporte sin estado y respuesta JSON.
-- [ ] Reescribir `research.md` §5 con lo verificado y ajustar `plan.md` §3-§4 si cambia algo.
+| Fichas | Ejecutor | Motivo |
+| --- | --- | --- |
+| PRE | Modelo grande (Opus/Fable) | Toca los guards de todo el API |
+| M1.1-M1.3, M1.5, M1.6 | Sonnet 5 | Contrato cerrado en `plan.md` §3 |
+| M1.4, M1.7, M1.8 | Modelo grande | Cadena de middlewares de autenticación y arnés de pruebas |
+| M2.*, M3.*, M5.* | Sonnet 5 | Repetitivo, con receta (§2) y ejemplo |
+| M4.* | Sonnet 5 | CRUD y una vista |
+| M6.* | Modelo grande | Revisión de seguridad, reconciliación y runbook |
+| M7 | Modelo grande | Servidor de autorización OAuth |
 
-**Salida**: `research.md` sin «por verificar» en §5; versiones fijadas.
+Revisión obligatoria por el modelo grande antes de fusionar: todo M1 y cualquier ficha que
+toque `apps/api/src/middleware/`.
 
-## M1 — Bearer en el API + esqueleto MCP
+## 2. Receta para implementar una tool (M2, M3, M5)
 
-Probable con un token emitido por script, antes de que exista OAuth.
+Por cada tool de la ficha, en este orden:
 
-- [ ] Test que fija el supuesto de D4: asignar `req.user` hace pasar `isAuthenticated`.
-- [ ] Migración única `CreateOAuthTables` (las tres tablas) + entidades + `clearOrder` de tests.
-- [ ] `oauthService`: emitir, hashear, validar y revocar tokens (sin flujo de autorización aún).
-- [ ] `middleware/bearerAuth.ts` con scope, rutas vetadas, usuario inactivo y `MCP_ENABLED`.
-- [ ] Salto de CSRF solo para requests autenticadas por bearer + test del criterio 13.
-- [ ] `AuditContext.channel` / `oauthClientId` y su escritura en `metadata` de la auditoría.
-- [ ] `[P]` Rate limit por usuario para `/api/mcp`; tratamiento del loopback (R17).
-- [ ] `[P]` `mcp/server.ts`, `apiClient.ts`, `toolRegistry.ts`, `errors.ts`, `sanitize.ts`.
-- [ ] `[P]` Tools `whoami` y `list_my_retreats`.
-- [ ] Script de desarrollo que emite un token para un usuario (solo `NODE_ENV=development`).
-- [ ] Dependencias a `rollupOptions.external`; `pnpm --filter api build`; arrancar `dist/index.js`.
+1. Abre el archivo de rutas de la fila correspondiente en `plan.md` §5 y localiza la ruta.
+   Anota sus guards. El permiso del guard debe ser el de la tabla; si es otro, **usa el de la
+   ruta** y anótalo como desviación.
+2. Abre la función del controller que atiende esa ruta. Anota: qué lee de `params`, `query` y
+   `body`; el esquema zod si lo hay; y qué devuelve en `res.json(...)`.
+3. Si la forma de la respuesta no se ve en el controller, sigue al service que lo llama y a la
+   entidad. Anota los nombres **reales** de los campos. No supongas ninguno.
+4. Escribe la tool con la forma de `plan.md` §4.5:
+   - `input`: solo lo que la ruta necesita; cada campo con `.describe()` en español.
+   - Salida: lista blanca de campos (nunca devuelvas el objeto entero ni uses spread);
+     siempre el `id` y un nombre legible de cada cosa.
+   - Texto libre escrito por o sobre participantes → bajo la clave `untrustedText`.
+5. Expórtala y añádela a `allTools` en `toolRegistry.ts`.
+6. Test en `apps/api/src/tests/mcp/tools/<archivo>.test.ts` usando el doble de `ApiClient` y
+   el helper `runTool` (los crea M1.7). Cuatro casos por tool:
+   a. llama al método y ruta esperados, con el cuerpo esperado;
+   b. una respuesta de ejemplo se convierte en la salida esperada;
+   c. si la respuesta de ejemplo trae `medicationDetails` y `emergencyContact1Name`, la salida
+      no los contiene;
+   d. un `ApiError(403)` produce `isError: true` con el mensaje en español.
+7. Solo tools de escritura (`write: true`), además:
+   - tras la llamada que modifica, vuelve a leer el recurso y devuelve su estado (R14);
+   - si la ruta usa el middleware de `apps/api/src/middleware/idempotency.ts`, pasa
+     `{ idempotencyKey: randomUUID() }` al `ApiClient`;
+   - caso de test extra: se hizo la lectura posterior y la salida refleja el estado nuevo.
+8. Corre la verificación de la ficha.
 
-**Verificación**: Claude Code con cabecera estática contra el dev del worktree lista y ejecuta
-las dos tools; usuario sin retiros recibe lista vacía; token revocado → 401.
+Detente y reporta (regla 8 de §0) también si: la ruta devuelve un archivo o binario; hace
+falta un campo de los vetados por A2; o la tool necesitaría datos de más de un retiro.
 
-## M2 — Catálogo de lectura (15 tools restantes)
+## PRE — Prerrequisito de seguridad
 
-- [ ] `resolvers.ts` (retiro por nombre/activo, participante por nombre/`idOnRetreat`,
-      ambigüedad → candidatos).
-- [ ] `[P]` `tools/retreat.ts`, `tools/participants.ts`
-- [ ] `[P]` `tools/tables.ts`, `tools/beds.ts`
-- [ ] `[P]` `tools/payments.ts` (pagos, resumen, deudas)
-- [ ] `[P]` `tools/inventory.ts`, `tools/responsibilities.ts`
-- [ ] `[P]` `tools/schedule.ts`, `tools/tasks.ts`, `tools/teams.ts`, reporte de playeras
-- [ ] Fixture de integración con un usuario por rol; matriz rol × tool de lectura generada
-      desde `role_permissions`.
-- [ ] Test que recorre el catálogo y falla si aparece un campo de `SENSITIVE_HEALTH_FIELDS`.
-- [ ] Test de arquitectura: `mcp/tools/` no importa services/entidades; `permission` declarado
-      coincide con el guard de la ruta.
-- [ ] Filtrado de `tools/list` por permisos y scope (R10).
+- [ ] Arreglo de autorización por retiro fusionado en master (fases S1 y S2 de su plan, que
+      vive fuera del repo; Leonardo tiene la ruta). **M1 no empieza sin esto.**
+- [ ] `git merge` de master en esta rama después de ese arreglo.
 
-**Verificación**: criterios 3, 7, 8 (lado lectura) y 9.
+## Decisiones
 
-## M3 — Escritura núcleo (14 tools)
+- [x] A1-A6 cerradas (2026-12-08).
+- [ ] **D3**: Leonardo confirma D3-a (token personal) para v1. Estas fichas asumen D3-a.
+      Si elige D3-b, M4 se sustituye por M7 y lo replanifica el modelo grande.
+- [ ] Texto de privacidad de A6, con quien firma por la organización. Bloquea M6.4.
 
-- [ ] Por cada tool, leer el controller que invoca y fijar: campos aceptados, validaciones,
-      si soporta `Idempotency-Key`, qué devuelve. Anotar aquí lo que difiera del plan.
-- [ ] Determinar qué endpoint cambia el estado de un participante (espera, cancelación) antes
-      de diseñar `set_participant_status`; si no hay uno limpio, la tool sale de v1.
-- [ ] `[P]` Mesas (5 tools) · `[P]` Camas (3) · `[P]` Pagos (2) · `[P]` Participantes (3) ·
-      `[P]` Inventario (1)
-- [ ] Anotaciones `readOnlyHint` / `destructiveHint` y devolución del estado resultante (R14).
-- [ ] Matriz rol × tool de escritura; test de que un token `emaus:read` no escribe.
-- [ ] Test de que la escritura emite el evento realtime y la fila de auditoría con canal `mcp`.
+## M0 — Verificación externa ✅ (2026-12-08)
 
-**Verificación**: criterios 4, 5, 6 (sembrando un `treasurer`) y 8.
+- [x] Especificación MCP `2026-07-28` y guía de conectores de Claude leídas completas.
+- [x] SDK elegido y versiones fijadas (`plan.md` §2).
+- [x] Prototipo fuera del repo (`research.md` §10).
+- [x] `research.md` §5 reescrito con hechos; `plan.md` ajustado.
 
-## M4 — OAuth completo y web
+## M1 — Bearer, tokens y esqueleto MCP
 
-- [ ] Endpoints de metadatos `/.well-known/` + proxy en el Vite de dev.
-- [ ] `GET /api/oauth/authorize` + persistencia de la solicitud.
-- [ ] `[P]` Registro de clientes: CIMD con protección SSRF (y registro dinámico si M0 lo pide).
-- [ ] `[P]` `POST /api/oauth/token` (code + PKCE, refresh rotativo, reúso) y `/revoke`.
-- [ ] `[P]` `OAuthConsentView.vue` + ruta + i18n + tests.
-- [ ] `[P]` «Aplicaciones conectadas» en el perfil + endpoints de grants + tests.
-- [ ] Revocar tokens al desactivar usuario y al cambiar contraseña.
-- [ ] Job de purga de solicitudes y tokens vencidos.
-- [ ] Regla de A1 (quién puede conectar) en la decisión de consentimiento.
-- [ ] Texto de privacidad del consentimiento según A6 — lo cierra quien firma.
-- [ ] Suite de seguridad del AS (`plan.md` §3, una prueba por regla).
+### M1.1 Dependencias y configuración — Sonnet
 
-**Verificación**: criterios 1, 2 (con túnel), 10, 11 y 18.
+- **Archivos**: `apps/api/package.json`, `apps/api/vite.config.ts`, `apps/api/src/config.ts`,
+  `pnpm-lock.yaml`.
+- **Pasos**: añade las tres dependencias de `plan.md` §2 con esas versiones; añádelas a
+  `rollupOptions.external`; añade el bloque `mcp` a `config`.
+- **Verificación**: `pnpm install` sin errores y `pnpm --filter api build` termina bien.
+- [ ] Hecho
 
-## M5 — Escritura de coordinación (8 tools) y WhatsApp asistido (2)
+### M1.2 Tabla y entidad `api_token` — Sonnet
 
-- [ ] `[P]` Responsabilidades (2) · `[P]` Minuto a Minuto (2) · `[P]` Tareas pre-retiro (2) ·
-      `[P]` Equipos de servicio (2)
-- [ ] `[P]` Mover `buildWhatsAppSendLink` y compañía, y `convertHtmlToWhatsApp`, a
-      `@repo/utils` con re-export en la web; suites de web verdes sin tocar los consumidores.
-- [ ] `list_message_templates` y `prepare_whatsapp_message` (depende de la tarea anterior):
-      resolución de variables, R22, discriminar HTML de texto plano, registro en historial.
-- [ ] Tests: lada por país, sin teléfono → error, variable no resoluble → error sin enlace,
-      plantilla HTML convertida, registro creado con canal `mcp`.
-- [ ] Ampliar las matrices de M2/M3.
+- **Antes**: carga el skill `sqlite-migrations`.
+- **Archivos**: `apps/api/src/migrations/sqlite/<timestamp>_CreateApiToken.ts` (timestamp
+  posterior al último archivo de esa carpeta), `apps/api/src/entities/apiToken.entity.ts`, el
+  archivo donde está registrada la entidad `ChatConversation` (búscalo con grep),
+  `apps/api/src/tests/test-setup.ts` (`clearOrder`).
+- **Pasos**: columnas exactas de `plan.md` §3.1. `up`: `CREATE TABLE IF NOT EXISTS` + índice
+  en `userId`. `down`: `DROP TABLE IF EXISTS`. Solo importa de `typeorm`.
+- **Test**: `apps/api/src/tests/services/apiTokenEntity.test.ts` — guarda y lee una fila en la
+  base de pruebas; borrar el usuario borra sus tokens.
+- **Verificación**: ese test en verde.
+- [ ] Hecho
 
-**Verificación**: criterios 16 y 17.
+### M1.3 `apiTokenService` — Sonnet
 
-## M6 — Endurecimiento y entrega
+- **Archivos**: `apps/api/src/services/apiTokenService.ts`,
+  `apps/api/src/tests/services/apiTokenService.test.ts`.
+- **Pasos**: implementa las firmas de `plan.md` §3.2, sin añadir ni quitar ninguna.
+- **Casos de test** (uno por línea):
+  - `createToken` devuelve un token que empieza por `emaus_pat_` y mide 53 caracteres;
+  - en la base hay `tokenHash` y no el token; `listTokens` no devuelve `tokenHash`;
+  - `verifyToken` del token recién creado devuelve `userId` y `scopes`;
+  - `verifyToken` devuelve `null` para: token inexistente, revocado, vencido, y de un usuario
+    que dejó de ser elegible;
+  - `write: false` → scopes `['emaus:read']`; `write: true` → los dos;
+  - `createToken` lanza para un usuario no elegible y al pasar de 10 tokens activos;
+  - `revokeToken` de un token ajeno devuelve `false` y no lo revoca;
+  - `revokeAllForUser` revoca todos los del usuario y ninguno de otro;
+  - `lastUsedAt` se llena en el primer uso y no cambia en un segundo uso inmediato.
+- **Nota**: `isEligible` usa `authorizationService`; en el test, espíalo con
+  `jest.spyOn(...).mockResolvedValue(...)` y restaura con `jest.restoreAllMocks()`.
+- **Verificación**: el archivo de test en verde.
+- [ ] Hecho
 
-- [ ] `nginx.conf`: `location /.well-known/oauth-`; probar streaming a través de nginx.
-- [ ] `docs/features/mcp-server.md` + ayuda in-app «Conectar Claude».
-- [ ] Revisión de seguridad del diff completo (skill `security-best-practices`).
-- [ ] Criterios 12, 14 y 15; medir memoria y latencia del API con el MCP en uso.
-- [ ] Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
-      construido; escribir lo descartado y por qué; pasar la spec a modo retroactivo.
-- [ ] Runbook de encendido en prod (nginx → variables → `MCP_ENABLED`) para que lo ejecute
-      Leonardo. **No se enciende sin su OK explícito.**
+### M1.4 Middleware bearer y cadena de `index.ts` — Modelo grande
 
-## Dependencias entre hitos
+- **Archivos**: `apps/api/src/middleware/bearerAuth.ts`, `apps/api/src/index.ts`,
+  `apps/api/src/middleware/routeCsrf.ts`, `apps/api/src/middleware/rateLimiting.ts`,
+  `apps/api/src/types/` (tipo de `req.mcpAuth`),
+  `apps/api/src/tests/middleware/bearerAuth.test.ts`.
+- **Pasos**: `plan.md` §3.3 y §3.4.
+- **Primero, dos tests que fijan supuestos no verificados** (`research.md` §9). Si alguno
+  falla, detente y reporta:
+  - con `req.user` asignado por un middleware propio, `isAuthenticated` deja pasar;
+  - con `skipForBearer` en sesión y passport, un request con bearer llega a una ruta protegida
+    sin error y sin `Set-Cookie`.
+- **Casos de test**: sin cabecera → no toca nada; `MCP_ENABLED` apagado → 401; token malo →
+  401 con `WWW-Authenticate`; token bueno → `req.user` y `req.mcpAuth`; cada prefijo de
+  `BEARER_BLOCKED_PREFIXES` → 403 (recorre la constante); `GET /api-tokens/whoami` → pasa;
+  token de lectura + `POST` → 403, + `GET` → pasa, + `POST /mcp` → pasa; cabecera bearer
+  inválida **con** cookie de sesión válida → 401 (la cookie no rescata); cookie de sesión sin
+  token CSRF + `POST` → 403, igual que antes (criterio 13); un request con bearer no crea fila
+  en la tabla de sesiones.
+- **Verificación**: ese test, más `src/tests/middleware/routeCsrf.test.ts`,
+  `src/tests/security/csrfRotation.test.ts` y `src/tests/security/sessionSecurity.test.ts`.
+- [ ] Hecho
+
+### M1.5 Auditoría con canal — Sonnet
+
+- **Archivos**: `apps/api/src/utils/auditContext.ts`,
+  `apps/api/src/middleware/requestContext.ts`, `apps/api/src/services/domainAuditService.ts`,
+  test nuevo `apps/api/src/tests/services/domainAuditChannel.test.ts`.
+- **Pasos**: `plan.md` §3.5. No cambies la firma de ninguna función existente.
+- **Casos de test**: dentro de `auditContext.run({ userId, channel: 'mcp', apiTokenId })`, un
+  evento de auditoría guarda ambos en `metadata`; sin `channel`, `metadata` queda como hoy.
+- **Verificación**: ese test y los que ya existan con `domainAudit` en el nombre.
+- [ ] Hecho
+
+### M1.6 Rutas de tokens — Sonnet
+
+- **Archivos**: `apps/api/src/routes/apiTokenRoutes.ts`,
+  `apps/api/src/controllers/apiTokenController.ts`, `apps/api/src/routes/index.ts` (montar
+  **antes** de `shirtTypeRoutes`), el handler de cambio de contraseña (búscalo desde
+  `apps/api/src/routes/authRoutes.ts`), `apps/api/src/tests/routes/apiTokenRoutes.simple.test.ts`.
+- **Pasos**: tabla de `plan.md` §3.6, incluida `GET /whoami` (forma en §5, nota).
+- **Casos de test**: `MCP_ENABLED` apagado → 404 en las cinco; sin sesión → 401; `POST` crea
+  y devuelve el token una vez; `GET /` no lo devuelve; `POST` no elegible → 403; `DELETE` de
+  un token ajeno → 404 y sigue activo; cambiar la contraseña revoca los tokens; `GET /whoami`
+  devuelve, para un usuario con dos roles, los permisos de cada retiro por separado.
+- **Verificación**: ese test en verde.
+- [ ] Hecho
+
+### M1.7 Esqueleto MCP y dos tools — Modelo grande
+
+- **Archivos**: `apps/api/src/mcp/{server,apiClient,toolRegistry,sanitize,errors}.ts`,
+  `apps/api/src/mcp/tools/session.ts`, `apps/api/src/index.ts` (llamar `mountMcp`),
+  `apps/api/src/tests/mcp/{sanitize,errors,architecture}.test.ts`,
+  `apps/api/src/tests/mcp/helpers/{fakeApiClient,runTool}.ts`,
+  `apps/api/src/tests/mcp/tools/session.test.ts`.
+- **Pasos**: `plan.md` §4. Tools `whoami` y `list_my_retreats` siguiendo la receta (§2).
+  `fakeApiClient` registra `{ method, path, body, opts }` y devuelve respuestas programadas;
+  `runTool(def, input, api)` aplica el mismo envoltorio que `server.ts`.
+- **Test de arquitectura**: ningún archivo de `mcp/tools/` importa de `services`, `entities`,
+  `data-source` ni `middleware`; nombres de tool únicos y en `snake_case`; toda tool con
+  `write: true` tiene `permission` no nulo.
+- **Verificación**: `src/tests/mcp` en verde; `pnpm --filter api build`; arrancar
+  `apps/api/dist/index.js` y que `/health` responda (regla del bundle ESM).
+- [ ] Hecho
+
+### M1.8 Arnés extremo a extremo — Modelo grande
+
+- **Archivos**: `apps/api/src/tests/mcp/helpers/mcpHarness.ts`,
+  `apps/api/src/tests/mcp/e2e/session.e2e.test.ts`.
+- **Pasos**: el arnés levanta el API real en un puerto efímero con la base de pruebas, siembra
+  un retiro A y un retiro B, un usuario por rol (`superadmin`, `admin` de A, `admin` de A que
+  es `regular_server` en B, `logistics`, `treasurer`, `communications`, `regular_server`, y uno
+  sin retiros), emite tokens directamente con `apiTokenService` (saltándose A1 para los roles
+  no elegibles, solo dentro del arnés) y expone `callTool(token, name, args)` y
+  `listTools(token)` hablando MCP `2026-07-28` en JSON. El `ApiClient` debe apuntar al puerto
+  del arnés.
+- **Casos de test**: `tools/list` sin token → 401; `whoami` por rol; `list_my_retreats` del
+  usuario sin retiros → vacío; `tools/list` con token de lectura no incluye ninguna tool de
+  escritura; un cliente de la era anterior (`initialize` + `tools/list` con `2025-11-25`)
+  también funciona.
+- **Verificación**: ese test en verde, corrido solo.
+- [ ] Hecho
+
+### M1.9 Prueba manual con Claude — Modelo grande, con Leonardo
+
+- [ ] Levantar el dev del worktree (skill `worktree-testing`) con `MCP_ENABLED=true`.
+- [ ] Crear un token desde la API con la sesión de prueba y conectar Claude Code:
+      `claude mcp add --transport http emaus-dev <url>/api/mcp --header "Authorization: Bearer <token>"`.
+      **El token no se escribe en ningún archivo del repo.**
+- [ ] `whoami` y `list_my_retreats` responden; revocar el token → la siguiente llamada falla.
+
+## M2 — Tools de lectura (15)
+
+Todas: Sonnet, receta de §2. Verificación de cada ficha:
+`pnpm --filter api exec npx jest src/tests/mcp --forceExit`.
+
+- [ ] **M2.1** `tools/retreat.ts`: `get_retreat`.
+- [ ] **M2.2** `tools/participants.ts`: `list_participants`, `search_participants`,
+      `get_participant`, `get_shirt_report`. `list_participants` pagina (`limit` máximo 100,
+      `offset`) y filtra por tipo y por cancelados; si la ruta no pagina, se pagina en la tool.
+- [ ] **M2.3** `tools/tables.ts`: `get_table_assignments`.
+- [ ] **M2.4** `tools/beds.ts`: `list_beds` (con filtro `onlyFree`).
+- [ ] **M2.5** `tools/payments.ts`: `get_payment_summary`, `list_payments`, `list_debts`.
+- [ ] **M2.6** `tools/inventory.ts`: `get_inventory`.
+- [ ] **M2.7** `tools/responsibilities.ts`: `list_responsibilities` (con filtro `onlyUnassigned`).
+- [ ] **M2.8** `tools/schedule.ts`: `get_schedule` (filtro opcional por día).
+- [ ] **M2.9** `tools/tasks.ts` y `tools/teams.ts`: `list_pre_retreat_tasks`, `list_service_teams`.
+- [ ] **M2.10** — Modelo grande. `apps/api/src/tests/mcp/e2e/readMatrix.e2e.test.ts`: para cada
+      tool de lectura y cada usuario del arnés, el resultado (permitido / error de permiso)
+      coincide con lo que da `role_permissions` para el `permission` de la tool; ninguna
+      respuesta contiene una clave de `SENSITIVE_HEALTH_FIELDS` (criterios 3, 7 y 9).
+- [ ] **M2.11** — Sonnet. Ampliar `architecture.test.ts`: el `permission` de cada tool aparece
+      como guard en el archivo de rutas que la tool invoca.
+
+Las fichas M2.1-M2.9 son independientes entre sí `[P]`: un archivo por ficha. `toolRegistry.ts`
+lo tocan todas: quien fusione resuelve ese archivo (solo líneas de import y de la lista).
+
+## M3 — Tools de escritura núcleo (14)
+
+Todas: Sonnet, receta de §2 incluido el paso 7.
+
+- [ ] **M3.1** `tools/tables.ts`: `assign_walker_to_table`, `unassign_walker_from_table`,
+      `move_walker_to_table`, `set_table_leader`, `remove_table_leader`.
+      `move_walker_to_table`: si la asignación a la mesa nueva falla después de quitar de la
+      vieja, vuelve a asignar a la vieja y devuelve el error.
+- [ ] **M3.2** `tools/beds.ts`: `assign_bed`, `unassign_bed`, `move_participant_to_bed`.
+- [ ] **M3.3** `tools/payments.ts`: `record_payment`, `update_payment`.
+- [ ] **M3.4** `tools/participants.ts`: `update_participant`, `check_in_participant`. Campos
+      permitidos en `update_participant`: los que acepte el esquema de `PUT /participants/:id`
+      **menos** `email` y todo `SENSITIVE_HEALTH_FIELDS`; el `input` zod es `strict`.
+- [ ] **M3.5** `set_participant_status`: primero busca qué ruta cambia el tipo o cancela a un
+      participante. Si es una sola ruta con ese fin, impleméntala. Si exigiría armar un `PUT`
+      con el objeto entero, **no la implementes**: anótalo en desviaciones y quítala del catálogo.
+- [ ] **M3.6** `tools/inventory.ts`: `update_inventory_quantity`.
+- [ ] **M3.7** — Modelo grande. `writeMatrix.e2e.test.ts`: matriz rol × tool de escritura,
+      comprobando en la base que un rechazo no cambió nada; token de lectura no escribe; una
+      escritura deja fila de auditoría con canal `mcp` (criterios 4, 5, 6 y 8).
+
+## M4 — Web: «Acceso desde Claude» (D3-a)
+
+- [ ] **M4.1** — Sonnet. `apps/web/src/views/ClaudeAccessView.vue`, ruta, entrada de menú,
+      claves i18n, servicio de API. `plan.md` §6. Carga `.claude/rules/frontend.md` antes.
+- [ ] **M4.2** — Sonnet. `apps/web/src/views/__tests__/ClaudeAccessView.test.ts`: no elegible
+      → mensaje y sin botón; lista; crear muestra el token una vez y no lo guarda en el store;
+      revocar pide confirmación. Usa `flushPromises`, no `nextTick`. Si usas un ícono de
+      lucide nuevo, añádelo al mock de `apps/web/src/test/setup.ts`.
+- [ ] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/`.
+- [ ] **M4.4** — con Leonardo. Abrir la vista en el dev del worktree y crear un token real
+      desde ella (criterios 10, 11 y 18).
+
+Verificación: `pnpm --filter web test src/views/__tests__/ClaudeAccessView.test.ts` y
+`pnpm --filter web build`.
+
+## M5 — Coordinación (8) y WhatsApp asistido (2)
+
+- [ ] **M5.1** Sonnet. `tools/responsibilities.ts`: `assign_responsibility`, `unassign_responsibility`.
+- [ ] **M5.2** Sonnet. `tools/schedule.ts`: `update_schedule_item`, `shift_schedule_item`.
+- [ ] **M5.3** Sonnet. `tools/tasks.ts`: `set_pre_retreat_task_status`, `create_pre_retreat_task`.
+- [ ] **M5.4** Sonnet. `tools/teams.ts`: `add_team_member`, `remove_team_member`.
+- [ ] **M5.5** Sonnet. Mover a `packages/utils/src/` las cuatro funciones de `plan.md` §5
+      (WhatsApp, punto 1), con re-export en los dos archivos web. No cambies ninguno de sus
+      consumidores. Mueve también sus tests. Verificación: `pnpm --filter web test` de los
+      tests de `phone` y `message`, y `pnpm --filter web build`.
+- [ ] **M5.6** Sonnet, depende de M5.5. `tools/messages.ts`: `list_message_templates` y
+      `prepare_whatsapp_message` (`plan.md` §5, puntos 2-5). Carga el skill `template-variables`
+      antes. Casos de test: teléfono de 10 dígitos de México → enlace con `52`; sin teléfono →
+      error; variable no resoluble → error que la nombra y ningún enlace; plantilla en HTML →
+      texto convertido; texto libre sin plantilla; se llamó a `POST /participant-communications`.
+- [ ] **M5.7** Modelo grande. Ampliar las dos matrices e2e con las tools de M5 (criterios 16 y 17).
+
+## M6 — Endurecimiento y entrega — Modelo grande
+
+- [ ] **M6.1** Revisión de seguridad del diff completo (skill `security-best-practices`).
+- [ ] **M6.2** Criterios 12, 14, 15 y 19; medir memoria y latencia del API con el MCP en uso.
+- [ ] **M6.3** `docs/features/mcp-server.md`.
+- [ ] **M6.4** Texto de privacidad de A6 en el diálogo de creación (lo aprueba quien firma).
+- [ ] **M6.5** Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
+      construido; borrar de `plan.md` los fragmentos de diseño; escribir lo descartado y por qué.
+- [ ] **M6.6** Runbook de encendido en producción para Leonardo. **No se enciende sin su OK.**
+
+## M7 — OAuth (D3-b), fuera de v1
+
+Diseño en `plan.md` §10. Se desglosa en fichas cuando A1 se amplíe a más roles.
+
+## Dependencias
 
 ```
-decisiones → M0 → M1 → M2 → M3 ─┬→ M5 ─→ M6
-                    └──→ M4 ────┘
+PRE ─► M1.1 ─► M1.2 ─► M1.3 ─► M1.4 ─► M1.5 ─┐
+                                 └──► M1.6 ──┼─► M1.7 ─► M1.8 ─► M1.9
+                                             │
+M1.8 ─► M2.1…M2.9 [P] ─► M2.10, M2.11 ─► M3.1…M3.6 [P] ─► M3.7 ─► M5.* ─► M6
+M1.6 ─► M4.* (en paralelo con M2 y M3)
 ```
 
-M4 (OAuth + web) solo depende de M1, así que puede ir en paralelo con M2-M3: dos frentes
-desde el cierre de M1. Dentro de M2, M3 y M5 las tools `[P]` son independientes entre sí
-(un archivo por área).
+Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
 
 ## Desviaciones
 
-_(vacío — se llena al cerrar cada hito)_
+- **M0**: el plan v1.0 preveía registro dinámico de clientes y OAuth como único camino. La
+  verificación mostró que el registro dinámico está obsoleto en la especificación y que Claude
+  acepta credencial estática en conectores personalizados; D3 se reabrió y v1 se replanificó
+  sobre token personal. El SDK previsto (`@modelcontextprotocol/sdk` 1.x) se cambió por los
+  paquetes de la v2. R12 se simplificó a «las tools reciben IDs».

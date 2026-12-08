@@ -1,9 +1,13 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.1 (2026-12-08). Estado: **decisiones de producto cerradas; listo para
-> M0**. Modo prospectivo: nada de esto existe todavía. v1.1 cerró A1-A6 con Leonardo (A3 cambió
-> respecto a la recomendación: envío asistido por enlace de WhatsApp). D1-D10 siguen como
-> recomendadas, sin objeción. v1.0 era el borrador para revisión.
+> SDD spec — versión 1.2 (2026-12-08). Estado: **M0 hecho; pendiente D3 y el prerrequisito de
+> seguridad antes de M1**. Modo prospectivo: nada de esto existe todavía. v1.2 incorpora la
+> verificación externa (`research.md` §5 y §10): fija el SDK, confirma el transporte sin
+> estado y **reabre D3**. v1.1 cerró A1-A6 con Leonardo (A3: envío asistido por enlace de
+> WhatsApp). v1.0 era el borrador para revisión.
+>
+> **Prerrequisito**: el MCP hereda las reglas de autorización del REST (D6). Hay un arreglo de
+> esas reglas planificado fuera de este repo; M1 no empieza hasta que esté fusionado.
 
 **Branch**: `worktree-mcp-retreat-server` · **Fecha**: 2026-12-08
 
@@ -42,7 +46,9 @@ rol, ni uno más**.
 
 - **D1 — Vive dentro de `apps/api`, montado en `/api/mcp`, transporte Streamable HTTP sin
   estado.** Un solo proceso, un solo deploy; nginx ya proxia `/api`. Sin estado = sin sesiones
-  MCP en memoria, sobrevive a un `pm2 restart`. *Descartado*: app aparte `apps/mcp` (segundo
+  MCP en memoria, sobrevive a un `pm2 restart`. Verificado en prototipo (`research.md` §10):
+  la v2 del SDK corre sobre el Express 4 del repo y atiende a la vez a clientes de la revisión
+  `2026-07-28` y de las anteriores. *Descartado*: app aparte `apps/mcp` (segundo
   proceso en un Lightsail justo de RAM, segundo pipeline); servidor local stdio (no sirve a
   claude.ai ni al móvil, y obliga a repartir credenciales).
 - **D2 — Las tools no tocan services ni repositorios: llaman al propio API REST por loopback,
@@ -52,13 +58,27 @@ rol, ni uno más**.
   *Descartado*: invocar services directo (patrón de Jessy): duplica las reglas de acceso en un
   segundo lugar que deriva del primero, y buena parte de la lógica vive en controllers
   (`research.md` §3).
-- **D3 — Autenticación: OAuth 2.1 con PKCE, servidor de autorización propio dentro del API.**
-  Es lo que Claude exige a un conector remoto (`research.md` §5). Tokens opacos aleatorios,
-  guardados **hasheados**; access token corto (1 h), refresh rotativo (30 días). Registro de
-  clientes por Client ID Metadata Documents y, como respaldo, registro dinámico.
-  *Descartado*: token personal estático como único mecanismo (no funciona como conector de
-  claude.ai y es una credencial larga pegada en configs); delegar en un proveedor externo
-  (Auth0 y similares: costo y otra cuenta que cuidar para ~50 usuarios).
+- **D3 — Autenticación: REABIERTA en v1.2, pendiente de Leonardo.** La v1.0 afirmaba que un
+  token estático no sirve como conector de claude.ai; al leer la guía de Claude resultó falso:
+  los conectores personalizados aceptan una credencial fija en una cabecera, en todos los
+  planes (`research.md` §5). Hay entonces dos caminos, que comparten el middleware bearer y
+  la tabla de tokens (D4), así que elegir uno no tira trabajo del otro:
+  - **D3-a — Token de acceso personal (recomendado para v1).** El usuario lo crea en su
+    perfil de Emaús (alcance y vencimiento), lo ve una sola vez y lo pega en Claude. Se
+    guarda hasheado; vence a los 90 días como máximo; se revoca desde el perfil. Sin ningún
+    endpoint público nuevo. Límite conocido: en una organización Team/Enterprise de Claude,
+    si un Owner añade el conector, todos los miembros envían la misma clave y actúan como el
+    dueño del token. Con A1 (solo `superadmin` y `admin`) y A5 (conector a mano) el riesgo es
+    acotado, y el diálogo de creación lo advierte.
+  - **D3-b — OAuth 2.1 con PKCE y servidor de autorización propio.** Cada usuario entra con
+    su cuenta desde Claude, sin copiar nada; access token de 1 h y refresh rotativo. Registro
+    de clientes solo por Client ID Metadata Documents (el registro dinámico quedó obsoleto en
+    la especificación) y solo para documentos alojados en `claude.ai`. Es el camino correcto
+    al abrir el acceso a más roles o a organizaciones; cuesta un hito entero y es la mayor
+    superficie de seguridad nueva del proyecto.
+  Recomendación: **D3-a en v1; D3-b como hito posterior (M7)** cuando A1 se amplíe.
+  *Descartado*: delegar en un proveedor externo (Auth0 y similares: costo y otra cuenta que
+  cuidar para ~50 usuarios).
 - **D4 — Un middleware «bearer» en el API convierte el token en `req.user`.** A partir de ahí
   todo el pipeline existente (`isAuthenticated`, `requirePermission`, `requireRetreatAccess`,
   `auditContext`) funciona sin cambios. Las requests con bearer no llevan cookie, así que no
@@ -106,19 +126,34 @@ rol, ni uno más**.
 
 **Conexión y autenticación**
 
-- **R1** — `POST /api/mcp` habla MCP por Streamable HTTP sin estado. Sin token válido responde
-  401 con `WWW-Authenticate` apuntando a los metadatos del recurso protegido.
+Comunes a los dos caminos de D3:
+
+- **R1** — `POST /api/mcp` habla MCP por Streamable HTTP sin estado y atiende tanto la
+  revisión `2026-07-28` como las anteriores. Sin token válido responde 401 con
+  `WWW-Authenticate: Bearer`. `GET` responde 405.
+- **R4** — En base solo se guarda el hash del token. Un token vencido o revocado recibe 401.
+- **R5** — El token no sirve como sesión web: no abre rutas de administración de cuenta
+  (cambio de contraseña, gestión de tokens, usuarios, roles).
+- **R6** — «Acceso desde Claude» en la configuración del usuario: lista de tokens o
+  aplicaciones (nombre, alcance, creado, vence, último uso) y revocar. Cambiar la contraseña
+  revoca todos los tokens del usuario.
+- **R25** — A1 se comprueba al emitir el token **y en cada uso**: si el usuario deja de ser
+  `superadmin` o `admin` de algún retiro, su token deja de funcionar sin que nadie lo revoque.
+
+Solo D3-a (token personal):
+
+- **R3a** — El usuario crea el token eligiendo nombre, alcance (lectura por defecto) y
+  vencimiento (30 o 90 días). El valor se muestra una sola vez. El diálogo muestra el aviso
+  de privacidad de A6 y la advertencia sobre organizaciones Team/Enterprise de Claude.
+
+Solo D3-b (OAuth):
+
 - **R2** — El API publica los metadatos de recurso protegido y de servidor de autorización en
-  las rutas `/.well-known/` que la especificación MCP vigente pida, alcanzables a través de nginx.
-- **R3** — Flujo authorization code + PKCE S256 obligatorio. El usuario se autentica con el
-  login existente (local o Google) y aprueba en una pantalla de la web que muestra: qué
-  aplicación pide acceso, con qué cuenta, y los scopes (lectura / lectura y escritura).
-- **R4** — Access token 1 h, refresh 30 días con rotación y detección de reúso (reusar un
-  refresh ya rotado revoca la familia entera). En base solo se guarda el hash.
-- **R5** — El token está atado al recurso (`/api/mcp`) y no sirve como sesión web: no abre
-  rutas de administración de cuenta (cambio de contraseña, gestión de tokens, usuarios).
-- **R6** — «Aplicaciones conectadas» en el perfil: lista (cliente, scopes, creado, último uso)
-  y revocar. Desactivar un usuario o cambiar su contraseña revoca sus tokens.
+  `/.well-known/`, alcanzables a través de nginx, y el 401 de R1 apunta a ellos.
+- **R3b** — Authorization code + PKCE S256 obligatorio. El usuario se autentica con el login
+  existente y aprueba en una pantalla de la web que muestra qué aplicación pide acceso, con
+  qué cuenta y los scopes. Access token 1 h; refresh 30 días con rotación y detección de
+  reúso (reusar un refresh ya rotado revoca la familia entera).
 
 **Autorización**
 
@@ -135,9 +170,10 @@ rol, ni uno más**.
 **Tools**
 
 - **R11** — Lectura y escritura según el catálogo de `plan.md` §5, por hitos M2-M5.
-- **R12** — Las tools aceptan nombres además de IDs donde sea natural (retiro por nombre o
-  «el activo», participante por nombre o `idOnRetreat`) y, si hay ambigüedad, devuelven los
-  candidatos en vez de elegir.
+- **R12** — Las tools reciben IDs. Para obtenerlos hay tools de búsqueda (`list_my_retreats`,
+  `search_participants` por nombre, correo, teléfono o `idOnRetreat`); una búsqueda con varios
+  resultados los devuelve todos, la tool nunca elige por Claude. (v1.2: se simplificó; antes
+  cada tool aceptaba nombres.)
 - **R13** — Respuestas compactas: listas paginadas con tope, solo los campos útiles, y nunca
   los campos de A2.
 - **R14** — Las escrituras devuelven el estado resultante (no solo «ok») para que Claude
@@ -159,11 +195,12 @@ rol, ni uno más**.
 
 **Operación**
 
-- **R16** — Auditoría de dominio con canal `mcp` y el identificador del cliente OAuth (D9).
-- **R17** — Rate limit propio por usuario para `/api/mcp` y para los endpoints OAuth; el
-  loopback no agota el cupo por IP del resto del API.
+- **R16** — Auditoría de dominio con canal `mcp` y el identificador del token (D9).
+- **R17** — Rate limit propio por usuario para `/api/mcp`; el loopback no agota el cupo por IP
+  del resto del API.
 - **R18** — `MCP_ENABLED` (D10) y documentación de operación en `docs/features/mcp-server.md`.
-- **R19** — Una sola migración crea las tablas OAuth; sin imports de `@repo/types`.
+- **R19** — Una sola migración crea la tabla de tokens; sin imports de `@repo/types`. D3-b,
+  si se hace después, añade las suyas en su propia migración.
 - **R20** — El bundle de prod arranca: dependencias nuevas externalizadas, sin `__dirname`,
   `require` ni `import.meta`.
 
@@ -174,10 +211,11 @@ Datos: la base de desarrollo ya tiene usuarios activos con rol `admin` (18), `co
 (`research.md` §6). No hay `treasurer` activo: el criterio 6 se siembra en la DB desechable
 del worktree.
 
-1. Claude Code con `claude mcp add --transport http` contra el dev del worktree: completa
-   OAuth en el navegador y `tools/list` responde.
-2. Un conector personalizado en claude.ai contra un túnel al dev completa OAuth y ejecuta
-   `whoami`. (Requiere URL pública: se verifica con el túnel de `docs/tunnel.md`.)
+1. Claude Code con `claude mcp add --transport http` contra el dev del worktree se conecta
+   (D3-a: con el token en una cabecera; D3-b: completando OAuth en el navegador) y
+   `tools/list` responde.
+2. Un conector personalizado en claude.ai contra un túnel al dev se conecta por el mismo
+   camino y ejecuta `whoami`. (Requiere URL pública: túnel de `docs/tunnel.md`.)
 3. Como `admin` de un retiro: `list_participants`, `get_table_assignments` y `list_beds`
    devuelven lo mismo que la web para ese retiro.
 4. Como `admin` con scope `emaus:write`: `move_walker_to_table` mueve al caminante, la web
@@ -190,10 +228,12 @@ del worktree.
 8. Token `emaus:read` de un `admin`: lecturas sí, toda escritura no.
 9. Ninguna respuesta de ninguna tool contiene un campo de `SENSITIVE_HEALTH_FIELDS`, ni
    siquiera para `admin` (test automático que recorre el catálogo).
-10. Revocar en «Aplicaciones conectadas»: la siguiente llamada del cliente recibe 401.
-11. Refresh: pasado el vencimiento del access token el cliente sigue operando sin
-    intervención; reusar un refresh viejo invalida la familia.
-12. `MCP_ENABLED` apagado: `/api/mcp` y `/api/oauth/*` responden 404 y la web funciona igual.
+10. Revocar en «Acceso desde Claude»: la siguiente llamada del cliente recibe 401.
+11. D3-a: un token pasado de su vencimiento recibe 401, y el valor del token no aparece en
+    ninguna respuesta posterior a su creación. D3-b: pasado el vencimiento del access token
+    el cliente sigue operando sin intervención; reusar un refresh viejo invalida la familia.
+12. `MCP_ENABLED` apagado: `/api/mcp` y los endpoints de tokens (y `/api/oauth/*` en D3-b)
+    responden 404, y la web funciona igual.
 13. Una request con cookie de sesión y sin token CSRF sigue recibiendo 403 (el camino bearer
     no abrió un atajo para la cookie).
 14. `pnpm --filter api build` y arrancar `dist/index.js`: levanta y responde `/health`.
@@ -203,8 +243,10 @@ del worktree.
     el historial de comunicaciones del participante en la web muestra el registro.
 17. La misma tool con una plantilla que usa una variable no resoluble devuelve error con el
     nombre de la variable y ningún enlace.
-18. Un usuario con rol distinto de `superadmin`/`admin` (A1) no puede completar el
-    consentimiento: la pantalla le explica por qué.
+18. Un usuario con rol distinto de `superadmin`/`admin` (A1) no puede obtener acceso: la
+    pantalla le explica por qué, y el endpoint lo rechaza aunque se le llame directo.
+19. Un `admin` con token válido al que se le quita su último rol de `admin`: su siguiente
+    llamada recibe 401 (R25).
 
 ## Fuera de alcance (v1)
 

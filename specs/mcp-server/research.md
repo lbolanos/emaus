@@ -1,8 +1,8 @@
 # Research: servidor MCP
 
 > Estado del código verificado contra `433e214a` (master, 2026-12-08). Las anclas son
-> `archivo` + función; sin números de línea. Lo externo (§5) viene de búsquedas web del
-> 2026-12-08 y **no** de leer las páginas completas: va marcado como «por verificar en M0».
+> `archivo` + función; sin números de línea. Lo externo (§5) se verificó leyendo las páginas
+> completas y con un prototipo (§10).
 
 ## 1. Cómo autentica y autoriza el API hoy
 
@@ -93,24 +93,73 @@ controllers validan acceso al retiro por dentro con `ensureRetreatAccess`).
 El mapeo tool → endpoint exacto se fija en M2/M3 leyendo cada controller; la tabla de arriba
 dice qué permiso gobierna cada área, no la firma de cada llamada.
 
-## 5. Requisitos externos (por verificar en M0)
+## 5. Requisitos externos (verificados el 2026-12-08)
 
-- **Claude como cliente.** Un conector remoto personalizado necesita OAuth con una de tres
-  vías de registro: Client ID Metadata Documents (preferida), registro dinámico RFC 7591, o
-  cliente pre-registrado pegado a mano. Callback de claude.ai:
-  `https://claude.ai/api/mcp/auth_callback`. Claude Code admite además cabeceras estáticas.
-  Fuente: <https://claude.com/docs/connectors/building/authentication>.
-- **Especificación MCP de autorización.** Metadatos de recurso protegido (RFC 9728)
-  obligatorios; `WWW-Authenticate` en el 401; parámetro `resource` (RFC 8707). Hay una
-  revisión `2026-07-28` que, según los resúmenes, marca el registro dinámico como obsoleto en
-  favor de los Client ID Metadata Documents. Hay que leerla entera antes de fijar endpoints.
-  Fuente: <https://modelcontextprotocol.io/specification/latest/basic/authorization>.
-- **SDK de TypeScript.** `@modelcontextprotocol/sdk` 1.x es línea de mantenimiento (vista
-  1.32.x); existe una v2 repartida en paquetes (`@modelcontextprotocol/server`, `/express`,
-  …). Decidir línea en M0. El 1.x pide `zod` como peer; el repo declara `^3.22.4` y el
-  lockfile del checkout principal resuelve `3.25.76` (y `4.3.6` por otra dependencia).
-  No está comprobado que el SDK elegido traiga helpers de servidor de autorización usables
-  con almacenamiento propio; si no, los endpoints OAuth se escriben a mano (son cinco).
+Leídas completas las páginas de la revisión `2026-07-28` de la especificación MCP
+(autorización, descubrimiento del servidor de autorización, registro de clientes, transportes,
+versionado) y la guía de autenticación de conectores de Claude. Los paquetes del SDK se
+instalaron en una carpeta desechable y se ejecutó un prototipo (§10).
+
+**Protocolo**
+
+- La revisión vigente es `2026-07-28` y **no tiene sesión**: cada request lleva su versión y
+  sus capacidades en `_meta` y en cabeceras (`MCP-Protocol-Version`, `Mcp-Method`). Las
+  revisiones hasta `2025-11-25` usan el saludo `initialize`. Un servidor puede atender las dos
+  eras a la vez («dual-era»); un cliente antiguo no puede hablar con un servidor solo moderno.
+- La autorización es opcional en el protocolo; si se usa, el servidor MCP debe publicar los
+  metadatos de recurso protegido (RFC 9728) con `authorization_servers`, y responder 401 con
+  `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Scope insuficiente → 403 con
+  `error="insufficient_scope"`.
+- Metadatos del servidor de autorización (RFC 8414) en
+  `/.well-known/oauth-authorization-server` cuando el emisor no tiene ruta. El campo `issuer`
+  debe ser idéntico a la URL con la que se construyó la consulta.
+- Registro de clientes: Client ID Metadata Documents es lo recomendado; el registro dinámico
+  quedó **obsoleto** en esta revisión (se conserva solo por compatibilidad).
+- `resource` (RFC 8707) obligatorio en la petición de autorización y en la de token; el
+  servidor MCP debe validar que el token se emitió para él. El token nunca va en la URL.
+- El servidor de autorización debería incluir `iss` en la respuesta de autorización y
+  anunciarlo con `authorization_response_iss_parameter_supported: true`.
+
+**Claude como cliente** (aplica a claude.ai, Desktop, móvil, Claude Code y Cowork)
+
+- Tres formas de autenticarse ante un servidor remoto: OAuth, **credencial estática en una
+  cabecera** (la escribe una vez quien añade el conector; disponible en conectores
+  personalizados de todos los planes) o sin autenticación.
+- Advertencia de la propia guía sobre la credencial estática: en planes Team y Enterprise la
+  añade un Owner y **todos los miembros de la organización envían la misma clave**. No
+  identifica a la persona en ese caso.
+- OAuth: Claude usa Client ID Metadata Documents solo si los metadatos del servidor de
+  autorización anuncian `client_id_metadata_document_supported: true` **y** `"none"` en
+  `token_endpoint_auth_methods_supported`; si no, cae a registro dinámico.
+- PKCE `S256` en toda petición; hay que anunciar `code_challenge_methods_supported: ["S256"]`.
+- Callbacks: las apps alojadas usan exactamente `https://claude.ai/api/mcp/auth_callback`;
+  Claude Code usa `http://localhost:<puerto>/callback` y `http://127.0.0.1:<puerto>/callback`
+  con puerto variable, así que la comparación ignora el puerto en esos dos hosts.
+- Scopes: Claude pide los del parámetro `scope` del 401; añade `offline_access` si el servidor
+  de autorización lo lista en `scopes_supported`, para obtener refresh token.
+- `resource` del documento de metadatos debe ser **idéntico** a la URL que el usuario escribe
+  en Claude, ruta incluida. Claude solo usa la primera entrada de `authorization_servers`.
+- El endpoint de token recibe `application/x-www-form-urlencoded` (el API hoy solo monta
+  `express.json`). Refresh inválido → error `invalid_grant`. Refresh rotativo para clientes
+  públicos.
+- Tiempos: 10 s para descubrimiento, registro y token; 30 s para refresh.
+- El tráfico de las apps alojadas sale de `160.79.104.0/21`; Claude Code sale de la máquina
+  del usuario, así que no se puede restringir por IP.
+
+**SDK de TypeScript**
+
+- `@modelcontextprotocol/sdk` 1.32.2 es la línea de mantenimiento: implementa hasta
+  `2025-11-25` y **no** tendrá `2026-07-28`. Depende de Express 5.
+- La línea estable es la v2, en paquetes: `@modelcontextprotocol/server` 2.5.0 (implementa
+  `2026-07-28`, Node ≥ 20, trae su propio zod 4), `@modelcontextprotocol/node` 2.1.2
+  (adaptador para `IncomingMessage`/`ServerResponse`) y `@modelcontextprotocol/express` 2.0.2
+  (opcional; acepta Express 4.18+).
+- La v2 **no** trae un servidor de autorización: solo verificación de bearer y el router de
+  metadatos de recurso. Los endpoints OAuth, si se hacen, son código propio.
+- Los esquemas de entrada de las tools deben implementar Standard Schema **con** JSON Schema.
+  El zod del repo (3.25.76) no lo hace ni por su subruta `zod/v4`; zod 4.3.6 sí. El lockfile
+  ya resuelve zod 4.3.6 por otra dependencia.
+- CI y build usan Node 20 (`.github/workflows/ci.yml`), que cumple el mínimo de la v2.
 
 ## 6. Datos para los criterios de aceptación
 
@@ -173,8 +222,34 @@ El servidor no manda WhatsApp: es un envío asistido, todo en el cliente.
 ## 9. Lo que no se pudo comprobar
 
 - Que `req.isAuthenticated()` de passport devuelva `true` con solo asignar `req.user` desde
-  otro middleware (base de D4). Se confirma con un test en M1 antes de construir encima.
-- El comportamiento exacto de claude.ai cuando el servidor anuncia a la vez CIMD y registro
-  dinámico, y qué revisión de la spec negocia hoy.
-- Si el cuerpo de respuesta en streaming (SSE) atraviesa bien el `location /api` actual de
-  nginx. El modo sin estado con respuestas JSON lo evita; se prueba en M6.
+  otro middleware (base de D4). Es el primer test de M1.
+- Qué era del protocolo habla hoy cada cliente de Claude. No importa para el diseño: el
+  servidor atiende las dos (§10).
+- Un cliente real de Claude contra el servidor. El prototipo se probó con `curl`. Es la
+  verificación manual de M1.
+- Si la respuesta en streaming atraviesa bien el `location /api` de nginx. Las respuestas a
+  clientes de la era antigua salen como `text/event-stream` con `x-accel-buffering: no`
+  (cabecera que nginx respeta para no bufferizar); se prueba en M6.
+
+## 10. Prototipo (2026-12-08)
+
+Carpeta desechable fuera del repo; Express 4.18, `@modelcontextprotocol/server` 2.5.0,
+`@modelcontextprotocol/node` 2.1.2, zod 3.25.76 como `zod` y zod 4.3.6 con el alias `zod4`.
+Un servidor con `createMcpHandler(factory, { responseMode: 'json' })` envuelto en
+`toNodeHandler`, montado en `/api/mcp` detrás de un middleware que pone `req.auth`.
+
+| Prueba | Resultado |
+| --- | --- |
+| Request sin token | 401 con `WWW-Authenticate` (lo responde el middleware propio) |
+| Cliente antiguo: `initialize` con `2025-11-25` | 200, negocia `2025-11-25`, sin sesión |
+| Cliente antiguo: `tools/list` y `tools/call` sin `initialize` previo | 200; respuesta en `text/event-stream` |
+| Cliente moderno: `tools/list` y `tools/call` con `_meta` y cabeceras | 200; respuesta JSON |
+| `GET /api/mcp` | 405 |
+| La fábrica recibe `authInfo` y la era en cada request | Sí: una tool registrada solo si el token trae `emaus:write` aparece solo con ese token |
+| Esquema con `zod/v4` de zod 3.25.76 | No sirve: le falta `~standard.jsonSchema` |
+| Esquema con zod 4.3.6 | Sirve; `tools/list` publica el JSON Schema |
+| `annotations` (`readOnlyHint`, `destructiveHint`) | Se publican en `tools/list` |
+
+Conclusiones que entran al plan: la v2 corre sobre el Express 4 del repo; es dual-era y sin
+estado sin código extra; el filtrado de `tools/list` por usuario (R10) sale de registrar las
+tools dentro de la fábrica; los esquemas de las tools usan zod 4 por alias.
