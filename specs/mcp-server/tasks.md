@@ -7,12 +7,12 @@
 ## Antes de M0 — cerrar decisiones
 
 - [x] Leonardo cierra A1-A6 (2026-12-08). A3 cambió: WhatsApp asistido por enlace.
-- [x] `spec.md` a v1.1 con lo cerrado; `research.md` §9 y `plan.md` §5 con el diseño de A3.
+- [x] `spec.md` a v1.1 con lo cerrado; `research.md` §8 y `plan.md` §5 con el diseño de A3.
 - [ ] Texto de privacidad (A6): arrancarlo ya con quien firma; bloquea M6, no el desarrollo.
 
 ## M0 — Spike de verificación externa (sin código de producto)
 
-Objetivo: convertir en hechos lo marcado «por verificar» en `research.md` §5 y §8.
+Objetivo: convertir en hechos lo marcado «por verificar» en `research.md` §5 y §9.
 
 - [ ] Leer entera la revisión vigente de la spec MCP de autorización; anotar endpoints
       `/.well-known/` exactos y si el registro dinámico sigue siendo necesario.

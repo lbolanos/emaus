@@ -91,7 +91,7 @@ rol, ni uno más**.
 - **A3 — WhatsApp por envío asistido, igual que la web.** El MCP **no envía nada**: una tool
   prepara el mensaje y devuelve el enlace `api.whatsapp.com/send?phone=…&text=…`; el usuario
   lo abre y manda desde su propio WhatsApp. Es el mismo mecanismo que `MessageDialog` en la
-  web (`research.md` §9). Un destinatario por llamada. Correo, secuencias y cualquier envío
+  web (`research.md` §8). Un destinatario por llamada. Correo, secuencias y cualquier envío
   que salga del servidor siguen fuera de v1. *Cambió respecto a la recomendación inicial*
   (dejar toda la mensajería fuera): el enlace no dispara nada por sí solo, así que el riesgo
   de un envío masivo accidental no aplica.

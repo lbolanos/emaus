@@ -145,7 +145,7 @@ Consulta sobre una copia de solo lectura de la base de desarrollo (2026-12-08):
 - **Cloudflare**: `emaus.cc` está en DNS-only desde 2026-09-14, así que no hay proxy que
   bufferice o corte respuestas en streaming; el único intermediario es nginx.
 
-## 9. Cómo envía WhatsApp la web (base de A3)
+## 8. Cómo envía WhatsApp la web (base de A3)
 
 El servidor no manda WhatsApp: es un envío asistido, todo en el cliente.
 
@@ -170,7 +170,7 @@ El servidor no manda WhatsApp: es un envío asistido, todo en el cliente.
   `ParticipantBalances`, `PaymentReceiptClaimsPanel`, `LettersShareDialog`,
   `MessageSequencesView`): mover la función a un paquete compartido los toca a todos.
 
-## 8. Lo que no se pudo comprobar
+## 9. Lo que no se pudo comprobar
 
 - Que `req.isAuthenticated()` de passport devuelva `true` con solo asignar `req.user` desde
   otro middleware (base de D4). Se confirma con un test en M1 antes de construir encima.

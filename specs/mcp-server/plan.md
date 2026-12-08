@@ -191,7 +191,7 @@ mcp/
 `set_pre_retreat_task_status`, `create_pre_retreat_task` (`preRetreatTask:manage`);
 `add_team_member`, `remove_team_member` (`retreat:update`).
 
-**M5 — WhatsApp asistido (2)** (A3, `research.md` §9)
+**M5 — WhatsApp asistido (2)** (A3, `research.md` §8)
 
 | Tool | Permiso | Notas |
 | --- | --- | --- |
