@@ -1,0 +1,161 @@
+import * as crypto from 'node:crypto';
+import { LessThan } from 'typeorm';
+import { AppDataSource } from '../data-source';
+import { ApiToken } from '../entities/apiToken.entity';
+import { authorizationService } from '../middleware/authorization';
+import { config } from '../config';
+
+export const READ_SCOPE = 'emaus:read';
+export const WRITE_SCOPE = 'emaus:write';
+export const TOKEN_PREFIX = 'emaus_pat_';
+
+/** A token record as the profile list shows it — never the hash, never the raw. */
+export interface ApiTokenDTO {
+	id: string;
+	name: string;
+	tokenPrefix: string;
+	scopes: string[];
+	expiresAt: Date;
+	revokedAt: Date | null;
+	lastUsedAt: Date | null;
+	createdAt: Date;
+}
+
+const repo = () => AppDataSource.getRepository(ApiToken);
+
+export function hashToken(raw: string): string {
+	return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+export function scopesFor(write: boolean): string {
+	return write ? `${READ_SCOPE} ${WRITE_SCOPE}` : READ_SCOPE;
+}
+
+/**
+ * A1 (spec.md): only superadmin and retreat admins may connect Claude. A1 is
+ * enforced at token CREATION and on EVERY USE (verifyToken) — losing the last
+ * admin role disables the tokens without anyone revoking them (R25).
+ */
+export async function isEligible(userId: string): Promise<boolean> {
+	const permissions = await authorizationService.getUserPermissions(userId);
+	return (
+		permissions.roles.includes('superadmin') ||
+		permissions.retreats.some((r) => r.role === 'admin')
+	);
+}
+
+function toDto(t: ApiToken): ApiTokenDTO {
+	return {
+		id: t.id,
+		name: t.name,
+		tokenPrefix: t.tokenPrefix,
+		scopes: t.scopes.split(' '),
+		expiresAt: t.expiresAt,
+		revokedAt: t.revokedAt ?? null,
+		lastUsedAt: t.lastUsedAt ?? null,
+		createdAt: t.createdAt,
+	};
+}
+
+export class ApiTokenError extends Error {
+	constructor(
+		public httpStatus: number,
+		message: string,
+	) {
+		super(message);
+	}
+}
+
+const MAX_ACTIVE_TOKENS = 10;
+
+export async function createToken(
+	userId: string,
+	input: { name: string; write: boolean; days: 30 | 90 },
+): Promise<{ token: string; record: ApiTokenDTO }> {
+	if (!(await isEligible(userId))) {
+		throw new ApiTokenError(
+			403,
+			'Solo superadmin y admin de retiro pueden crear tokens de acceso',
+		);
+	}
+	const activeCount = (
+		await repo().query(
+			`SELECT COUNT(*) AS c FROM api_token WHERE userId = ? AND revokedAt IS NULL`,
+			[userId],
+		)
+	)[0].c;
+	if (Number(activeCount) >= MAX_ACTIVE_TOKENS) {
+		throw new ApiTokenError(409, `Ya tienes ${MAX_ACTIVE_TOKENS} tokens activos; revoca uno primero`);
+	}
+	const raw = `${TOKEN_PREFIX}${crypto.randomBytes(32).toString('base64url')}`;
+	const saved = await repo().save(
+		repo().create({
+			userId,
+			name: input.name.slice(0, 100),
+			tokenHash: hashToken(raw),
+			tokenPrefix: raw.slice(0, 14),
+			scopes: scopesFor(input.write),
+			kind: 'pat',
+			expiresAt: new Date(Date.now() + input.days * 24 * 60 * 60 * 1000),
+		}),
+	);
+	return { token: raw, record: toDto(saved) };
+}
+
+export async function listTokens(userId: string): Promise<ApiTokenDTO[]> {
+	const tokens = await repo().find({
+		where: { userId },
+		order: { createdAt: 'DESC' },
+	});
+	return tokens.map(toDto);
+}
+
+export async function revokeToken(userId: string, id: string): Promise<boolean> {
+	const result = await repo().createQueryBuilder()
+		.update(ApiToken)
+		.set({ revokedAt: new Date() })
+		.where('id = :id AND userId = :userId AND revokedAt IS NULL', { id, userId })
+		.execute();
+	return (result.affected ?? 0) > 0;
+}
+
+export async function revokeAllForUser(userId: string): Promise<number> {
+	const result = await repo().createQueryBuilder()
+		.update(ApiToken)
+		.set({ revokedAt: new Date() })
+		.where('userId = :userId AND revokedAt IS NULL', { userId })
+		.execute();
+	return result.affected ?? 0;
+}
+
+export interface VerifiedToken {
+	tokenId: string;
+	userId: string;
+	scopes: string[];
+}
+
+/**
+ * Validates a raw bearer token. Returns null when anything is off: unknown
+ * token, revoked, expired, or the owner no longer meets A1 (R25). Bumps
+ * lastUsedAt at most once a minute to keep the write volume low.
+ */
+export async function verifyToken(raw: string): Promise<VerifiedToken | null> {
+	if (!raw?.startsWith(TOKEN_PREFIX)) return null;
+	const token = await repo().findOne({ where: { tokenHash: hashToken(raw) } });
+	if (!token) return null;
+	if (token.revokedAt) return null;
+	if (new Date(token.expiresAt).getTime() <= Date.now()) return null;
+	if (!(await isEligible(token.userId))) return null;
+
+	const last = token.lastUsedAt ? new Date(token.lastUsedAt).getTime() : 0;
+	if (Date.now() - last > 60_000) {
+		await repo().update(token.id, { lastUsedAt: new Date() });
+	}
+	return { tokenId: token.id, userId: token.userId, scopes: token.scopes.split(' ') };
+}
+
+/** Housekeeping job: purge tokens expired more than 90 days ago. */
+export async function purgeExpired(): Promise<number> {
+	const cutoff = new Date(Date.now() - config.mcp.tokenMaxDays * 24 * 60 * 60 * 1000);
+	return (await repo().delete({ expiresAt: LessThan(cutoff) })).affected ?? 0;
+}
