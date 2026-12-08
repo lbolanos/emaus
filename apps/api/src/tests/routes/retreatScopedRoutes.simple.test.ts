@@ -45,8 +45,12 @@ jest.mock('../../middleware/authentication', () => {
 
 import tableMesaRoutes from '../../routes/tableMesaRoutes';
 import retreatBedRoutes from '../../routes/retreatBedRoutes';
+import serviceTeamRoutes from '../../routes/serviceTeamRoutes';
+import shirtTypeRoutes from '../../routes/shirtTypeRoutes';
+import { ServiceTeam } from '@/entities/serviceTeam.entity';
+import { RetreatShirtType } from '@/entities/retreatShirtType.entity';
 const getDS = () => (TestDataFactory as any)['testDataSource'];
-const ADMIN_PERMS = ['table:list', 'table:read', 'table:update', 'house:read', 'house:update', 'payment:create', 'payment:read', 'participant:read', 'participant:list', 'retreat:read'];
+const ADMIN_PERMS = ['table:list', 'table:read', 'table:update', 'house:read', 'house:update', 'payment:create', 'payment:read', 'participant:read', 'participant:list', 'retreat:read', 'retreat:update', 'shirtType:manage'];
 
 describe('retreat-scoped routes (S2 integration)', () => {
 	const stamp = Date.now();
@@ -58,6 +62,8 @@ describe('retreat-scoped routes (S2 integration)', () => {
 	let tableB = '';
 	let walkerB = '';
 	let bedB = '';
+	let teamB = '';
+	let shirtB = '';
 
 	const mkUser = (id: string) =>
 		getDS().getRepository(User).save(
@@ -98,7 +104,8 @@ describe('retreat-scoped routes (S2 integration)', () => {
 			['house', 'read'], ['house', 'update'],
 			['payment', 'create'], ['payment', 'read'],
 			['participant', 'read'], ['participant', 'list'],
-			['retreat', 'read'],
+			['retreat', 'read'], ['retreat', 'update'],
+			['shirtType', 'manage'],
 		]) {
 			const p = await permRepo.save(permRepo.create({ resource, operation }));
 			perms[`${resource}:${operation}`] = p.id;
@@ -190,11 +197,32 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		);
 		bedB = bed.id;
 
+		const team = await ds.getRepository(ServiceTeam).save(
+			ds.getRepository(ServiceTeam).create({
+				id: randomUUID(),
+				name: 'Cocina',
+				teamType: 'cocina',
+				retreatId: retreatB,
+			}),
+		);
+		teamB = team.id;
+
+		const shirt = await ds.getRepository(RetreatShirtType).save(
+			ds.getRepository(RetreatShirtType).create({
+				id: randomUUID(),
+				name: 'Polo',
+				retreatId: retreatB,
+			}),
+		);
+		shirtB = shirt.id;
+
 		app = express();
 		app.use(express.json());
 		// Same prefixes as routes/index.ts.
 		app.use('/api/tables', tableMesaRoutes);
 		app.use('/api', retreatBedRoutes);
+		app.use('/api/service-teams', serviceTeamRoutes);
+		app.use('/api', shirtTypeRoutes);
 		// Surface handler errors that the real errorHandler would hide.
 		app.use((err: any, _req: any, _res: any, _next: any) => {
 			console.log('APP ERROR:', err?.message ?? err, '|', err?.stack?.split('\n')?.[1] ?? '');
@@ -230,6 +258,26 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		currentUserId = adminBId;
 		const res = await request(app).put(`/api/retreat-beds/${bedB}/assign`).send({ participantId: walkerB });
 		expect([200, 201]).toContain(res.status);
+	});
+
+	it('service team update in B refuses the admin-of-A and accepts the admin-of-B (audit H1)', async () => {
+		currentUserId = attackerId;
+		const denied = await request(app).put(`/api/service-teams/${teamB}`).send({ name: 'X' });
+		expect(denied.status).toBe(403);
+
+		currentUserId = adminBId;
+		const allowed = await request(app).put(`/api/service-teams/${teamB}`).send({ name: 'Cocina B' });
+		expect(allowed.status).toBe(200);
+	});
+
+	it('shirt type create in B refuses the admin-of-A and accepts the admin-of-B (audit H4)', async () => {
+		currentUserId = attackerId;
+		const denied = await request(app).post(`/api/retreats/${retreatB}/shirt-types`).send({ name: 'Sudadera' });
+		expect(denied.status).toBe(403);
+
+		currentUserId = adminBId;
+		const allowed = await request(app).post(`/api/retreats/${retreatB}/shirt-types`).send({ name: 'Sudadera' });
+		expect(allowed.status).toBe(201);
 	});
 });
 

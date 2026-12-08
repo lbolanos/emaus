@@ -18,6 +18,7 @@ import {
 	getCharlistas,
 	syncRetreatFields,
 } from '../services/retreatParticipantService';
+import { ensureRetreatAccess } from '../middleware/authorization';
 import { emitReceptionBagMade } from '../realtime';
 
 /**
@@ -273,6 +274,9 @@ export const createHistoryEntryController = async (req: Request, res: Response):
 			return;
 		}
 
+		// Retreat-scoped crossing (fix 2026-12-08, audit H5).
+		if (!(await ensureRetreatAccess(req, res, req.body?.retreatId))) return;
+
 		const history = await createHistoryEntry(req.body);
 		res.status(201).json(await stripHealthFromRetreatParticipants(req, history));
 	} catch (error: any) {
@@ -292,6 +296,14 @@ export const updateHistoryEntryController = async (req: Request, res: Response):
 		}
 
 		const { id } = req.params;
+		// Retreat-scoped crossing (fix 2026-12-08, audit H5).
+		const existing = await getHistoryById(id);
+		if (!existing) {
+			res.status(404).json({ message: 'Entrada de historial no encontrada' });
+			return;
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const history = await updateHistoryEntry(id, req.body);
 		res.json(await stripHealthFromRetreatParticipants(req, history));
 	} catch (error: any) {
@@ -311,6 +323,14 @@ export const deleteHistoryEntryController = async (req: Request, res: Response):
 		}
 
 		const { id } = req.params;
+		// Retreat-scoped crossing (fix 2026-12-08, audit H5).
+		const existing = await getHistoryById(id);
+		if (!existing) {
+			res.status(404).json({ message: 'Entrada de historial no encontrada' });
+			return;
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		await deleteHistoryEntry(id);
 		res.json({ message: 'Historial eliminado' });
 	} catch (error: any) {
@@ -330,6 +350,14 @@ export const markPrimaryRetreatController = async (req: Request, res: Response):
 		}
 
 		const { userId, historyId } = req.params;
+		// Retreat-scoped crossing (fix 2026-12-08, audit H5).
+		const existing = await getHistoryById(historyId);
+		if (!existing) {
+			res.status(404).json({ message: 'Entrada de historial no encontrada' });
+			return;
+		}
+		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
+
 		const history = await markPrimaryRetreat(userId, historyId);
 		res.json(await stripHealthFromRetreatParticipants(req, history));
 	} catch (error: any) {

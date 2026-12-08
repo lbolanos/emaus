@@ -1313,6 +1313,20 @@ describe('MEDIUM-P3-8: Retreat bed controller has retreat access check', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// ─── Fix 2026-12-08: payment claims demand the permission IN the retreat ──
+describe('paymentReceiptClaimService: assertRetreatAccess uses hasPermissionInRetreat', () => {
+	it('the helper demands the scoped permission, not access-only', () => {
+		const serviceFile = fs.readFileSync(
+			path.join(__dirname, '../../services/paymentReceiptClaimService.ts'),
+			'utf8',
+		);
+		expect(serviceFile).toContain('hasPermissionInRetreat(userId, retreatId, permission)');
+		// Each call site passes the operation permission of its REST route.
+		expect(serviceFile).toContain("'payment:create'");
+		expect(serviceFile).toContain("'payment:update'");
+	});
+});
+
 // FOURTH-PASS SECURITY HARDENING TESTS
 // ═══════════════════════════════════════════════════════════════════════════
 
