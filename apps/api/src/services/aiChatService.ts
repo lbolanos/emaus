@@ -28,10 +28,19 @@ import { CommunityMeeting } from '../entities/communityMeeting.entity';
 import { UserRole } from '../entities/userRole.entity';
 import { CommunityService } from './communityService';
 
-async function verifyRetreatAccess(userId: string, retreatId: string): Promise<void> {
-	const hasAccess = await authorizationService.hasRetreatAccess(userId, retreatId);
-	if (!hasAccess) {
-		throw new Error('No tienes acceso a este retiro.');
+/**
+ * Retreat-scoped permission gate for chat tools (fix 2026-12-08): access to
+ * the retreat AND the permission the equivalent REST route demands. The old
+ * access-only check let a regular_server write via chat.
+ */
+async function verifyRetreatPermission(
+	userId: string,
+	retreatId: string,
+	permission: string,
+): Promise<void> {
+	const allowed = await authorizationService.hasPermissionInRetreat(userId, retreatId, permission);
+	if (!allowed) {
+		throw new Error('No tienes permiso para esta acción en este retiro.');
 	}
 }
 
@@ -349,7 +358,18 @@ export async function createChatStream(
 		onStepFinish: ({ stepType, finishReason, toolCalls, text }) => {
 			console.log('[AI Chat] Step finished:', { stepType, finishReason, toolCallCount: toolCalls?.length, textLength: text?.length });
 		},
-		tools: {
+		tools: buildChatTools(userId),
+	});
+}
+
+
+/**
+ * Chat tools for one user. Built per call so tools/list can be filtered by
+ * the caller's permissions; each gated execute now runs
+ * verifyRetreatPermission (fix 2026-12-08) instead of the access-only check.
+ */
+export function buildChatTools(userId: string): Parameters<typeof streamText>[0]['tools'] {
+	return {
 			listParticipants: {
 				description: 'Lista participantes de un retiro. Puede filtrar por tipo. Por defecto excluye cancelados.',
 				inputSchema: jsonSchema<{ retreatId: string; type?: string; includeCancelled?: boolean }>({
@@ -369,7 +389,7 @@ export async function createChatStream(
 				required: ['retreatId'],
 				}),
 				execute: async ({ retreatId, type, includeCancelled }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'participant:list');
 					const participants = await findAllParticipants(
 						retreatId,
 						type as 'walker' | 'server' | 'waiting' | 'partial_server' | undefined,
@@ -398,7 +418,7 @@ export async function createChatStream(
 					required: ['retreatId', 'query'],
 				}),
 				execute: async ({ retreatId, query }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'participant:list');
 					// findAllParticipants resuelve membresía vía retreat_participants
 					// (participants.retreatId es solo el retiro primario) y scopea
 					// payments/debts/retreat al retiro — los getters monetarios
@@ -436,7 +456,7 @@ export async function createChatStream(
 					required: ['retreatId', 'ids'],
 				}),
 				execute: async ({ retreatId, ids }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'participant:list');
 					const rpRepo = AppDataSource.getRepository(RetreatParticipant);
 					const rpRows = await rpRepo.find({
 						where: ids.map((id) => ({ retreatId, idOnRetreat: id })),
@@ -486,7 +506,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreat:read');
 					return findRetreatById(retreatId);
 				},
 			},
@@ -505,7 +525,7 @@ export async function createChatStream(
 					if (!p.retreatId) {
 						return { error: 'Participante sin retiro asignado, no accesible.' };
 					}
-					await verifyRetreatAccess(userId, p.retreatId);
+					await verifyRetreatPermission(userId, p.retreatId, 'participant:read');
 					// SECURITY: no se incluyen datos sensibles de salud (snores,
 					// hasMedication/medicationDetails, hasDietaryRestrictions/
 					// dietaryRestrictionsDetails, disabilitySupport), contactos de
@@ -513,7 +533,10 @@ export async function createChatStream(
 					// médicos) — un proveedor de IA externo no debe recibirlos, y
 					// quedarían persistidos en chat_conversations. Ver plan de
 					// protección de datos de salud, Fase 4.
-					return {
+					// Los campos de pago salen solo con payment:read (fix
+					// 2026-12-08): participant:read no autoriza ver cifras de dinero.
+					const canSeePayments = await authorizationService.hasPermission(userId, 'payment:read');
+					const result: Record<string, unknown> = {
 						id: p.id,
 						name: `${p.firstName} ${p.lastName}`,
 						nickname: p.nickname || null,
@@ -540,11 +563,14 @@ export async function createChatStream(
 						isScholarship: p.isScholarship,
 						paysAtHouse: p.paysAtHouse ?? false,
 						isCancelled: p.isCancelled,
-						totalPaid: p.totalPaid,
-						paymentStatus: p.paymentStatus,
-						paymentRemaining: p.paymentRemaining,
-						lastPaymentDate: p.lastPaymentDate,
 					};
+					if (canSeePayments) {
+						result.totalPaid = p.totalPaid;
+						result.paymentStatus = p.paymentStatus;
+						result.paymentRemaining = p.paymentRemaining;
+						result.lastPaymentDate = p.lastPaymentDate;
+					}
+					return result;
 				},
 			},
 			getPaymentSummary: {
@@ -557,7 +583,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'payment:read');
 					const paymentRepo = AppDataSource.getRepository(Payment);
 					const participantRepo = AppDataSource.getRepository(Participant);
 					const payments = await paymentRepo.find({
@@ -586,7 +612,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'table:list');
 					return findTablesByRetreatId(retreatId);
 				},
 			},
@@ -600,7 +626,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreatInventory:read');
 					return getRetreatInventory(retreatId);
 				},
 			},
@@ -614,7 +640,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreatInventory:read');
 					return getInventoryAlerts(retreatId);
 				},
 			},
@@ -630,7 +656,7 @@ export async function createChatStream(
 					required: ['retreatId', 'query'],
 				}),
 				execute: async ({ retreatId, query }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreatInventory:read');
 					const items = await getRetreatInventory(retreatId);
 					const normalize = (s: string) =>
 						s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -703,7 +729,7 @@ export async function createChatStream(
 					required: ['retreatId', 'retreatInventoryId', 'quantity', 'mode'],
 				}),
 				execute: async ({ retreatId, retreatInventoryId, quantity, mode, notes }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreatInventory:update');
 					if (!Number.isFinite(quantity)) return { error: 'quantity debe ser un número' };
 
 					let newQty = quantity;
@@ -766,7 +792,7 @@ export async function createChatStream(
 					required: ['retreatId', 'customName', 'currentQuantity'],
 				}),
 				execute: async ({ retreatId, customName, currentQuantity, customUnit, requiredQuantity, notes }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'retreatInventory:create');
 					if (!Number.isFinite(currentQuantity) || currentQuantity < 0) {
 						return { error: 'currentQuantity debe ser un número >= 0' };
 					}
@@ -798,7 +824,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'responsability:list');
 					return findAllResponsibilities(retreatId);
 				},
 			},
@@ -812,7 +838,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'participant:list');
 					const retreat = await findRetreatById(retreatId);
 					if (!retreat) return { error: 'Retiro no encontrado' };
 					// Use string-based MMDD comparison to avoid timezone issues
@@ -871,7 +897,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'participant:read');
 					const walkers = await findAllParticipants(retreatId, 'walker', false);
 					const withPalancas = walkers.filter((p) => p.palancasReceived && p.palancasReceived.trim() !== '');
 					const withoutPalancas = walkers.filter((p) => !p.palancasReceived || p.palancasReceived.trim() === '');
@@ -907,7 +933,7 @@ export async function createChatStream(
 					required: ['retreatId'],
 				}),
 				execute: async ({ retreatId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'house:read');
 					const beds = await AppDataSource.getRepository(RetreatBed).find({
 						where: { retreatId },
 						relations: ['participant'],
@@ -989,7 +1015,7 @@ export async function createChatStream(
 				execute: async ({ tableId, participantId }) => {
 					const table = await findTableById(tableId);
 					if (!table) return { error: 'Mesa no encontrada' };
-					await verifyRetreatAccess(userId, table.retreatId);
+					await verifyRetreatPermission(userId, table.retreatId, 'table:update');
 					try {
 						const updated = await assignWalkerToTable(tableId, participantId);
 						return {
@@ -1016,7 +1042,7 @@ export async function createChatStream(
 				execute: async ({ tableId, participantId }) => {
 					const table = await findTableById(tableId);
 					if (!table) return { error: 'Mesa no encontrada' };
-					await verifyRetreatAccess(userId, table.retreatId);
+					await verifyRetreatPermission(userId, table.retreatId, 'table:update');
 					try {
 						await unassignWalkerFromTable(tableId, participantId);
 						return { success: true, message: 'Participante removido de la mesa' };
@@ -1039,7 +1065,7 @@ export async function createChatStream(
 				execute: async ({ currentTableId, newTableId, participantId }) => {
 					const currentTable = await findTableById(currentTableId);
 					if (!currentTable) return { error: 'Mesa actual no encontrada' };
-					await verifyRetreatAccess(userId, currentTable.retreatId);
+					await verifyRetreatPermission(userId, currentTable.retreatId, 'table:update');
 					try {
 						await unassignWalkerFromTable(currentTableId, participantId);
 						const updated = await assignWalkerToTable(newTableId, participantId);
@@ -1068,7 +1094,7 @@ export async function createChatStream(
 				execute: async ({ tableId, participantId, role }) => {
 					const table = await findTableById(tableId);
 					if (!table) return { error: 'Mesa no encontrada' };
-					await verifyRetreatAccess(userId, table.retreatId);
+					await verifyRetreatPermission(userId, table.retreatId, 'table:update');
 					try {
 						const updated = await assignLeaderToTable(tableId, participantId, role as 'lider' | 'colider1' | 'colider2');
 						return {
@@ -1093,7 +1119,7 @@ export async function createChatStream(
 				execute: async ({ tableId, role }) => {
 					const table = await findTableById(tableId);
 					if (!table) return { error: 'Mesa no encontrada' };
-					await verifyRetreatAccess(userId, table.retreatId);
+					await verifyRetreatPermission(userId, table.retreatId, 'table:update');
 					try {
 						await unassignLeaderFromTable(tableId, role as 'lider' | 'colider1' | 'colider2');
 						return { success: true, message: `Líder removido del rol ${role}` };
@@ -1116,7 +1142,7 @@ export async function createChatStream(
 					const bedRepo = AppDataSource.getRepository(RetreatBed);
 					const bed = await bedRepo.findOne({ where: { id: bedId } });
 					if (!bed) return { error: 'Cama no encontrada' };
-					await verifyRetreatAccess(userId, bed.retreatId);
+					await verifyRetreatPermission(userId, bed.retreatId, 'house:update');
 					try {
 						return await AppDataSource.transaction(async (manager) => {
 							const bedRepo = manager.getRepository(RetreatBed);
@@ -1173,7 +1199,7 @@ export async function createChatStream(
 					required: ['retreatId', 'participantId', 'newBedId'],
 				}),
 				execute: async ({ retreatId, participantId, newBedId }) => {
-					await verifyRetreatAccess(userId, retreatId);
+					await verifyRetreatPermission(userId, retreatId, 'house:update');
 					try {
 						return await AppDataSource.transaction(async (manager) => {
 							const bedRepo = manager.getRepository(RetreatBed);
@@ -1604,8 +1630,7 @@ export async function createChatStream(
 					};
 				},
 			},
-		},
-	});
+	};
 }
 
 export function isConfigured(): boolean {
