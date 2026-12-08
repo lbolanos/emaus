@@ -275,6 +275,15 @@ export class PerformanceOptimizationService {
 	public invalidateUserPermissionsResultCache(userId: string): void {
 		const cacheKey = `user_permissions_result:${userId}`;
 		this.globalCache.del(cacheKey);
+		// Retreat-scoped results are cached under `${cacheKey}:${retreatId}`; the
+		// exact-key delete above misses them, so a role change would leave stale
+		// per-retreat grants alive until the TTL expires (fix 2026-12-08).
+		const prefix = `${cacheKey}:`;
+		for (const key of this.globalCache.keys()) {
+			if (typeof key === 'string' && key.startsWith(prefix)) {
+				this.globalCache.del(key);
+			}
+		}
 		this.logCacheOperation('INVALIDATE', 'userPermissionsResult', userId, false);
 	}
 

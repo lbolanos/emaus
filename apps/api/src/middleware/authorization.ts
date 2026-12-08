@@ -85,11 +85,14 @@ export class AuthorizationService {
 				.filter((ur) => ur.role); // Filter out any entries without valid roles
 		} else {
 			// Fetch from database
+			// Only ACTIVE memberships grant permissions: a pending invitation must
+			// not contribute to the permission union before it is accepted
+			// (fix 2026-12-08: a pending admin invitation granted its full role).
 			userRetreats = await AppDataSource.getRepository(UserRetreat)
 				.createQueryBuilder('userRetreat')
 				.leftJoinAndSelect('userRetreat.role', 'role')
 				.where('userRetreat.userId = :userId', { userId })
-				.andWhere('userRetreat.status IN (:...statuses)', { statuses: ['active', 'pending'] })
+				.andWhere('userRetreat.status = :status', { status: 'active' })
 				.getMany();
 
 			// Cache the results (only if we have valid role data)
@@ -210,21 +213,26 @@ export class AuthorizationService {
 			.where('userRole.userId = :userId', { userId })
 			.getMany();
 
-		// Get retreat-specific role data
-		const userRetreat = await AppDataSource.getRepository(UserRetreat)
+		// Get ALL active retreat role data. The schema allows several roles for
+		// the same (userId, retreatId) — UNIQUE(userId, retreatId, roleId) — so
+		// the effective permission set is the UNION of all of them. The previous
+		// getOne() picked one arbitrarily and also counted pending invitations.
+		const userRetreatRoles = await AppDataSource.getRepository(UserRetreat)
 			.createQueryBuilder('userRetreat')
 			.leftJoinAndSelect('userRetreat.role', 'role')
 			.where('userRetreat.userId = :userId', { userId })
 			.andWhere('userRetreat.retreatId = :retreatId', { retreatId })
-			.andWhere('userRetreat.status IN (:...statuses)', { statuses: ['active', 'pending'] })
-			.getOne();
+			.andWhere('userRetreat.status = :status', { status: 'active' })
+			.getMany();
 
-		// Collect all role IDs (global + retreat-specific)
+		// Collect all role IDs (global + every active retreat role)
 		const globalRoleIds = userRoles.filter((ur) => ur.role).map((ur) => ur.role.id);
 
-		const retreatRoleId = userRetreat?.role?.id;
+		const retreatRoleIds = userRetreatRoles
+			.filter((ur) => ur.role)
+			.map((ur) => ur.role.id);
 
-		const allRoleIds = [...new Set([...globalRoleIds, retreatRoleId].filter(Boolean))];
+		const allRoleIds = [...new Set([...globalRoleIds, ...retreatRoleIds])];
 
 		// Get permissions for all relevant roles
 		const rolePermissions = await AppDataSource.getRepository(RolePermission)
@@ -239,7 +247,7 @@ export class AuthorizationService {
 
 		const roles = [
 			...userRoles.filter((ur) => ur.role).map((ur) => ur.role.name),
-			...(userRetreat?.role ? [userRetreat.role.name] : []),
+			...userRetreatRoles.filter((ur) => ur.role).map((ur) => ur.role.name),
 		];
 
 		const result = {
@@ -270,6 +278,39 @@ export class AuthorizationService {
 	public async hasPermission(userId: string, permission: string): Promise<boolean> {
 		const userPermissions = await this.getUserPermissions(userId);
 		return userPermissions.permissions.includes(permission);
+	}
+
+	/**
+	 * Permission check scoped to ONE retreat: the permission must come from the
+	 * user's global roles or from their ACTIVE role(s) in that retreat, and the
+	 * user must have access to it. Superadmin always passes.
+	 *
+	 * `hasPermission` computes the union across ALL of a user's retreats, which
+	 * let an admin of retreat A pass write guards on retreat B where they are a
+	 * regular server (fix 2026-12-08). Guards that know which retreat they are
+	 * protecting must use this method instead.
+	 */
+	public async hasPermissionInRetreat(
+		userId: string,
+		retreatId: string,
+		permission: string,
+	): Promise<boolean> {
+		if (!permission || !permission.includes(':')) {
+			return false;
+		}
+
+		const isSuperadmin = await this.hasRole(userId, 'superadmin');
+		if (isSuperadmin) {
+			return true;
+		}
+
+		const hasAccess = await this.hasRetreatAccess(userId, retreatId);
+		if (!hasAccess) {
+			return false;
+		}
+
+		const scoped = await this.getUserPermissionsForRetreat(userId, retreatId);
+		return scoped.permissions.includes(permission);
 	}
 
 	/**
