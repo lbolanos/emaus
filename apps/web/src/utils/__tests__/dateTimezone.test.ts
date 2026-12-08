@@ -234,12 +234,17 @@ describe('calculateAge (BedAssignmentsView) – calcula edad correctamente', () 
 		expect(age).toBe(30);
 	});
 
-	it('calcula edad para cumpleaños que aún no ha pasado este año', () => {
+	it('calcula edad para cumpleaños que aún no ha pasado este año', ({ skip }) => {
 		const today = new Date();
 		const birthYear = today.getFullYear() - 25;
-		// Usamos un mes futuro (o próximo día) para que el cumpleaños no haya pasado
-		const nextMonth = today.getMonth() + 2 > 12 ? 1 : today.getMonth() + 2;
-		const birthDate = `${birthYear}-${String(nextMonth).padStart(2, '0')}-01`;
+		// Un cumpleaños aún no pasado: mañana, dentro de este mismo año. El
+		// mes+1 que se usaba antes cae en enero cuando corre en diciembre —
+		// enero de este año ya pasó y el test daba 25 (flake 2026-12-08).
+		const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+		// El 31-dic no tiene ninguna fecha futura en el año: la premisa es
+		// imposible ese día, se salta en vez de mentir.
+		if (tomorrow.getFullYear() !== today.getFullYear()) skip('no hay fecha futura en el año el 31-dic');
+		const birthDate = `${birthYear}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
 		const age = calculateAge(birthDate);
 		expect(age).toBe(24); // aún no cumple 25
 	});
