@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool } from '../toolRegistry';
+import { defineTool, registerTool } from '../toolRegistry';
 import { ApiError } from '../apiClient';
 
 export const whoami = defineTool({
@@ -34,3 +34,7 @@ export const listMyRetreats = defineTool({
 });
 
 void ApiError;
+
+// Registro en el catálogo al importar (server.ts importa este módulo).
+registerTool(whoami);
+registerTool(listMyRetreats);

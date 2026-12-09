@@ -25,9 +25,10 @@ function buildServer(authInfo: { scopes: string[]; extra: { userId: string } }) 
 	const api = createApiClient(
 		// The tool handlers hit the REST API with the caller's own bearer token.
 		// authInfo.extra carries it across the SDK boundary.
-		(authInfo as any).rawToken ?? '',
+		(authInfo.extra as any)?.rawToken ?? '',
 	);
 
+	console.error('[MCP] buildServer: allTools=', allTools().length, 'canWrite=', canWrite, 'auth=', JSON.stringify(authInfo));
 	for (const tool of allTools()) {
 		if (tool.write && !canWrite) continue;
 		if (tool.permission) {

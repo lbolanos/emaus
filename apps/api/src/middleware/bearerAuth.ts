@@ -89,6 +89,9 @@ export async function bearerAuth(req: Request, res: Response, next: NextFunction
 	}
 
 	req.user = user;
+	// passport.session usually attaches this; for bearer requests it never ran
+	// (skipForBearer), but route guards downstream call req.isAuthenticated().
+	(req as any).isAuthenticated = () => true;
 	(req as any).mcpAuth = { tokenId: verified.tokenId, scopes: verified.scopes, rawToken: raw };
 	next();
 }

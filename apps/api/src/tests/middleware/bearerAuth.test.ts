@@ -115,6 +115,8 @@ describe('bearer auth (M1.4)', () => {
 		expect(next).toHaveBeenCalled();
 		expect(req.user).toMatchObject({ id: 'u-1' });
 		expect(req.mcpAuth).toMatchObject({ tokenId: 't-1' });
+		expect(typeof (req as any).isAuthenticated).toBe('function');
+		expect((req as any).isAuthenticated()).toBe(true);
 	});
 
 	it(`every blocked prefix → 403 (${BEARER_BLOCKED_PREFIXES.length} of them)`, async () => {
