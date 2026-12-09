@@ -1,0 +1,113 @@
+import { Request, Response, NextFunction, Router } from 'express';
+import { isAuthenticated } from '../middleware/isAuthenticated';
+import { config } from '../config';
+import {
+	ApiTokenError,
+	createToken,
+	listTokens,
+	revokeToken,
+} from '../services/apiTokenService';
+import { authorizationService } from '../middleware/authorization';
+
+/**
+ * Personal access tokens for the MCP server (specs/mcp-server, D3-a).
+ *
+ * The whole router answers 404 when MCP_ENABLED is off. Bearer tokens reach
+ * ONLY `GET /whoami` (bearerAuth vetoes the rest by prefix); that endpoint has
+ * its own gate: an authenticated session OR a verified bearer token.
+ */
+export const apiTokenController = {
+	status: async (_req: Request, res: Response) => {
+		const userId = (_req.user as any)?.id;
+		res.json({
+			enabled: config.mcp.enabled,
+			eligible: userId ? await authorizationService.hasRole(userId, 'superadmin') ||
+				(await authorizationService.getUserPermissions(userId)).retreats.some((r) => r.role === 'admin') : false,
+			mcpUrl: config.mcp.publicUrl,
+		});
+	},
+
+	list: async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			res.json(await listTokens((req.user as any).id));
+		} catch (error) {
+			next(error);
+		}
+	},
+
+	create: async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			const { name, write, days } = req.body ?? {};
+			if (!name || typeof name !== 'string') {
+				return res.status(400).json({ message: 'El nombre es requerido' });
+			}
+			const validDays = days === 90 ? 90 : 30;
+			const { token, record } = await createToken((req.user as any).id, {
+				name,
+				write: write === true,
+				days: validDays as 30 | 90,
+			});
+			res.status(201).json({ token, record });
+		} catch (error) {
+			if (error instanceof ApiTokenError) {
+				return res.status(error.httpStatus).json({ message: error.message });
+			}
+			next(error);
+		}
+	},
+
+	revoke: async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			const revoked = await revokeToken((req.user as any).id, req.params.id);
+			if (!revoked) {
+				return res.status(404).json({ message: 'Token no encontrado' });
+			}
+			res.status(204).send();
+		} catch (error) {
+			next(error);
+		}
+	},
+
+	/**
+	 * whoami for the `whoami` MCP tool: identity, global roles and — per
+	 * retreat — role and effective permissions, so Claude knows what it may do
+	 * before trying (spec R9).
+	 */
+	whoami: async (req: Request, res: Response) => {
+		const userId = (req.user as any)?.id;
+		if (!userId) {
+			return res.status(401).json({ message: 'No autorizado' });
+		}
+		const permissions = await authorizationService.getUserPermissions(userId);
+		res.json({
+			user: { id: userId, displayName: (req.user as any).displayName ?? null, email: (req.user as any).email ?? null },
+			globalRoles: permissions.roles,
+			retreats: permissions.retreats,
+			permissions: permissions.permissions,
+		});
+	},
+};
+
+const router = Router();
+
+router.use((req: Request, res: Response, next: NextFunction) => {
+	if (!config.mcp.enabled) {
+		return res.status(404).json({ message: 'Not found' });
+	}
+	// Bearer reaches only /whoami (bearerAuth vetoes the other prefixes); the
+	// rest demands a session. POST/DELETE/GET-list are CSRF-protected by the
+	// normal mount for cookie callers.
+	const isWhoami = req.method === 'GET' && req.path === '/whoami';
+	if (isWhoami && (req as any).mcpAuth) {
+		return next();
+	}
+	return isAuthenticated(req, res, next);
+});
+
+router.get('/status', apiTokenController.status);
+router.get('/whoami', apiTokenController.whoami);
+router.get('/', apiTokenController.list);
+router.post('/', apiTokenController.create);
+router.delete('/:id', apiTokenController.revoke);
+
+export default router;

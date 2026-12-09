@@ -1,0 +1,174 @@
+/**
+ * M1.6 (specs/mcp-server): the /api/api-tokens router.
+ *
+ * The session gate is mocked at the middleware layer like the other route
+ * tests; the bearer path is exercised by setting req.mcpAuth through the same
+ * mock (bearerAuth itself is covered in bearerAuth.test.ts). MCP_ENABLED is
+ * flipped per test through the config object.
+ */
+import request from 'supertest';
+import express from 'express';
+
+const state = { enabled: false };
+
+jest.mock('@/config', () => ({
+	config: {
+		env: 'test',
+		mcp: {
+			get enabled() {
+				return state.enabled;
+			},
+			publicUrl: 'http://localhost:5173/api/mcp',
+			tokenMaxDays: 90,
+		},
+	},
+}));
+
+let authenticated: boolean | null = true;
+let bearerScope: string | null = null;
+
+jest.mock('../../middleware/isAuthenticated', () => ({
+	isAuthenticated: (req: any, res: any, next: any) => {
+		if (authenticated !== null) {
+			req.user = { id: 'u-1', displayName: 'Test', email: 't@test.local' };
+			return next();
+		}
+		return res.status(401).json({ message: 'Unauthorized' });
+	},
+}));
+jest.mock('../../middleware/authentication', () => ({
+	isAuthenticated: (req: any, res: any, next: any) => {
+		if (authenticated !== null) {
+			req.user = { id: 'u-1', displayName: 'Test', email: 't@test.local' };
+			return next();
+		}
+		return res.status(401).json({ message: 'Unauthorized' });
+	},
+}));
+// bearerAuth ran earlier in the chain: a bearer request reaches the router
+// with mcpAuth set and isAuthenticated mocked away.
+jest.mock('../../middleware/authorization', () => {
+	const actual = jest.requireActual('../../middleware/authorization');
+	return {
+		...actual,
+		authorizationService: {
+			...actual.authorizationService,
+			getUserPermissions: jest.fn().mockResolvedValue({
+				permissions: ['retreat:read'],
+				roles: ['superadmin'],
+				retreats: [{ retreatId: 'r-1', role: 'admin' }],
+			}),
+			hasRole: jest.fn().mockResolvedValue(true),
+		},
+	};
+});
+
+import apiTokenRoutes from '../../routes/apiTokenRoutes';
+import {
+	createToken,
+	revokeToken,
+	listTokens,
+} from '../../services/apiTokenService';
+import { authorizationService } from '../../middleware/authorization';
+import { ApiTokenError } from '../../services/apiTokenService';
+
+jest.mock('../../services/apiTokenService', () => ({
+	...jest.requireActual('../../services/apiTokenService'),
+	createToken: jest.fn(),
+	listTokens: jest.fn().mockResolvedValue([]),
+	revokeToken: jest.fn(),
+}));
+
+const app = express();
+app.use(express.json());
+// Same chain shape as index.ts: session-like gate, bearer flag, then router.
+app.use((req: any, _res: any, next: any) => {
+	if (bearerScope) {
+		(req as any).mcpAuth = { tokenId: 't-1', scopes: bearerScope.split(' '), rawToken: 'x' };
+		(req as any).user = { id: 'u-1', displayName: 'Test', email: 't@test.local' };
+	} else if (authenticated) {
+		(req as any).user = { id: 'u-1', displayName: 'Test', email: 't@test.local' };
+	}
+	next();
+});
+app.use('/api/api-tokens', apiTokenRoutes);
+
+describe('api-tokens routes (M1.6)', () => {
+	beforeEach(() => {
+		authenticated = true;
+		bearerScope = null;
+		state.enabled = true;
+		jest.clearAllMocks();
+		(createToken as jest.Mock).mockReset();
+		(revokeToken as jest.Mock).mockReset();
+	});
+
+	it('everything answers 404 when MCP_ENABLED is off', async () => {
+		state.enabled = false;
+		expect((await request(app).get('/api/api-tokens')).status).toBe(404);
+		expect((await request(app).get('/api/api-tokens/status')).status).toBe(404);
+		expect((await request(app).post('/api/api-tokens')).status).toBe(404);
+	});
+
+	it('without session or bearer → 401', async () => {
+		authenticated = null;
+		expect((await request(app).get('/api/api-tokens')).status).toBe(401);
+	});
+
+	it('POST creates and returns the token once; GET / never returns it', async () => {
+		(createToken as jest.Mock).mockResolvedValue({
+			token: 'emaus_pat_shown-once',
+			record: { id: 't-1', name: 'Claude', tokenPrefix: 'emaus_pat_ab', scopes: ['emaus:read'] },
+		});
+		const created = await request(app)
+			.post('/api/api-tokens')
+			.send({ name: 'Claude', write: false, days: 30 });
+		expect(created.status).toBe(201);
+		expect(created.body.token).toBe('emaus_pat_shown-once');
+
+		(listTokens as jest.Mock).mockResolvedValue([{ id: 't-1', name: 'Claude' }]);
+		const list = await request(app).get('/api/api-tokens');
+		expect(JSON.stringify(list.body)).not.toContain('shown-once');
+	});
+
+	it('POST without eligibility → 403 with the service message', async () => {
+		(createToken as jest.Mock).mockRejectedValue(
+			new ApiTokenError(403, 'Solo superadmin y admin de retiro pueden crear tokens de acceso'),
+		);
+		const res = await request(app).post('/api/api-tokens').send({ name: 'x' });
+		expect(res.status).toBe(403);
+		expect(res.body.message).toContain('Solo superadmin');
+	});
+
+	it('DELETE of a foreign token → 404 and it stays active', async () => {
+		(revokeToken as jest.Mock).mockResolvedValue(false);
+		const res = await request(app).delete('/api/api-tokens/foreign-id');
+		expect(res.status).toBe(404);
+		expect(revokeToken).toHaveBeenCalledWith('u-1', 'foreign-id');
+	});
+
+	it('bearer reaches only /whoami; the rest is session-only', async () => {
+		bearerScope = 'emaus:read';
+		authenticated = null; // no session
+
+		const who = await request(app).get('/api/api-tokens/whoami');
+		expect(who.status).toBe(200);
+		expect(who.body.globalRoles).toEqual(['superadmin']);
+		expect(who.body.retreats[0]).toMatchObject({ retreatId: 'r-1', role: 'admin' });
+
+		const list = await request(app).get('/api/api-tokens');
+		expect(list.status).toBe(401);
+
+		bearerScope = null;
+		authenticated = true;
+		const whoSession = await request(app).get('/api/api-tokens/whoami');
+		expect(whoSession.status).toBe(200);
+	});
+
+	it('status reports enabled/eligible/mcpUrl', async () => {
+		const res = await request(app).get('/api/api-tokens/status');
+		expect(res.status).toBe(200);
+		expect(res.body).toMatchObject({ enabled: true, eligible: true, mcpUrl: 'http://localhost:5173/api/mcp' });
+		expect(authorizationService.hasRole).toHaveBeenCalledWith('u-1', 'superadmin');
+	});
+});
