@@ -207,7 +207,7 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   `apps/api/dist/index.js` y que `/health` responda (regla del bundle ESM).
 - [x] Hecho
 
-### M1.8 Arnés extremo a extremo — Modelo grande
+### M1.8 Arnés extremo a extremo — Modelo grande ✅ (2026-12-08)
 
 - **Archivos**: `apps/api/src/tests/mcp/helpers/mcpHarness.ts`,
   `apps/api/src/tests/mcp/e2e/session.e2e.test.ts`.
