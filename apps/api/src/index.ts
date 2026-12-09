@@ -42,6 +42,7 @@ import { apiLimiter } from './middleware/rateLimiting';
 import { requestContextMiddleware } from './middleware/requestContext';
 import { enforceAbsoluteSessionExpiry } from './middleware/sessionExpiry';
 import { bearerAuth, skipForBearer } from './middleware/bearerAuth';
+import { mountMcp } from './mcp/server';
 
 // Extend express-session
 declare module 'express-session' {
@@ -224,6 +225,9 @@ async function main() {
 	app.get('/api/csrf-token', (req, res) => {
 		res.json({ csrfToken: req.session.csrfToken });
 	});
+
+	// MCP endpoint (specs/mcp-server): ANTES de mainRouter, con su propio gate.
+	mountMcp(app);
 
 	app.use('/api', mainRouter);
 

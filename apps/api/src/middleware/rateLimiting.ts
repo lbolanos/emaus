@@ -375,3 +375,21 @@ export const aiChatLimiter = rateLimit({
 		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
 	},
 });
+
+/**
+ * MCP transport (specs/mcp-server R17): 60 tool calls per user per minute.
+ * Bearer requests share the loopback IP, so the limiter keys on the
+ * authenticated user.
+ */
+export const mcpLimiter = rateLimit({
+	windowMs: 1 * 60 * 1000,
+	max: 60,
+	keyGenerator: (req: Request) => (req.user as any)?.id || req.ip || 'unknown',
+	message: {
+		message: 'Demasiadas llamadas al MCP. Espera un momento.',
+		error: 'MCP_RATE_LIMIT_EXCEEDED',
+	},
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
