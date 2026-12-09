@@ -98,16 +98,16 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 
 ## M1 — Bearer, tokens y esqueleto MCP
 
-### M1.1 Dependencias y configuración — Sonnet
+### M1.1 Dependencias y configuración — Sonnet ✅
 
 - **Archivos**: `apps/api/package.json`, `apps/api/vite.config.ts`, `apps/api/src/config.ts`,
   `pnpm-lock.yaml`.
 - **Pasos**: añade las tres dependencias de `plan.md` §2 con esas versiones; añádelas a
   `rollupOptions.external`; añade el bloque `mcp` a `config`.
 - **Verificación**: `pnpm install` sin errores y `pnpm --filter api build` termina bien.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.2 Tabla y entidad `api_token` — Sonnet
+### M1.2 Tabla y entidad `api_token` — Sonnet ✅
 
 - **Antes**: carga el skill `sqlite-migrations`.
 - **Archivos**: `apps/api/src/migrations/sqlite/<timestamp>_CreateApiToken.ts` (timestamp
@@ -119,9 +119,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 - **Test**: `apps/api/src/tests/services/apiTokenEntity.test.ts` — guarda y lee una fila en la
   base de pruebas; borrar el usuario borra sus tokens.
 - **Verificación**: ese test en verde.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.3 `apiTokenService` — Sonnet
+### M1.3 `apiTokenService` — Sonnet ✅
 
 - **Archivos**: `apps/api/src/services/apiTokenService.ts`,
   `apps/api/src/tests/services/apiTokenService.test.ts`.
@@ -140,9 +140,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 - **Nota**: `isEligible` usa `authorizationService`; en el test, espíalo con
   `jest.spyOn(...).mockResolvedValue(...)` y restaura con `jest.restoreAllMocks()`.
 - **Verificación**: el archivo de test en verde.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.4 Middleware bearer y cadena de `index.ts` — Modelo grande
+### M1.4 Middleware bearer y cadena de `index.ts` — Modelo grande ✅
 
 - **Archivos**: `apps/api/src/middleware/bearerAuth.ts`, `apps/api/src/index.ts`,
   `apps/api/src/middleware/routeCsrf.ts`, `apps/api/src/middleware/rateLimiting.ts`,
@@ -163,9 +163,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   en la tabla de sesiones.
 - **Verificación**: ese test, más `src/tests/middleware/routeCsrf.test.ts`,
   `src/tests/security/csrfRotation.test.ts` y `src/tests/security/sessionSecurity.test.ts`.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.5 Auditoría con canal — Sonnet
+### M1.5 Auditoría con canal — Sonnet ✅
 
 - **Archivos**: `apps/api/src/utils/auditContext.ts`,
   `apps/api/src/middleware/requestContext.ts`, `apps/api/src/services/domainAuditService.ts`,
@@ -174,9 +174,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 - **Casos de test**: dentro de `auditContext.run({ userId, channel: 'mcp', apiTokenId })`, un
   evento de auditoría guarda ambos en `metadata`; sin `channel`, `metadata` queda como hoy.
 - **Verificación**: ese test y los que ya existan con `domainAudit` en el nombre.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.6 Rutas de tokens — Sonnet
+### M1.6 Rutas de tokens — Sonnet ✅
 
 - **Archivos**: `apps/api/src/routes/apiTokenRoutes.ts`,
   `apps/api/src/controllers/apiTokenController.ts`, `apps/api/src/routes/index.ts` (montar
@@ -188,9 +188,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   un token ajeno → 404 y sigue activo; cambiar la contraseña revoca los tokens; `GET /whoami`
   devuelve, para un usuario con dos roles, los permisos de cada retiro por separado.
 - **Verificación**: ese test en verde.
-- [ ] Hecho
+- [x] Hecho
 
-### M1.7 Esqueleto MCP y dos tools — Modelo grande
+### M1.7 Esqueleto MCP y dos tools — Modelo grande ✅
 
 - **Archivos**: `apps/api/src/mcp/{server,apiClient,toolRegistry,sanitize,errors}.ts`,
   `apps/api/src/mcp/tools/session.ts`, `apps/api/src/index.ts` (llamar `mountMcp`),
@@ -205,7 +205,7 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   `write: true` tiene `permission` no nulo.
 - **Verificación**: `src/tests/mcp` en verde; `pnpm --filter api build`; arrancar
   `apps/api/dist/index.js` y que `/health` responda (regla del bundle ESM).
-- [ ] Hecho
+- [x] Hecho
 
 ### M1.8 Arnés extremo a extremo — Modelo grande
 
