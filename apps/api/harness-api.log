@@ -667,3 +667,189 @@ responseMode: 'json' drops mid-call notifications. subscriptions/listen streams 
 [MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"c8e3b5fc-8b99-4417-9b7a-f9860cc00e66","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
 📥 SIGTERM received — shutting down
 ✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (1ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3953
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"1e0c8892-4c84-4d24-8c4e-61b55a5c1ed1","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"1e0c8892-4c84-4d24-8c4e-61b55a5c1ed1","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"1e0c8892-4c84-4d24-8c4e-61b55a5c1ed1","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"fb783e21-1854-4a89-a621-b3bb0345d1e0","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"fb783e21-1854-4a89-a621-b3bb0345d1e0","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"1e0c8892-4c84-4d24-8c4e-61b55a5c1ed1","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (1ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3929
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"f92a10ec-a82e-4447-901f-d2c1ae390b07","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"f92a10ec-a82e-4447-901f-d2c1ae390b07","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"f92a10ec-a82e-4447-901f-d2c1ae390b07","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"86d3a9dc-6237-4a0b-836f-44d07e880f51","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"86d3a9dc-6237-4a0b-836f-44d07e880f51","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"f92a10ec-a82e-4447-901f-d2c1ae390b07","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (1ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3935
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"15bf1acf-d685-4fd2-9d69-9714e180a032","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"15bf1acf-d685-4fd2-9d69-9714e180a032","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"15bf1acf-d685-4fd2-9d69-9714e180a032","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"e7081ad7-d589-4283-a443-54b22c34bb77","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"e7081ad7-d589-4283-a443-54b22c34bb77","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"15bf1acf-d685-4fd2-9d69-9714e180a032","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (2ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3940
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"dfd0ad28-144d-4512-bba0-76ec2651816e","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"dfd0ad28-144d-4512-bba0-76ec2651816e","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"dfd0ad28-144d-4512-bba0-76ec2651816e","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"97342378-be1a-4c36-a950-2fc0b696f182","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"97342378-be1a-4c36-a950-2fc0b696f182","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"dfd0ad28-144d-4512-bba0-76ec2651816e","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (3ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3956
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"86e4cf73-5779-41d2-a6ed-4ae68c53cec5","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"86e4cf73-5779-41d2-a6ed-4ae68c53cec5","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"86e4cf73-5779-41d2-a6ed-4ae68c53cec5","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"9150860d-bcb4-4bea-8ac1-555369cfb080","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"9150860d-bcb4-4bea-8ac1-555369cfb080","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"86e4cf73-5779-41d2-a6ed-4ae68c53cec5","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (1ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3916
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"30eb61c7-7079-4d5f-9ccb-f883abede916","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"30eb61c7-7079-4d5f-9ccb-f883abede916","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"30eb61c7-7079-4d5f-9ccb-f883abede916","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"73626ce0-5d59-4f5f-b31c-2b50669e4a5a","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"73626ce0-5d59-4f5f-b31c-2b50669e4a5a","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"30eb61c7-7079-4d5f-9ccb-f883abede916","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete

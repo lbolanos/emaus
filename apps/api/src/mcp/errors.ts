@@ -6,8 +6,12 @@ import { ApiError } from './apiClient';
  * isError=true and mentions what the caller's role lacks.
  */
 export function messageFor(error: unknown): string {
-	if (error instanceof ApiError) {
-		switch (error.status) {
+	// Duck-typing además de instanceof: en jest el mismo módulo puede cargar
+	// dos veces (import relativo del test vs del runtime) y instanceof da
+	// false entre copias; el shape es lo que importa.
+	const isApi = error instanceof ApiError || ((error as any)?.name === 'ApiError' && typeof (error as any)?.status === 'number');
+	if (isApi) {
+		switch ((error as ApiError).status) {
 			case 401:
 				return 'Sesión de Claude vencida o revocada. Genera un token nuevo en Emaús.';
 			case 403:

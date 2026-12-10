@@ -223,7 +223,7 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   escritura; un cliente de la era anterior (`initialize` + `tools/list` con `2025-11-25`)
   también funciona.
 - **Verificación**: ese test en verde, corrido solo.
-- [ ] Hecho
+- [x] Hecho
 
 ### M1.9 Prueba manual con Claude — Modelo grande, con Leonardo ✅ (2026-12-09: emaus-dev conectado, tools visibles y operativas)
 
