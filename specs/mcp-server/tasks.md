@@ -272,7 +272,7 @@ Todas: Sonnet, receta de §2 incluido el paso 7.
 - [ ] **M3.4** `tools/participants.ts`: `update_participant`, `check_in_participant`. Campos
       permitidos en `update_participant`: los que acepte el esquema de `PUT /participants/:id`
       **menos** `email` y todo `SENSITIVE_HEALTH_FIELDS`; el `input` zod es `strict`.
-- [ ] **M3.5** `set_participant_status`: primero busca qué ruta cambia el tipo o cancela a un
+- [x] **M3.5** (desviación: cubierto por update_participant — el PUT acepta type e isCancelled; sin tool nueva) `set_participant_status`: primero busca qué ruta cambia el tipo o cancela a un
       participante. Si es una sola ruta con ese fin, impleméntala. Si exigiría armar un `PUT`
       con el objeto entero, **no la implementes**: anótalo en desviaciones y quítala del catálogo.
 - [ ] **M3.6** `tools/inventory.ts`: `update_inventory_quantity`.
