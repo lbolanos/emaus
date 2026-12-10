@@ -11,22 +11,30 @@ export interface RecordedCall {
 
 export function fakeApiClient(responses: Record<string, any> = {}) {
 	const calls: RecordedCall[] = [];
+	const failRoutes = new Map<string, () => never>();
 	const api = {
 		calls,
+		failWithRoute: (p: string, err: () => never) => failRoutes.set(p, err),
 		async get(path: string, query?: Record<string, any>) {
 			calls.push({ method: 'GET', path, query });
 			return responses[`${path}`] ?? [];
 		},
 		async post(path: string, body?: unknown, opts?: any) {
 			calls.push({ method: 'POST', path, body, opts });
+			const fail = failRoutes.get(path);
+			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
 		async put(path: string, body?: unknown, opts?: any) {
 			calls.push({ method: 'PUT', path, body, opts });
+			const fail = failRoutes.get(path);
+			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
 		async patch(path: string, body?: unknown, opts?: any) {
 			calls.push({ method: 'PATCH', path, body, opts });
+			const fail = failRoutes.get(path);
+			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
 		async delete(path: string, opts?: any) {

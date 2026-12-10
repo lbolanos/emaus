@@ -123,3 +123,69 @@ registerTool(listParticipants);
 registerTool(searchParticipants);
 registerTool(getParticipant);
 registerTool(getShirtReport);
+
+const UPDATE_FIELDS = {
+	firstName: z.string().optional().describe('Nombre'),
+	lastName: z.string().optional().describe('Apellidos'),
+	nickname: z.string().optional().describe('Apodo'),
+	cellPhone: z.string().optional().describe('Celular'),
+	homePhone: z.string().optional().describe('Teléfono de casa'),
+	workPhone: z.string().optional().describe('Teléfono de trabajo'),
+	parish: z.string().optional().describe('Parroquia'),
+	occupation: z.string().optional().describe('Ocupación'),
+	isCancelled: z.boolean().optional().describe('Cancelar participación (soft — no borra la ficha)'),
+	type: z.enum(['walker', 'server', 'waiting']).optional().describe('Tipo: caminante, servidor o en espera'),
+} as const;
+
+export const updateParticipant = defineTool({
+	name: 'update_participant',
+	description:
+		'Actualiza campos de la ficha de un participante. También cambia el tipo (walker/server/waiting) o cancela la participación (isCancelled). El correo NO se cambia aquí — tiene su propio flujo con verificación. No incluye datos de salud.',
+	input: z.object({
+		participantId: z.string().describe('ID del participante'),
+		...UPDATE_FIELDS,
+	}),
+	permission: 'participant:update',
+	write: true,
+	handler: async ({ participantId, ...fields }, api) => {
+		const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+		const updated = await api.put(`/participants/${participantId}`, clean);
+		return {
+			ok: true,
+			participant: {
+				id: updated.id,
+				name: `${updated.firstName} ${updated.lastName}`,
+				type: updated.type ?? null,
+				isCancelled: updated.isCancelled ?? false,
+				cellPhone: updated.cellPhone ?? null,
+			},
+			updatedFields: Object.keys(clean),
+		};
+	},
+});
+
+export const checkInParticipant = defineTool({
+	name: 'check_in_participant',
+	description:
+		'Registra la llegada (check-in) de un participante al retiro en recepción.',
+	input: z.object({
+		participantId: z.string().describe('ID del participante'),
+		retreatId: z.string().describe('ID del retiro'),
+		occurredAt: z.string().optional().describe('Hora real de la llegada ISO (default: ahora)'),
+	}),
+	permission: 'participant:update',
+	write: true,
+	handler: async ({ participantId, retreatId, occurredAt }, api) => {
+		const updated = await api.put(
+			`/participants/${participantId}/checkin`,
+			{ retreatId, ...(occurredAt ? { occurredAt } : {}) },
+		);
+		return {
+			ok: true,
+			participant: { id: updated.id ?? participantId, checkedIn: true },
+		};
+	},
+});
+
+registerTool(updateParticipant);
+registerTool(checkInParticipant);

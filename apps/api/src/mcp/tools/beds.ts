@@ -34,3 +34,50 @@ export const listBeds = defineTool({
 });
 
 registerTool(listBeds);
+
+export const assignBed = defineTool({
+	name: 'assign_bed',
+	description:
+		'Asigna un participante a una cama. Si ya tenía cama, lo mueve automáticamente. Devuelve la cama con su ocupante.',
+	input: z.object({
+		bedId: z.string().describe('ID de la cama'),
+		participantId: z.string().describe('ID del participante'),
+	}),
+	permission: 'house:update',
+	write: true,
+	handler: async ({ bedId, participantId }, api) => {
+		const bed = await api.put(`/retreat-beds/${bedId}/assign`, { participantId });
+		return {
+			ok: true,
+			bed: {
+				id: bed.id ?? bedId,
+				room: bed.roomNumber,
+				bed: bed.bedNumber,
+				occupant: bed.participant
+					? { id: bed.participant.id, name: `${bed.participant.firstName} ${bed.participant.lastName}` }
+					: null,
+			},
+		};
+	},
+});
+
+export const unassignBed = defineTool({
+	name: 'unassign_bed',
+	description:
+		'Desasigna la cama (queda libre). El participante no se borra — solo pierde la cama.',
+	input: z.object({
+		bedId: z.string().describe('ID de la cama'),
+	}),
+	permission: 'house:update',
+	write: true,
+	handler: async ({ bedId }, api) => {
+		const bed = await api.put(`/retreat-beds/${bedId}/assign`, { participantId: null });
+		return {
+			ok: true,
+			bed: { id: bed.id ?? bedId, room: bed.roomNumber, bed: bed.bedNumber, occupant: null },
+		};
+	},
+});
+
+registerTool(assignBed);
+registerTool(unassignBed);

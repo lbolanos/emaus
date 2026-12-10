@@ -853,3 +853,34 @@ responseMode: 'json' drops mid-call notifications. subscriptions/listen streams 
 [MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"30eb61c7-7079-4d5f-9ccb-f883abede916","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
 📥 SIGTERM received — shutting down
 ✓ Shutdown complete
+InfluxDB not configured - telemetry data will only be stored in local database
+responseMode: 'json' drops mid-call notifications. subscriptions/listen streams are always served over SSE regardless; other notifications emitted before a result are dropped.
+🔄 Running migration: CreateApiToken
+✅ Migration CreateApiToken up() method completed
+⚠️  Migration Warnings:
+   1 pending migrations found
+📋 Migration Actions:
+   ✅ Migration CreateApiToken executed successfully (1ms)
+   ✅ SeedInitialData
+   ✅ SeedInitialData
+✅ All migrations and seed data are up to date
+✅ Role cleanup scheduled tasks started
+✅ Password reset token cleanup scheduled (hourly)
+✅ Attachment history cleanup scheduled tasks started
+✅ Audit retention cleanup scheduled tasks started
+✅ Idempotency key purge scheduled (daily)
+✅ Health data retention scheduled tasks started (DRY-RUN)
+✅ Santísimo reminder service scheduled tasks started
+✅ Meeting instance generator scheduled tasks started
+✅ Message sequence service scheduled tasks started
+[waBridge] wacli binary not found at /opt/emaus-wa-bridge/wacli; bridge stays inert
+[scheduleTemplateSeeder] sync fields Sta Clara=1 items, Polanco=0 items
+✅ Server is running on http://localhost:3942
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"80e4681e-8c20-4872-a7f3-995f5740f69d","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= false auth= {"scopes":["emaus:read"],"extra":{"userId":"80e4681e-8c20-4872-a7f3-995f5740f69d","rawToken":"emaus_pat_superadmin_ro0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"80e4681e-8c20-4872-a7f3-995f5740f69d","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"8f60591b-b084-4033-a5f5-875d0b9f9aeb","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"8f60591b-b084-4033-a5f5-875d0b9f9aeb","rawToken":"emaus_pat_admin0000000000000000000000000000"}}
+[MCP] buildServer: allTools= 2 canWrite= true auth= {"scopes":["emaus:read","emaus:write"],"extra":{"userId":"80e4681e-8c20-4872-a7f3-995f5740f69d","rawToken":"emaus_pat_superadmin0000000000000000000000000000"}}
+📥 SIGTERM received — shutting down
+✓ Shutdown complete
