@@ -225,13 +225,13 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 - **Verificación**: ese test en verde, corrido solo.
 - [ ] Hecho
 
-### M1.9 Prueba manual con Claude — Modelo grande, con Leonardo
+### M1.9 Prueba manual con Claude — Modelo grande, con Leonardo ✅ (2026-12-09: emaus-dev conectado, tools visibles y operativas)
 
-- [ ] Levantar el dev del worktree (skill `worktree-testing`) con `MCP_ENABLED=true`.
-- [ ] Crear un token desde la API con la sesión de prueba y conectar Claude Code:
+- [x] Levantar el dev del worktree (skill `worktree-testing`) con `MCP_ENABLED=true`.
+- [x] Crear un token desde la API con la sesión de prueba y conectar Claude Code:
       `claude mcp add --transport http emaus-dev <url>/api/mcp --header "Authorization: Bearer <token>"`.
       **El token no se escribe en ningún archivo del repo.**
-- [ ] `whoami` y `list_my_retreats` responden; revocar el token → la siguiente llamada falla.
+- [x] `whoami` y `list_my_retreats` responden; revocar el token → la siguiente llamada falla.
 
 ## M2 — Tools de lectura (15)
 
