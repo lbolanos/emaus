@@ -134,12 +134,12 @@ export function buildWhatsAppSendLink(
 }
 
 /**
- * Conversor HTML → WhatsApp SIN DOM (specs/mcp-server M5.6). La web usa su
- * conversor completo basado en `document`; el API no tiene DOM, así que este
- * cubre los casos comunes de las plantillas (negritas, cursivas, subrayado,
- * tachado, saltos y listas) y despelota el resto de los tags.
- * Desviación documentada: no es el mismo código que la web — si una plantilla
- * depende de un caso que este no cubre, el texto sale sin formato, no roto.
+ * DOM-free HTML → WhatsApp converter (specs/mcp-server M5.6). The web uses its
+ * full `document`-based converter; the API has no DOM, so this one covers
+ * the common cases in templates (bold, italics, underline, strikethrough,
+ * line breaks and lists) and strips the remaining tags.
+ * Documented deviation: this is not the web's code — a template relying on an
+ * uncovered case comes out unformatted, not broken.
  */
 export function convertHtmlToWhatsApp(html: string): string {
 	let text = html

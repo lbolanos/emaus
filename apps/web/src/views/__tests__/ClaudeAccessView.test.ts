@@ -1,6 +1,6 @@
 /**
- * M4.2 (specs/mcp-server): «Acceso desde Claude» — carga, creación de token
- * (mostrado una sola vez), revocación con confirmación y estado no elegible.
+ * M4.2 (specs/mcp-server): «Acceso desde Claude» — loading, token creation
+ * (shown once), revoke with confirmation and the not-eligible state.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';

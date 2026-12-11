@@ -123,9 +123,9 @@ beforeAll(async () => {
 	}
 	void roleNameById;
 
-	// A1: 'admin' significa admin DE UN RETIRO (user_retreats activo) — el rol
-	// global admin solo no es elegible. Darle al admin su retiro (el snapshot
-	// del main ya trae retiros con sus casas).
+	// A1: 'admin' means admin OF A RETREAT (an active user_retreats row) — the
+	// global admin role alone is not eligible. Give the admin a retreat (the
+	// main snapshot already has retreats with their houses).
 	const retreatId = (
 		db.prepare(`SELECT id FROM retreat ORDER BY startDate DESC LIMIT 1`).get() as any
 	).id;
@@ -168,11 +168,11 @@ afterAll((done) => {
 });
 
 describe('MCP end-to-end (M1.8)', () => {
-	// La ruta legacy responde SSE-framed: event: message\ndata: {json}
+	// The legacy route answers SSE-framed: event: message\ndata: {json}
 	const parseSse = (res: any): any => JSON.parse(res.text.replace(/^event: message\ndata: /, '').split('\n')[0]);
 	const base = `http://127.0.0.1:${HARNESS_PORT}`;
-	// La revisión 2025-11-25 no lleva _meta ni cabeceras modernas: es el camino
-	// simple y el servidor la sirve sin estado (prototipo, research §10).
+	// The 2025-11-25 revision carries no _meta nor modern headers: it is the
+	// simple path and the server serves it stateless (prototype, research §10).
 	const callTool = (token: string, name: string, args?: unknown) =>
 		request(base)
 			.post('/api/mcp')

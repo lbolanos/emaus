@@ -5,5 +5,5 @@ export {
 	buildWhatsAppSendLink,
 } from '@repo/utils';
 
-// La fuente de verdad vive en @repo/utils (specs/mcp-server M5.5): web y MCP
-// comparten las mismas funciones de deep link.
+// The source of truth lives in @repo/utils (specs/mcp-server M5.5): web and
+// MCP share the same deep-link helpers.

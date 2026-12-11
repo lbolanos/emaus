@@ -11,7 +11,7 @@ const listInput = {
 	limit: z.number().int().max(200).optional().describe('Tope de resultados (default 100)'),
 };
 
-/** Whitelist del ficha (nunca spread): id + nombre + contacto visible. */
+/** Ficha whitelist (never spread): id + name + visible contact info. */
 function toRow(p: any) {
 	return {
 		id: p.id,

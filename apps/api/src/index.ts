@@ -172,14 +172,14 @@ async function main() {
 		name: config.session.cookieName, // 'emaus.sid' salvo SESSION_COOKIE_NAME (worktrees)
 		proxy: config.env === 'production', // Trust proxy in production
 	});
-	// MCP bearer (specs/mcp-server D4): los requests con token no crean sesión
-	// ni corren el flujo de cookie — sesión y passport solo para el resto.
+	// MCP bearer (specs/mcp-server D4): requests carrying a token create no
+	// session and skip the cookie flow — session and passport run for the rest.
 	app.use(skipForBearer(sessionMiddleware));
 	app.use(skipForBearer(passport.initialize()));
 	app.use(skipForBearer(passport.session()));
 
-	// El bearer autentica ANTES del techo de sesión y del contexto de auditoría,
-	// para que req.user y el canal MCP estén listos aguas abajo.
+	// The bearer authenticates BEFORE the session ceiling and the audit context,
+	// so req.user and the MCP channel are ready downstream.
 	app.use('/api', bearerAuth);
 
 	// Techo absoluto de sesión: caduca a los N días del login pese al rolling.
@@ -209,8 +209,8 @@ async function main() {
 	app.use((req, res, next) =>
 		PerformanceMiddleware.optimizeDatabaseQueries(req as PerformanceRequest, res, next),
 	);
-	// El token bearer no lleva cookie: sin sesión no hay CSRF que validar ni
-	// token que generar (y no creamos filas de sesión por cada llamada MCP).
+	// A bearer token carries no cookie: with no session there is no CSRF to
+	// validate nor token to generate (and no session rows per MCP call).
 	app.use(skipForBearer((req, res, next) =>
 		csrfMiddleware.generateToken(req as PerformanceRequest, res, next),
 	));
@@ -226,7 +226,7 @@ async function main() {
 		res.json({ csrfToken: req.session.csrfToken });
 	});
 
-	// MCP endpoint (specs/mcp-server): ANTES de mainRouter, con su propio gate.
+	// MCP endpoint (specs/mcp-server): BEFORE mainRouter, behind its own gate.
 	mountMcp(app);
 
 	app.use('/api', mainRouter);

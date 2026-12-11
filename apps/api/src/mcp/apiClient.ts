@@ -32,10 +32,10 @@ export interface ApiClient {
 export function createApiClient(rawToken: string, opts?: { baseUrl?: string; forwardedFor?: string }): ApiClient {
 	const base = opts?.baseUrl ?? `http://127.0.0.1:${process.env.PORT || 3084}/api`;
 	const build = (path: string, query?: Record<string, any>, extra?: Record<string, string>) => {
-		// Path guard (specs/mcp-server): los IDs de las tools vienen de
-		// argumentos del LLM — un id con '/', '..' o un path absoluto
-		// reescribiría el endpoint destino (path traversal hacia otras rutas
-		// del API con el token del usuario). Exigir ruta relativa simple.
+		// Path guard (specs/mcp-server): tool ids come from LLM arguments — an
+		// id containing '/', '..' or an absolute path would rewrite the target
+		// endpoint (path traversal into other API routes with the user's token).
+		// Require a plain relative route.
 		if (!path.startsWith('/') || path.includes('..') || /https?:/i.test(path)) {
 			throw new ApiError(400, 'Ruta de API inválida');
 		}

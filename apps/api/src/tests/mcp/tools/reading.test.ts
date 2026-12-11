@@ -173,7 +173,7 @@ describe('M2 reading tools', () => {
 		expect(result[0].responsables[0].name).toBe('A B');
 	});
 
-	it('a denied tool becomes a Spanish tool error (receta d)', async () => {
+	it('a denied tool becomes a Spanish tool error (recipe step d)', async () => {
 		const failing = {
 			get: async () => {
 				throw new ApiError(403, 'No tienes acceso a este retiro');

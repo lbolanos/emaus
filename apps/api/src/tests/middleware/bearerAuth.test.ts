@@ -40,7 +40,7 @@ describe('bearer auth (M1.4)', () => {
 	beforeEach(async () => {
 		mockedVerify.mockReset();
 		mockedVerify.mockResolvedValue({ tokenId: 't-1', userId: 'u-1', scopes: ['emaus:read'] });
-		// Los tests de contrato no ejercen el interruptor (solo el caso propio).
+		// The contract tests don't exercise the switch (only its own case does).
 		config.mcp.enabled = true;
 	});
 

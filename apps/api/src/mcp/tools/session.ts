@@ -35,6 +35,6 @@ export const listMyRetreats = defineTool({
 
 void ApiError;
 
-// Registro en el catálogo al importar (server.ts importa este módulo).
+// Registered into the catalog on import (server.ts imports this module).
 registerTool(whoami);
 registerTool(listMyRetreats);

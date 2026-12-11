@@ -13,8 +13,8 @@ export const passwordResetLimiter = rateLimit({
 	},
 	standardHeaders: true,
 	legacyHeaders: false,
-	// MCP (fix specs/mcp-server): el loopback comparte IP — por usuario cuando
-	// va por bearer, por IP para el resto.
+	// MCP (fix specs/mcp-server): loopback callers share one IP — key by user
+	// for bearer requests, by IP for everything else.
 	keyGenerator: (req: Request) =>
 		(req as any).mcpAuth ? `u:${(req.user as any)?.id}` : req.ip || 'unknown',
 	handler: (req: Request, res: Response) => {

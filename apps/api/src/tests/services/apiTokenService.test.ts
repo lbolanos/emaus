@@ -29,7 +29,7 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	beforeEach(async () => {
-		// La prueba del tope de 10 deja tokens acumulados: limpiar y recrear.
+		// The 10-token cap test leaves tokens behind: clear and recreate.
 		await clearTestData();
 		eligibleUserId = (await TestDataFactory.createTestUser()).id;
 		ineligibleUserId = (await TestDataFactory.createTestUser()).id;
@@ -98,7 +98,7 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('verifyToken returns null when the owner stopped being eligible (R25)', async () => {
-// El token se crea siendo superadmin y deja de serlo: R25 lo invalida.
+		// The token is created while superadmin and the user stops being one: R25 invalidates it.
 		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
 			permissions: [], roles: ['superadmin'], retreats: [],
 		});

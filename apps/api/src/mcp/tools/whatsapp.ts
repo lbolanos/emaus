@@ -51,8 +51,8 @@ export const prepareWhatsAppMessage = defineTool({
 			const raw = template.isHtml
 				? convertHtmlToWhatsApp(template.message ?? '')
 				: template.message ?? '';
-			// Resolver variables de ficha/retiro (el set que cubre M5.6 v1) y
-			// detectar las que quedan sin resolver (R22) — nunca salen literales.
+			// Resolve the ficha/retreat/table variables (the set M5.6 v1 covers) and
+			// detect the ones left unresolved (R22) — they never go out as literals.
 			let table: any = null;
 			if (participant.tableId) {
 				try {
@@ -81,7 +81,7 @@ export const prepareWhatsAppMessage = defineTool({
 		if (!url) {
 			throw new ApiError(400, 'El participante no tiene celular válido para WhatsApp');
 		}
-		// Registro en el historial (R23) — igual que hace la web al abrir el enlace.
+		// Log it to the participant history (R23) — same as the web does when the link is opened.
 		await api.post('/participant-communications', {
 			participantId,
 			retreatId: participant.retreatId ?? retreatId,

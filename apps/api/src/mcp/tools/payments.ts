@@ -92,7 +92,7 @@ export const recordPayment = defineTool({
 				...(paymentDate ? { paymentDate: `${paymentDate}T12:00:00` } : {}),
 				...(notes ? { notes } : {}),
 			},
-			// Idempotencia (specs/offline-mode): un reintento no duplica el pago.
+			// Idempotency (specs/offline-mode): a retry does not duplicate the payment.
 			{ idempotencyKey: randomUUID() },
 		);
 		return {
