@@ -174,17 +174,30 @@ describe('M2 reading tools', () => {
 	});
 
 	it('a denied tool becomes a Spanish tool error (receta d)', async () => {
-		const def = byName('get_table_assignments');
-		const api = fakeApiClient();
-		(api as any).failWith = new Map();
 		const failing = {
 			get: async () => {
 				throw new ApiError(403, 'No tienes acceso a este retiro');
 			},
 		};
-		const { messageFor } = await import('../../../mcp/errors'); const { ApiError: E2 } = await import('../../../mcp/apiClient'); (globalThis as any).__testApiError = E2; console.log('DBG-MSG', messageFor.name);
+		const { messageFor } = await import('../../../mcp/errors');
 		const error = await failing.get().catch((e) => e);
 		expect(messageFor(error)).toBe('No tienes permiso para esto en este retiro. No tienes acceso a este retiro');
-		void def;
+	});
+
+	it('throws the expected 403 ApiError', async () => {
+		const error = new ApiError(403, 'x');
+		expect(error.status).toBe(403);
+	});
+});
+
+import { createApiClient } from '../../../mcp/apiClient';
+
+describe('apiClient path guard (M6)', () => {
+	const client = createApiClient('emaus_pat_test');
+
+	it('rejects non-relative or traversal paths before any fetch', async () => {
+		for (const bad of ['https://evil.test/steal', 'participants/../admin/secret', 'x', '']) {
+			await expect((client as any).get(bad)).rejects.toThrow('Ruta de API inválida');
+		}
 	});
 });
