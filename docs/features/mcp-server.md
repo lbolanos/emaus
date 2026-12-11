@@ -40,6 +40,15 @@ cabecera.
 - Cambiar la contraseña revoca todos los tokens del usuario.
 - Tokens guardados hasheados (SHA-256); el valor se muestra una vez al crear.
 - WhatsApp asistido NO envía: devuelve el enlace y registra el intento en el historial.
+- Tope del transporte: 60 llamadas por usuario por minuto; la siguiente recibe 429.
+
+## Pruebas
+
+`apps/api/src/tests/mcp`. El arnés (`harness.setup.test.ts`) compila el bundle, lo arranca sobre
+una base construida desde cero con las migraciones reales y con datos ficticios, y llama a las 39
+tools contra el API real (~6 s); no necesita ninguna base de desarrollo, así que corre igual en
+CI. Las suites de contrato de cada tool usan un cliente simulado y aceptan cualquier petición:
+lo que prueba que una tool llama la ruta correcta con la forma correcta es el arnés.
 
 ## Emergencias
 

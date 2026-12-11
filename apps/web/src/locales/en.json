@@ -800,7 +800,7 @@
     "copied": "Copied!",
     "connect": {
       "title": "Connect",
-      "how": "In Claude Code run: claude mcp add --transport http emaus-dev <the URL> with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
+      "how": "In Claude Code run: claude mcp add --transport http emaus-dev «the URL» with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
     },
     "create": {
       "title": "Create token",
@@ -813,7 +813,8 @@
       "submit": "Create token",
       "creating": "Creating…",
       "shownOnce": "Copy your token now — it will not be shown again.",
-      "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another."
+      "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another.",
+      "warning": "The token gives Claude access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token."
     },
     "list": {
       "title": "Your tokens",
@@ -826,7 +827,9 @@
       "cancel": "Cancel"
     },
     "errors": {
-      "create": "Could not create the token."
+      "create": "Could not create the token.",
+      "load": "The access settings could not be loaded. Try again.",
+      "revoke": "The token could not be revoked. Try again."
     }
   },
   "sidebar": {

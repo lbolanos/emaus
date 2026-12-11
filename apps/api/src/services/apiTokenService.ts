@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import cron from 'node-cron';
 import { LessThan } from 'typeorm';
 import { AppDataSource } from '../data-source';
 import { ApiToken } from '../entities/apiToken.entity';
@@ -78,9 +79,12 @@ export async function createToken(
 			'Solo superadmin y admin de retiro pueden crear tokens de acceso',
 		);
 	}
+	// Only tokens that still WORK count toward the cap: an expired one is
+	// already rejected by verifyToken and must not block creating a new one.
 	const activeCount = (
 		await repo().query(
-			`SELECT COUNT(*) AS c FROM api_token WHERE userId = ? AND revokedAt IS NULL`,
+			`SELECT COUNT(*) AS c FROM api_token
+			 WHERE userId = ? AND revokedAt IS NULL AND expiresAt > datetime('now')`,
 			[userId],
 		)
 	)[0].c;
@@ -154,8 +158,31 @@ export async function verifyToken(raw: string): Promise<VerifiedToken | null> {
 	return { tokenId: token.id, userId: token.userId, scopes: token.scopes.split(' ') };
 }
 
-/** Housekeeping job: purge tokens expired more than 90 days ago. */
+/**
+ * Housekeeping: purge tokens expired more than `tokenMaxDays` ago. Called by
+ * the daily job below; expired tokens are already rejected by verifyToken, so
+ * this only keeps the table from growing forever.
+ */
 export async function purgeExpired(): Promise<number> {
 	const cutoff = new Date(Date.now() - config.mcp.tokenMaxDays * 24 * 60 * 60 * 1000);
 	return (await repo().delete({ expiresAt: LessThan(cutoff) })).affected ?? 0;
+}
+
+let purgeTask: ReturnType<typeof cron.schedule> | null = null;
+
+/** Schedules the daily purge. A no-op (and idempotent) when MCP is off. */
+export function startApiTokenPurge(): ReturnType<typeof cron.schedule> | null {
+	if (!config.mcp.enabled || purgeTask) {
+		return purgeTask;
+	}
+	purgeTask = cron.schedule('40 4 * * *', async () => {
+		try {
+			const removed = await purgeExpired();
+			if (removed > 0) console.log(`[apiToken] purged ${removed} expired tokens`);
+		} catch (error) {
+			console.error('[apiToken] expired token purge failed:', error);
+		}
+	});
+	console.log('✅ API token purge scheduled (daily)');
+	return purgeTask;
 }

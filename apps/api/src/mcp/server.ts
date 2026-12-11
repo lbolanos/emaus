@@ -45,11 +45,11 @@ function buildServer(authInfo: { scopes: string[]; extra: { userId: string } }) 
 			try {
 				const input = (def.input as any).parse?.(args ?? {}) ?? args;
 				const result = sanitize(await def.handler(input, api));
-				return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+				return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
 			} catch (error) {
 				return {
 					isError: true,
-					content: [{ type: 'text', text: messageFor(error) }],
+					content: [{ type: 'text' as const, text: messageFor(error) }],
 				};
 			}
 		});

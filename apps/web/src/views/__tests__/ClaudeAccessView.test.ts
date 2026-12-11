@@ -82,4 +82,54 @@ describe('ClaudeAccessView (M4.2)', () => {
 		const wrapper = await mountView();
 		expect(wrapper.exists()).toBe(true);
 	});
+
+	// Failures used to be assigned to a ref the template never rendered: the
+	// button "did nothing". Each one is now said on the page.
+	it('a failed status load says so; it is not shown as "not eligible"', async () => {
+		mocks.getMcpStatus.mockRejectedValue(new Error('Network Error'));
+		const wrapper = await mountView();
+		const alert = wrapper.find('[role="alert"]');
+		expect(alert.exists()).toBe(true);
+		expect(alert.text()).toBe('mcpAccess.errors.load');
+		expect(wrapper.text()).not.toContain('mcpAccess.notEligible');
+		expect(mocks.getMcpTokens).not.toHaveBeenCalled();
+	});
+
+	it('a failed create shows the message the server answered', async () => {
+		mocks.createMcpToken.mockRejectedValue({ response: { data: { message: 'Ya tienes 10 tokens activos; revoca uno primero' } } });
+		const wrapper = await mountView();
+		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('button.bg-primary').trigger('click');
+		await flushPromises();
+		expect(wrapper.find('[role="alert"]').text()).toContain('Ya tienes 10 tokens activos');
+		// The form is usable again.
+		expect(wrapper.find('button.bg-primary').attributes('disabled')).toBeUndefined();
+	});
+
+	it('a failed create without a server message shows the generic one', async () => {
+		mocks.createMcpToken.mockRejectedValue(new Error('Network Error'));
+		const wrapper = await mountView();
+		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('button.bg-primary').trigger('click');
+		await flushPromises();
+		expect(wrapper.find('[role="alert"]').text()).toBe('mcpAccess.errors.create');
+	});
+
+	it('a failed revoke says so, closes the confirmation and keeps the list', async () => {
+		mocks.revokeMcpToken.mockRejectedValue(new Error('Network Error'));
+		const wrapper = await mountView();
+		await wrapper.findAll('li button').at(-1)!.trigger('click');
+		await flushPromises();
+		await wrapper.findAll('button.bg-red-600').at(-1)!.trigger('click');
+		await flushPromises();
+		expect(wrapper.find('[role="alert"]').text()).toBe('mcpAccess.errors.revoke');
+		expect(wrapper.findAll('button.bg-red-600')).toHaveLength(0); // confirmation closed
+		expect(wrapper.text()).toContain('Claude'); // the list was asked again
+		expect(mocks.getMcpTokens).toHaveBeenCalledTimes(2);
+	});
+
+	it('the token warning about not sharing it is on the page', async () => {
+		const wrapper = await mountView();
+		expect(wrapper.text()).toContain('mcpAccess.create.warning');
+	});
 });

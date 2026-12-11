@@ -30,6 +30,7 @@ import { healthDataRetentionService } from './services/healthDataRetentionServic
 import { santisimoReminderService } from './services/santisimoReminderService';
 import { meetingInstanceGeneratorService } from './services/meetingInstanceGeneratorService';
 import { passwordResetCleanupService } from './services/passwordResetCleanupService';
+import { startApiTokenPurge } from './services/apiTokenService';
 import { messageSequenceService } from './services/messageSequenceService';
 import {
 	startScheduledTasks as waBridgeStartScheduledTasks,
@@ -258,6 +259,7 @@ async function main() {
 
 	roleCleanupService.startScheduledTasks();
 	passwordResetCleanupService.startScheduledTasks();
+	startApiTokenPurge();
 	attachmentHistoryCleanupService.startScheduledTasks();
 	auditRetentionService.startScheduledTasks();
 	idempotencyService.startScheduledTasks();

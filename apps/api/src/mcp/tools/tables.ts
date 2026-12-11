@@ -1,5 +1,42 @@
 import { z } from 'zod4';
 import { defineTool, registerTool } from '../toolRegistry';
+import { ApiError } from '../apiClient';
+
+const TYPE_LABEL: Record<string, string> = {
+	walker: 'caminante',
+	server: 'servidor',
+	partial_server: 'servidor parcial',
+	waiting: 'en espera',
+};
+
+/**
+ * The participant as the table's retreat sees them. The API answers a wrong
+ * type or a cancelled participant with a bare 500, so the rule is checked
+ * here first and reported as something the user can fix.
+ */
+async function participantAtTable(
+	api: any,
+	tableId: string,
+	participantId: string,
+	requiredType: 'walker' | 'server',
+) {
+	const table = await api.get(`/tables/${tableId}`);
+	const participant = await api.get(`/participants/${participantId}`, { retreatId: table.retreatId });
+	const type = TYPE_LABEL[participant.type] ?? participant.type ?? 'sin tipo';
+	const who = `${[participant.firstName, participant.lastName].filter(Boolean).join(' ')} (${type})`;
+	if (participant.type !== requiredType) {
+		throw new ApiError(
+			400,
+			requiredType === 'walker'
+				? `Solo los caminantes se sientan en una mesa y ${who} no es caminante en ese retiro.`
+				: `Solo los servidores pueden ser líder o colíder de mesa y ${who} no es servidor en ese retiro.`,
+		);
+	}
+	if (participant.isCancelled) {
+		throw new ApiError(409, `${who} está cancelado en ese retiro.`);
+	}
+	return participant;
+}
 
 export const getTableAssignments = defineTool({
 	name: 'get_table_assignments',
@@ -30,10 +67,16 @@ export const getTableAssignments = defineTool({
 
 registerTool(getTableAssignments);
 
+const assignedTable = (updated: any, fallbackId: string) => ({
+	ok: true,
+	table: { id: updated.id ?? fallbackId, name: updated.name ?? null },
+	walkersCount: (updated.walkers ?? []).filter((w: any) => !w.isCancelled).length,
+});
+
 export const assignWalkerToTable = defineTool({
 	name: 'assign_walker_to_table',
 	description:
-		'Asigna un caminante a una mesa. Falla si no es caminante, está cancelado o la mesa ya tiene 7. Devuelve la mesa resultante.',
+		'Asigna un caminante a una mesa. Falla si no es caminante del retiro o está cancelado. Devuelve la mesa resultante.',
 	input: z.object({
 		tableId: z.string().describe('ID de la mesa destino'),
 		participantId: z.string().describe('ID del participante (caminante)'),
@@ -41,12 +84,9 @@ export const assignWalkerToTable = defineTool({
 	permission: 'table:update',
 	write: true,
 	handler: async ({ tableId, participantId }, api) => {
+		await participantAtTable(api, tableId, participantId, 'walker');
 		const updated = await api.post(`/tables/${tableId}/walkers`, { participantId });
-		return {
-			ok: true,
-			table: { id: updated.id, name: updated.name },
-			walkersCount: (updated.walkers ?? []).filter((w: any) => !w.isCancelled).length,
-		};
+		return assignedTable(updated, tableId);
 	},
 });
 
@@ -62,18 +102,17 @@ export const unassignWalkerFromTable = defineTool({
 	write: true,
 	handler: async ({ tableId, walkerId }, api) => {
 		const updated = await api.delete(`/tables/${tableId}/walkers/${walkerId}`);
-		return {
-			ok: true,
-			table: { id: updated.id ?? tableId, name: updated.name ?? null },
-			walkersCount: (updated.walkers ?? []).filter((w: any) => !w.isCancelled).length,
-		};
+		return assignedTable(updated, tableId);
 	},
 });
 
+// A walker's table is one column on their per-retreat row: assigning them to
+// a new table of the retreat already moves them. Nothing is removed first,
+// so there is no half-moved state to roll back from.
 export const moveWalkerToTable = defineTool({
 	name: 'move_walker_to_table',
 	description:
-		'Mueve un caminante a otra mesa: lo quita de su mesa actual y lo asigna a la nueva. Si la nueva asignación falla, lo regresa a su mesa original y reporta el error.',
+		'Mueve un caminante a otra mesa del mismo retiro: la mesa anterior queda libre. Si la nueva asignación falla, el caminante no se mueve. Devuelve la mesa de origen y la de destino.',
 	input: z.object({
 		participantId: z.string().describe('ID del caminante'),
 		toTableId: z.string().describe('ID de la mesa destino'),
@@ -81,26 +120,10 @@ export const moveWalkerToTable = defineTool({
 	permission: 'table:update',
 	write: true,
 	handler: async ({ participantId, toTableId }, api) => {
-		const participant = await api.get(`/participants/${participantId}`);
+		const participant = await participantAtTable(api, toTableId, participantId, 'walker');
 		const fromTableId = participant.tableMesa?.id ?? null;
-		if (fromTableId) {
-			await api.delete(`/tables/${fromTableId}/walkers/${participantId}`);
-		}
-		try {
-			const updated = await api.post(`/tables/${toTableId}/walkers`, { participantId });
-			return {
-				ok: true,
-				fromTableId,
-				table: { id: updated.id, name: updated.name },
-				walkersCount: (updated.walkers ?? []).filter((w: any) => !w.isCancelled).length,
-			};
-		} catch (error) {
-			if (fromTableId) {
-				await api.post(`/tables/${fromTableId}/walkers`, { participantId });
-			}
-			const { messageFor } = await import('../errors');
-			return { ok: false, error: messageFor(error), fromTableId };
-		}
+		const updated = await api.post(`/tables/${toTableId}/walkers`, { participantId });
+		return { ...assignedTable(updated, toTableId), fromTableId };
 	},
 });
 
@@ -116,6 +139,7 @@ export const setTableLeader = defineTool({
 	permission: 'table:update',
 	write: true,
 	handler: async ({ tableId, role, participantId }, api) => {
+		await participantAtTable(api, tableId, participantId, 'server');
 		const updated = await api.post(`/tables/${tableId}/leader/${role}`, { participantId });
 		return {
 			ok: true,

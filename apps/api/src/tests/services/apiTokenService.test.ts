@@ -5,20 +5,39 @@
  * does not reach internal callers — see reference_jest_factory_mock_vs_singleton
  * in project memory).
  */
+import cron from 'node-cron';
 import { authorizationService } from '@/middleware/authorization';
+import { ApiToken } from '@/entities/apiToken.entity';
+import { AppDataSource } from '@/data-source';
+import { config } from '@/config';
 import {
 	ApiTokenError,
 	createToken,
 	hashToken,
 	isEligible,
 	listTokens,
+	purgeExpired,
 	revokeAllForUser,
 	revokeToken,
 	scopesFor,
+	startApiTokenPurge,
 	verifyToken,
 } from '@/services/apiTokenService';
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-setup';
 import { TestDataFactory } from '../test-utils/testDataFactory';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const asSuperadmin = () =>
+	jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
+		permissions: [], roles: ['superadmin'], retreats: [],
+	});
+const expireTokensNamed = async (userId: string, names: string[], agoMs: number) => {
+	const repo = AppDataSource.getRepository(ApiToken);
+	for (const name of names) {
+		const token = (await repo.find({ where: { userId, name } }))[0];
+		await repo.update(token.id, { expiresAt: new Date(Date.now() - agoMs) });
+	}
+};
 
 describe('apiTokenService (M1.3)', () => {
 	let eligibleUserId = '';
@@ -133,6 +152,51 @@ describe('apiTokenService (M1.3)', () => {
 		await expect(
 			createToken(eligibleUserId, { name: 'cap-11', write: false, days: 30 }),
 		).rejects.toMatchObject({ httpStatus: 409 });
+	});
+
+	it('a lapsed token does not count toward the cap', async () => {
+		// verifyToken already rejects it: it must not block the replacement either.
+		asSuperadmin();
+		for (let i = 0; i < 10; i++) {
+			await createToken(eligibleUserId, { name: `lapsed-${i}`, write: false, days: 30 });
+		}
+		await expireTokensNamed(eligibleUserId, Array.from({ length: 10 }, (_, i) => `lapsed-${i}`), 1000);
+		await expect(createToken(eligibleUserId, { name: 'fresh', write: false, days: 30 })).resolves.toMatchObject({
+			token: expect.stringMatching(/^emaus_pat_/),
+		});
+	});
+
+	it('purgeExpired deletes the tokens lapsed beyond the retention, and only those', async () => {
+		asSuperadmin();
+		for (const name of ['ancient', 'recent', 'valid']) {
+			await createToken(eligibleUserId, { name, write: false, days: 30 });
+		}
+		await expireTokensNamed(eligibleUserId, ['ancient'], (config.mcp.tokenMaxDays + 1) * DAY_MS);
+		await expireTokensNamed(eligibleUserId, ['recent'], 5 * DAY_MS);
+
+		expect(await purgeExpired()).toBe(1);
+		expect((await listTokens(eligibleUserId)).map((token) => token.name).sort()).toEqual(['recent', 'valid']);
+	});
+
+	it('the daily purge is scheduled once, and not at all while MCP is off', () => {
+		const schedule = jest.spyOn(cron, 'schedule').mockReturnValue({ stop: jest.fn() } as any);
+		const wasEnabled = config.mcp.enabled;
+		try {
+			config.mcp.enabled = false;
+			expect(startApiTokenPurge()).toBeNull();
+			expect(schedule).not.toHaveBeenCalled();
+
+			config.mcp.enabled = true;
+			const task = startApiTokenPurge();
+			expect(schedule).toHaveBeenCalledTimes(1);
+			expect(schedule.mock.calls[0][0]).toBe('40 4 * * *');
+			// Idempotent: a second bootstrap call does not add a second job.
+			expect(startApiTokenPurge()).toBe(task);
+			expect(schedule).toHaveBeenCalledTimes(1);
+		} finally {
+			config.mcp.enabled = wasEnabled;
+			schedule.mockRestore();
+		}
 	});
 
 	it('revokeToken of a foreign token returns false and leaves it active', async () => {

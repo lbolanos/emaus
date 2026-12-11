@@ -207,21 +207,28 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   `apps/api/dist/index.js` y que `/health` responda (regla del bundle ESM).
 - [x] Hecho
 
-### M1.8 Arnés extremo a extremo — Modelo grande ✅ (2026-12-08)
+### M1.8 Arnés extremo a extremo — Modelo grande ✅ (2026-12-08; reescrito el 2026-12-11)
 
-- **Archivos**: `apps/api/src/tests/mcp/helpers/mcpHarness.ts`,
-  `apps/api/src/tests/mcp/e2e/session.e2e.test.ts`.
-- **Pasos**: el arnés levanta el API real en un puerto efímero con la base de pruebas, siembra
-  un retiro A y un retiro B, un usuario por rol (`superadmin`, `admin` de A, `admin` de A que
-  es `regular_server` en B, `logistics`, `treasurer`, `communications`, `regular_server`, y uno
-  sin retiros), emite tokens directamente con `apiTokenService` (saltándose A1 para los roles
-  no elegibles, solo dentro del arnés) y expone `callTool(token, name, args)` y
-  `listTools(token)` hablando MCP `2026-07-28` en JSON. El `ApiClient` debe apuntar al puerto
-  del arnés.
-- **Casos de test**: `tools/list` sin token → 401; `whoami` por rol; `list_my_retreats` del
-  usuario sin retiros → vacío; `tools/list` con token de lectura no incluye ninguna tool de
-  escritura; un cliente de la era anterior (`initialize` + `tools/list` con `2025-11-25`)
-  también funciona.
+- **Archivos**: `apps/api/src/tests/mcp/harness.setup.test.ts`,
+  `apps/api/src/tests/mcp/helpers/harness.ts`, `apps/api/src/tests/mcp/helpers/harnessSeed.ts`.
+- **Qué monta**: compila el bundle (`pnpm run build`, siempre, para no probar código viejo), lo
+  arranca como proceso hijo en un puerto libre y sobre una base que construye **desde cero con
+  las migraciones reales**. El entorno es explícito —no carga el `.env` del desarrollador— y la
+  siembra es ficticia: dos retiros, un `superadmin`, un `admin` cuyo único rol es admin de un
+  retiro (como en producción), el admin del otro retiro, un usuario sin retiros, seis
+  participantes y los registros que cada tool necesita. Nada depende de una base de desarrollo,
+  así que corre igual en local y en CI (~6 s).
+- **Dos migraciones no se pueden reproducir sobre una base vacía** (`AssignSanAgustinTables`,
+  `FixBuenDespachoPalancasSequence`): exigen filas de la historia de producción. El arnés las
+  registra como aplicadas sin correrlas, y solo a esas dos: cualquier otra que falle sobre la
+  base vacía hace fallar el arnés con la bitácora del arranque.
+- **Casos**: puerta de token (401 sin token y con el token de un usuario no elegible), catálogo
+  completo del bundle real, alcance de solo lectura, las dos eras del protocolo; después **las 39
+  tools contra el REST real** como admin de un solo retiro, comprobando el efecto en la base;
+  los accesos a otro retiro se deniegan; y ningún resultado lleva un canario sembrado en columnas
+  sensibles (salud, contactos de emergencia, credenciales).
+- **Para qué sirve**: es la capa que detecta una tool que llama la ruta equivocada o manda la
+  forma equivocada. Los tests de contrato con `fakeApiClient` aceptan cualquier petición.
 - **Verificación**: ese test en verde, corrido solo.
 - [x] Hecho
 
@@ -368,7 +375,48 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
   último commit de master (la ronda 2 de seguridad). **Esta rama no ha tenido revisión
   independiente**: lo hecho en M6.1 fue revisar durante el desarrollo. Conviene revisarla
   antes del push (26 commits, con middleware de autenticación nuevo).
-- **Pendiente para v1.1 del catálogo:** `update_participant` no manda `contextRetreatId`, así
-  que para un participante con varios retiros el cruce se hace contra su retiro primario y un
-  coordinador de otro retiro recibe 403. Hay que aceptar un `retreatId` opcional en las tools
-  de participante y reenviarlo como contexto.
+- **Revisión independiente de la rama (2026-12-10, `/code-review`):** 15 hallazgos, 14
+  confirmados (el 11.º solo a medias: el limitador ya clasificaba por usuario; faltaba mapear el
+  429). Siete tools estaban rotas o incorrectas y sus tests de contrato pasaban:
+  `check_in_participant` no mandaba `checkedIn` (registraba la salida), `create_pre_retreat_task`
+  mandaba `title` y `assignedToUserId` (400 siempre), `set_pre_retreat_task_status` usaba estados
+  que la API no conoce, `list_message_templates` no mandaba `retreatId` (400 siempre),
+  `prepare_whatsapp_message` no resolvía variables ni convertía HTML, `get_participant` pedía sin
+  `includePayments` (todos con 0 pagado) y `list_my_retreats` leía el historial de asistencia.
+  Además la vista no mostraba los errores y usaba una clave de i18n inexistente.
+- **Lo que destapó el arnés reescrito (2026-12-11), que la revisión no vio:**
+  - `get_payment_summary` devolvía el JSON crudo del REST, con fichas completas dentro, y
+    `sanitize` solo quitaba salud y tres claves exactas. Arreglo en dos capas: lista blanca en la
+    tool (también en `get_shirt_report` y `get_inventory`) y `sanitize` por patrón sobre cualquier
+    clave de credencial, más la prueba de canarios sobre todos los resultados.
+  - `assign_responsibility` y `unassign_responsibility` llamaban un router que la web no usa y
+    cuyos permisos no concede ninguna migración: respondía 403 incluso a superadmin. Ahora usan
+    las rutas de la web.
+  - «Quitar responsable» respondía 200 sin quitarlo: el servicio ponía `undefined` y `save()` no
+    lo persiste. Se arregló en `responsabilityService`, fuera del MCP, porque es la ruta de la
+    web; la aserción nueva falla contra el código anterior.
+  - `move_walker_to_table` leía la mesa actual en el retiro primario de la ficha y hacía una baja
+    compensatoria que podía tocar una mesa de otro retiro. Ahora es una sola asignación.
+  - `prepare_whatsapp_message` pasaba `null` como mesa y el motor de plantillas rellenaba
+    `{table.*}` con datos de ejemplo.
+  - `shift_schedule_item` informaba como movidos todos los items del retiro;
+    `update_inventory_quantity` devolvía `name: null`; `get_schedule` no mostraba la
+    responsabilidad detrás de cada item. El listado de inventario no expone notas, así que la
+    tool tampoco las devuelve.
+- **Detectado al verificar y sin arreglar en esta rama:**
+  - Decisiones de autorización del REST que el MCP hereda y que esperan a Leonardo: constan en la
+    documentación privada de seguridad. Conviene resolverlas antes de encender `MCP_ENABLED` en
+    producción.
+  - La cadena de migraciones no se reproduce sobre una base vacía (ver M1.8).
+  - Las reglas de negocio de mesas (tipo de participante, cancelado) y los conflictos de
+    etiquetas llegan del REST como 500 sin mensaje. Las dos primeras se revisan en la tool para
+    responder con un mensaje útil; los conflictos de etiquetas siguen llegando como error.
+  - Con más de 10 migraciones pendientes, el verificador registra el error *antes* de correrlas
+    y apaga el servidor aunque las haya aplicado todas.
+- **Decidido no tocar — CORS:** una petición a `/api/mcp` con `Origin` ajeno recibe 500 por el
+  `cors()` global, pero Claude Code, Desktop y el conector de claude.ai llaman desde la
+  infraestructura de Anthropic, sin `Origin` (documentación oficial consultada el 2026-12-11).
+  CORS solo lo exige el add-in de Office, que no aplica.
+- **Resuelto el 2026-12-11 (antes «pendiente para v1.1»):** `get_participant`,
+  `update_participant` y `prepare_whatsapp_message` aceptan `retreatId` opcional y lo usan como
+  contexto de retiro (`contextRetreatId` en la escritura).

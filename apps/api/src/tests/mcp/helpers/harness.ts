@@ -1,0 +1,240 @@
+/**
+ * E2E harness for the MCP server (specs/mcp-server): the REAL API bundle
+ * (dist/index.js) as a child process, on a scratch sqlite file built from
+ * EMPTY by the real migrations, under an explicit environment (no .env is
+ * loaded) and with fictional data seeded by the harness itself. Nothing here
+ * depends on a developer database, so the run is the same locally and in CI.
+ *
+ *   startHarnessApi() → { base, dbFile, child, stop() }
+ */
+import { ChildProcess, spawn, spawnSync } from 'child_process';
+import { randomBytes } from 'crypto';
+import fs from 'fs';
+import http from 'http';
+import net from 'net';
+import os from 'os';
+import path from 'path';
+import Database from 'better-sqlite3';
+import { TOKEN_PREFIX } from '@/services/apiTokenService';
+
+export const API_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const MIGRATIONS_DIR = path.join(API_ROOT, 'src', 'migrations', 'sqlite');
+const BOOT_TIMEOUT_MS = 120_000;
+
+/**
+ * Migrations bound to rows of the production lineage: each one throws on a
+ * database that never held that data, so the chain cannot be replayed from
+ * empty. The harness records these as applied without running them. Any
+ * OTHER migration that fails on an empty database fails the harness.
+ */
+export const DATA_BOUND_MIGRATIONS = ['AssignSanAgustinTables', 'FixBuenDespachoPalancasSequence'];
+
+export interface MigrationFile {
+	name: string;
+	timestamp: string;
+}
+
+export interface HarnessApi {
+	base: string;
+	dbFile: string;
+	child: ChildProcess;
+	skippedMigrations: string[];
+	stop(): Promise<void>;
+}
+
+/** Builds dist/ from the current source: a stale bundle would test stale code. */
+function buildApi(): void {
+	const run = spawnSync('pnpm', ['run', 'build'], { cwd: API_ROOT, encoding: 'utf8' });
+	if (run.status !== 0 || !fs.existsSync(path.join(API_ROOT, 'dist', 'index.js'))) {
+		throw new Error(`api build failed (exit ${run.status}):\n${(run.stderr || run.stdout).slice(-3000)}`);
+	}
+}
+
+export function listMigrations(): MigrationFile[] {
+	return fs
+		.readdirSync(MIGRATIONS_DIR)
+		.filter((file) => file.endsWith('.ts'))
+		.sort()
+		.map((file) => {
+			const [, timestamp, name] = file.match(/^(\d{14})_(.+)\.ts$/) ?? [];
+			return { timestamp, name: name.replace(/_/g, ' ') };
+		});
+}
+
+/** The first migration file without a row in `migrations` (compared by name, like the verifier). */
+function firstUnapplied(dbFile: string, migrations: MigrationFile[]): MigrationFile | undefined {
+	if (!fs.existsSync(dbFile)) return migrations[0];
+	const db = new Database(dbFile, { readonly: true });
+	try {
+		const table = db.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'migrations'`).get();
+		if (!table) return migrations[0];
+		const applied = new Set(db.prepare('SELECT name FROM migrations').all().map((row: any) => row.name));
+		return migrations.find((migration) => !applied.has(migration.name));
+	} finally {
+		db.close();
+	}
+}
+
+function markApplied(dbFile: string, migration: MigrationFile): void {
+	const db = new Database(dbFile);
+	try {
+		db.prepare(
+			"INSERT INTO migrations (name, timestamp, executed_at, execution_time) VALUES (?, ?, datetime('now'), 0)",
+		).run(migration.name, migration.timestamp);
+	} finally {
+		db.close();
+	}
+}
+
+const freePort = () =>
+	new Promise<number>((resolve, reject) => {
+		const probe = net.createServer();
+		probe.once('error', reject);
+		probe.listen(0, '127.0.0.1', () => {
+			const { port } = probe.address() as net.AddressInfo;
+			probe.close(() => resolve(port));
+		});
+	});
+
+const isHealthy = (url: string) =>
+	new Promise<boolean>((resolve) => {
+		// Each probe is bounded: one that never answers must not hold the
+		// boot deadline below hostage.
+		const req = http.get(url, { agent: new http.Agent({ keepAlive: false }), timeout: 2_000 }, (res) => {
+			res.resume();
+			resolve(res.statusCode === 200);
+		});
+		req.on('timeout', () => req.destroy(new Error('probe timeout')));
+		req.on('error', () => resolve(false));
+	});
+
+async function waitForHealth(url: string, child: ChildProcess): Promise<boolean> {
+	const deadline = Date.now() + BOOT_TIMEOUT_MS;
+	while (Date.now() < deadline) {
+		if (child.exitCode !== null) return false;
+		if (await isHealthy(url)) return true;
+		await new Promise((resolve) => setTimeout(resolve, 250));
+	}
+	return false;
+}
+
+/**
+ * Everything the bundle receives. DOTENV_CONFIG_PATH points at a file that
+ * does not exist: the developer's apps/api/.env (real keys) is never loaded,
+ * so the harness proves the bundle boots on exactly these variables.
+ */
+function harnessEnv(port: number, dbFile: string): NodeJS.ProcessEnv {
+	return {
+		PATH: process.env.PATH ?? '',
+		HOME: process.env.HOME ?? '',
+		DOTENV_CONFIG_PATH: path.join(path.dirname(dbFile), 'no.env'),
+		PORT: String(port),
+		DB_TYPE: 'sqlite',
+		DB_DATABASE: dbFile,
+		MIGRATIONS_AUTO_RUN: 'true',
+		// Above the default of 10 the verifier logs "Too many pending" as an
+		// error BEFORE auto-running them, and shuts down after applying them.
+		MIGRATIONS_MAX_PENDING: '1000',
+		MCP_ENABLED: 'true',
+		MCP_PUBLIC_URL: `http://127.0.0.1:${port}/api/mcp`,
+		// "development" is what makes SKIP_RATE_LIMIT effective: the limiters
+		// ignore it in every other environment. The MCP limit itself (60 calls
+		// per user a minute) has its own unit test.
+		NODE_ENV: 'development',
+		SESSION_SECRET: randomBytes(48).toString('hex'),
+		// Nothing listens on the discard port: a write that triggers a
+		// sequence can only fail to send.
+		SMTP_HOST: '127.0.0.1',
+		SMTP_PORT: '9',
+		SMTP_SECURE: 'false',
+		SMTP_USER: '',
+		SMTP_PASS: '',
+		SKIP_RATE_LIMIT: 'true',
+		FRONTEND_URL: `http://127.0.0.1:${port}`,
+		AUDIT_FILE_ENABLED: 'false',
+	};
+}
+
+/** The value of `promise` if it settles in time, else null (the timer is cleared either way). */
+const settlesWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
+	new Promise((resolve) => {
+		const timer = setTimeout(() => resolve(null), ms);
+		promise.then((value) => {
+			clearTimeout(timer);
+			resolve(value);
+		});
+	});
+
+export async function startHarnessApi(): Promise<HarnessApi> {
+	buildApi();
+	const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emaus-mcp-harness-'));
+	const dbFile = path.join(scratchDir, 'harness.sqlite');
+	const logFd = fs.openSync(path.join(scratchDir, 'api.log'), 'a');
+	const port = await freePort();
+	const base = `http://127.0.0.1:${port}`;
+	const migrations = listMigrations();
+	const skippedMigrations: string[] = [];
+	const failure = (reason: string) =>
+		[
+			reason,
+			'--- api.log tail ---',
+			fs.readFileSync(path.join(scratchDir, 'api.log'), 'utf8').trim().split('\n').slice(-60).join('\n'),
+		].join('\n');
+	const cleanup = async (child?: ChildProcess) => {
+		if (child && child.exitCode === null && child.signalCode === null) {
+			child.kill('SIGTERM');
+			await new Promise((resolve) => {
+				const kill = setTimeout(() => child.kill('SIGKILL'), 10_000);
+				child.on('exit', () => {
+					clearTimeout(kill);
+					resolve(undefined);
+				});
+			});
+		}
+		fs.closeSync(logFd);
+		fs.rmSync(scratchDir, { recursive: true, force: true });
+	};
+
+	// The bundle applies the chain with its own runner (atomic per migration)
+	// and exits at the first migration that cannot run; that one is recorded
+	// as applied and the boot repeats. A boot that fails with nothing left to
+	// skip gets ONE retry (a boot that applied everything can still exit on
+	// the pending threshold above); a second one is a real startup failure.
+	for (let idleRetries = 0; ; ) {
+		const child = spawn(process.execPath, [path.join(API_ROOT, 'dist', 'index.js')], {
+			cwd: API_ROOT,
+			env: harnessEnv(port, dbFile),
+			stdio: ['ignore', logFd, logFd],
+		});
+		const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
+		if (await waitForHealth(`${base}/api/health`, child)) {
+			return { base, dbFile, child, skippedMigrations, stop: () => cleanup(child) };
+		}
+		// It is not serving: make sure it is gone before the database is read.
+		if ((await settlesWithin(exited, 10_000)) === null) {
+			child.kill('SIGKILL');
+		}
+		await exited;
+		const next = firstUnapplied(dbFile, migrations);
+		const message = next
+			? `Migration "${next.name}" cannot run on an empty database (the harness DB is built from empty).`
+			: 'Harness API did not come up.';
+		if (next && !DATA_BOUND_MIGRATIONS.includes(next.name)) {
+			const detail = failure(message);
+			await cleanup();
+			throw new Error(detail);
+		}
+		if (next) {
+			markApplied(dbFile, next);
+			skippedMigrations.push(next.name);
+			idleRetries = 0;
+		} else if (++idleRetries > 1) {
+			const detail = failure(message);
+			await cleanup();
+			throw new Error(detail);
+		}
+	}
+}
+
+/** A raw harness token; it only ever exists in the scratch database and in memory. */
+export const harnessToken = () => `${TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;

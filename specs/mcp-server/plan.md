@@ -354,6 +354,25 @@ usando `getUserPermissionsForRetreat`. La tool llama a esa ruta por loopback, co
 (`messageTemplate:read`, `GET /message-templates?retreatId=`) y `prepare_whatsapp_message`
 (`participant:update`, W).
 
+**Correcciones al catálogo (2026-12-11, después de la verificación extremo a extremo; detalle en
+`tasks.md` § Desviaciones).** El catálogo real son 18 de lectura y 21 de escritura:
+
+- `assign_responsibility` y `unassign_responsibility` usan `POST /responsibilities/:id/assign` y
+  `DELETE /responsibilities/:id/assign/:participantId` (permiso `responsability:update`), que son
+  las rutas que usa la web. El router `/retreat-responsibilities` del plan exige permisos que
+  ninguna migración concede a ningún rol y responde 403 incluso a superadmin.
+- `move_walker_to_table` es un solo `POST /tables/:id/walkers`: la mesa de un caminante es una
+  columna de su fila por retiro, así que asignarlo a otra mesa ya lo mueve.
+- `shift_schedule_item` recibe `retreatId`: la ruta devuelve el Minuto a Minuto completo del retiro
+  y la tool resta el horario previo para informar solo lo que se movió.
+- `get_participant`, `update_participant` y `prepare_whatsapp_message` aceptan `retreatId` opcional
+  como contexto de retiro.
+- `get_payment_summary`, `get_shirt_report` y `get_inventory` mapean una lista blanca de campos:
+  las respuestas del REST traen fichas completas de participante.
+- `assign_walker_to_table` y `set_table_leader` revisan antes el tipo del participante en el retiro
+  de la mesa, porque el REST responde esas reglas con un 500 sin mensaje.
+- Quedaron fuera de v1: `set_participant_status` y `move_participant_to_bed`.
+
 1. `sanitizePhoneForWhatsapp`, `buildWhatsAppChatLink`, `buildWhatsAppSendLink`
    (`apps/web/src/utils/phone.ts`) y `convertHtmlToWhatsApp` (`apps/web/src/utils/message.ts`)
    se mueven a `packages/utils/src/`; los archivos web los re-exportan, de modo que sus

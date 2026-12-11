@@ -17,6 +17,8 @@ export function fakeApiClient(responses: Record<string, any> = {}) {
 		failWithRoute: (p: string, err: () => never) => failRoutes.set(p, err),
 		async get(path: string, query?: Record<string, any>) {
 			calls.push({ method: 'GET', path, query });
+			const fail = failRoutes.get(path);
+			if (fail) throw fail();
 			return responses[`${path}`] ?? [];
 		},
 		async post(path: string, body?: unknown, opts?: any) {
@@ -39,6 +41,8 @@ export function fakeApiClient(responses: Record<string, any> = {}) {
 		},
 		async delete(path: string, opts?: any) {
 			calls.push({ method: 'DELETE', path, opts });
+			const fail = failRoutes.get(path);
+			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
 		failWith: new Map<string, ApiError>(),

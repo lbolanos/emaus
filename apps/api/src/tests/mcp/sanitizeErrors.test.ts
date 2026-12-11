@@ -29,6 +29,23 @@ describe('mcp sanitize (M1.7)', () => {
 		expect(out.items).toHaveLength(201); // 200 + marker
 		expect(out.items[200]).toMatchObject({ truncated: true, total: 250 });
 	});
+
+	it('strips any credential key however it is named, at any depth', () => {
+		// Entity rows carry credentials the tool results must never echo.
+		const out = sanitize({
+			id: 'p-1',
+			dataDeleteToken: 'a',
+			passwordResetToken: 'b',
+			emailVerificationToken: 'c',
+			invitationToken: 'd',
+			clientSecret: 'e',
+			privateKey: 'f',
+			apiKey: 'g',
+			nested: { photoHash: 'h', list: [{ cancelToken: 'i' }] },
+			firstName: 'Ana',
+		}) as any;
+		expect(out).toEqual({ id: 'p-1', nested: { list: [{}] }, firstName: 'Ana' });
+	});
 });
 
 describe('mcp errors (M1.7)', () => {

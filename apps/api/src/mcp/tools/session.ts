@@ -1,6 +1,5 @@
 import { z } from 'zod4';
 import { defineTool, registerTool } from '../toolRegistry';
-import { ApiError } from '../apiClient';
 
 export const whoami = defineTool({
 	name: 'whoami',
@@ -17,23 +16,29 @@ export const whoami = defineTool({
 export const listMyRetreats = defineTool({
 	name: 'list_my_retreats',
 	description:
-		'Lista los retiros con los que tienes vínculo (rol activo): id, nombre, fechas y tu rol. De aquí salen los retreatId que piden las demás herramientas.',
+		'Lista los retiros que puedes operar (rol activo o retiros que creaste): id, nombre, fechas, casa y tu rol. De aquí salen los retreatId que piden las demás herramientas.',
 	input: z.object({}),
 	permission: 'retreat:read',
 	write: false,
 	handler: async (_input, api) => {
-		const rows = await api.get('/retreats/attended');
-		return rows.map((r: any) => ({
-			id: r.retreatId ?? r.id,
+		// GET /retreats is the operable set (active membership or creator).
+		// /retreats/attended is NOT: it lists retreats attended as a
+		// participant and carries no role.
+		const [retreats, me] = await Promise.all([api.get('/retreats'), api.get('/api-tokens/whoami')]);
+		const isSuperadmin = (me?.globalRoles ?? []).includes('superadmin');
+		const roleByRetreat = new Map<string, string>(
+			(me?.retreats ?? []).map((r: any) => [r.retreatId, r.role]),
+		);
+		return (Array.isArray(retreats) ? retreats : []).map((r: any) => ({
+			id: r.id,
 			parish: r.parish,
 			startDate: r.startDate,
 			endDate: r.endDate,
-			role: r.roleInRetreat ?? r.role ?? null,
+			house: r.house?.name ?? null,
+			role: roleByRetreat.get(r.id) ?? (isSuperadmin ? 'superadmin' : null),
 		}));
 	},
 });
-
-void ApiError;
 
 // Registered into the catalog on import (server.ts imports this module).
 registerTool(whoami);

@@ -5,12 +5,22 @@
 			<p class="text-gray-600 mt-2">{{ t('mcpAccess.description') }}</p>
 		</div>
 
+		<!-- The status could not be loaded: say so instead of showing an empty page -->
+		<div v-if="loadFailed" role="alert" class="max-w-2xl bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-800">
+			{{ t('mcpAccess.errors.load') }}
+		</div>
+
 		<!-- Not eligible (A1) -->
-		<div v-if="!eligible" class="max-w-2xl bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-800">
+		<div v-else-if="!eligible" class="max-w-2xl bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-800">
 			{{ t('mcpAccess.notEligible') }}
 		</div>
 
 		<template v-else>
+			<!-- Create / revoke failures: visible, not only in the console -->
+			<div v-if="actionError" role="alert" class="max-w-2xl bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-sm text-red-800">
+				{{ actionError }}
+			</div>
+
 			<!-- Connect instructions -->
 			<div class="max-w-2xl bg-white rounded-lg shadow-md border border-gray-200 p-6 mb-6">
 				<h2 class="font-semibold text-gray-900 mb-2">{{ t('mcpAccess.connect.title') }}</h2>
@@ -153,7 +163,10 @@ const newToken = ref('');
 const copiedUrl = ref(false);
 const copiedToken = ref(false);
 const confirmRevokeId = ref<string | null>(null);
-const loadError = ref('');
+// Shown in the page: a failure that is only logged to the console leaves the
+// user with a button that "does nothing" (cap reached, network error, …).
+const actionError = ref('');
+const loadFailed = ref(false);
 
 function formatDate(value: string): string {
 	try {
@@ -171,9 +184,10 @@ async function load() {
 		if (eligible.value) {
 			tokens.value = await getMcpTokens();
 		}
-	} catch (error) {
-		loadError.value = String(error);
-		eligible.value = false;
+		loadFailed.value = false;
+	} catch {
+		// Not "not eligible": the server could not be asked.
+		loadFailed.value = true;
 	}
 }
 
@@ -192,25 +206,34 @@ function copyToken() {
 async function create() {
 	creating.value = true;
 	newToken.value = '';
+	actionError.value = '';
 	try {
 		const { token } = await createMcpToken(newName.value.trim(), newWrite.value, newDays.value);
 		newToken.value = token;
 		newName.value = '';
 		tokens.value = await getMcpTokens();
 	} catch (error: any) {
-		loadError.value = error?.response?.data?.message ?? t('mcpAccess.errors.create');
+		actionError.value = error?.response?.data?.message ?? t('mcpAccess.errors.create');
 	} finally {
 		creating.value = false;
 	}
 }
 
 async function revoke() {
-	if (!confirmRevokeId.value) return;
+	const id = confirmRevokeId.value;
+	if (!id) return;
+	confirmRevokeId.value = null;
+	actionError.value = '';
 	try {
-		await revokeMcpToken(confirmRevokeId.value);
+		await revokeMcpToken(id);
+	} catch {
+		actionError.value = t('mcpAccess.errors.revoke');
+	}
+	// Reload either way, so the list reflects what the server actually holds.
+	try {
 		tokens.value = await getMcpTokens();
-	} finally {
-		confirmRevokeId.value = null;
+	} catch {
+		/* the list stays as it was; the action error above is shown */
 	}
 }
 
