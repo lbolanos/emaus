@@ -63,8 +63,8 @@ describe('PaymentController — autorización de LECTURA cross-retiro', () => {
 		return repo.save(p);
 	}
 
-	// El usuario solo tiene acceso al retiro A, y su permiso de lectura de
-	// pagos vale solo ahí (el cruce por retiro del fix 2026-12-08).
+	// The user only has access to retreat A, and the payment-read permission
+	// only holds there (the retreat-scoped crossing of fix 2026-12-08).
 	function grantOnlyRetreatA() {
 		jest
 			.spyOn(authorizationService, 'hasRetreatAccess')

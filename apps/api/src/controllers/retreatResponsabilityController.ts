@@ -110,8 +110,8 @@ export class RetreatResponsabilityController {
 				order: { priority: 'ASC', name: 'ASC' },
 			});
 
-			// Sin retreatId el listado cruza retiros: devolver solo los accesibles
-			// y con el permiso del retiro (fix 2026-12-08, audit H2).
+			// Without retreatId the listing spans retreats: keep only the rows of
+			// retreats the caller may read (fix 2026-12-08, audit H2).
 			let rows = responsibilities;
 			if (!retreatId) {
 				rows = await filterByRetreatAccess(

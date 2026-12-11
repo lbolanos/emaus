@@ -41,8 +41,8 @@ function mkReqRes(retreatId: string, slotId: string, ignoreAvailability?: boolea
 	return { req, res, getStatus: () => statusCode, getPayload: () => payload };
 }
 
-// Stub authorization para que checkRetreatAccess pase en tests (espiar el
-// singleton real: checkRetreatPermission usa la instancia interna).
+// Stub authorization so checkRetreatAccess passes in tests (spy on the real
+// singleton: checkRetreatPermission uses its internal instance).
 jest.mock('@/middleware/authorization', () => {
 	const actual = jest.requireActual('@/middleware/authorization');
 	jest.spyOn(actual.authorizationService, 'hasRetreatAccess').mockResolvedValue(true);

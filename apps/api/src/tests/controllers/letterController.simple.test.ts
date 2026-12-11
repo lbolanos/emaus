@@ -39,9 +39,9 @@ import {
 } from '@/controllers/letterController';
 
 const getDS = () => (TestDataFactory as any)['testDataSource'];
-// SIN factory mock de authorization: checkRetreatPermission (función real del
-// módulo) usa la instancia interna del singleton, no el export — espiar el
-// singleton es lo único que la alcanza.
+// No authorization factory mock: checkRetreatPermission (a real function of
+// the module) uses the singleton's internal instance, not the export —
+// spying on the singleton is the only way to reach it.
 const mockedHasRetreatAccess = jest
 	.spyOn(authorizationService, 'hasRetreatAccess')
 	.mockResolvedValue(true);

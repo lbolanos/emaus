@@ -340,8 +340,8 @@ export async function applyReceiptClaim(
 	const repo = AppDataSource.getRepository(PaymentReceiptClaim);
 	const claim = await repo.findOne({ where: { id: claimId } });
 	if (!claim) throw new PaymentClaimError('unknown_claim', 404);
-	// Anti-IDOR (fix 2026-12-08): el claim es de UN retiro y el permiso debe
-	// valer EN ese retiro.
+	// Anti-IDOR (fix 2026-12-08): the claim belongs to ONE retreat and the
+	// permission must hold IN that retreat.
 	await assertRetreatAccess(userId, claim.retreatId, 'payment:create');
 	if (claim.status !== 'pending') throw new PaymentClaimError('claim_not_pending', 409);
 
@@ -394,8 +394,8 @@ export async function dismissReceiptClaim(claimId: string, userId: string): Prom
 	const repo = AppDataSource.getRepository(PaymentReceiptClaim);
 	const claim = await repo.findOne({ where: { id: claimId } });
 	if (!claim) throw new PaymentClaimError('unknown_claim', 404);
-	// Anti-IDOR (fix 2026-12-08): el claim es de UN retiro y el permiso debe
-	// valer EN ese retiro.
+	// Anti-IDOR (fix 2026-12-08): the claim belongs to ONE retreat and the
+	// permission must hold IN that retreat.
 	await assertRetreatAccess(userId, claim.retreatId, 'payment:update');
 	if (claim.status !== 'pending') throw new PaymentClaimError('claim_not_pending', 409);
 

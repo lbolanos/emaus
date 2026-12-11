@@ -15,9 +15,9 @@ import { TestDataFactory } from '../test-utils/testDataFactory';
 // propia conexión, que la DB de test no trae; se simula con la regla real
 // —solo el revisor de ESTE retiro tiene acceso— y se verifica que el servicio
 // la consulta con el retiro del claim/carta.
-// SIN factory mock de authorization: assertRetreatAccess usa la instancia
-// interna del singleton (import dinámico del módulo real) — espiar el
-// singleton es lo único que la alcanza.
+// No authorization factory mock: assertRetreatAccess uses the singleton's
+// internal instance (dynamic import of the real module) — spying on the
+// singleton is the only way to reach it.
 jest.mock('@/services/domainAuditService', () => {
 	const actual = jest.requireActual('@/services/domainAuditService');
 	return {
@@ -318,7 +318,7 @@ describe('paymentReceiptClaimService (integration)', () => {
 				code: 'no_access',
 				httpStatus: 403,
 			});
-			// Se consultó el permiso EN el retiro DEL CLAIM (fix 2026-12-08).
+			// The permission was checked IN the retreat OF THE CLAIM (fix 2026-12-08).
 			const { authorizationService } = await import('@/middleware/authorization');
 			expect(authorizationService.hasPermissionInRetreat).toHaveBeenCalledWith(
 				intruder,

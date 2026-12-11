@@ -874,8 +874,8 @@ describe('MEDIUM-P2-5: userManagement retreat access check', () => {
 			path.join(__dirname, '../../controllers/userManagementController.ts'),
 			'utf8',
 		);
-		// Desde el cruce por retiro (2026-12-08) el chequeo pasa por
-		// checkRetreatPermission — más estricto que el acceso simple.
+		// Since the retreat-scoped crossing (2026-12-08) the check goes through
+		// checkRetreatPermission — stricter than access alone.
 		expect(controllerFile).toContain('checkRetreatPermission');
 		expect(controllerFile).toContain('You do not have access to this retreat');
 	});
@@ -1200,10 +1200,10 @@ describe('HIGH-P3-5: XSS prevention with DOMPurify in frontend components', () =
 			path.join(__dirname, '../../../../web/src/views/HelpView.vue'),
 			'utf8',
 		);
-		// Desde el refactor de ayuda, el sanitize vive en el util compartido
-		// (apps/web/src/utils/helpMarkdown.ts, que usa DOMPurify); los
-		// componentes ya no importan DOMPurify directo. Se exige la ruta nueva
-		// en el componente y el DOMPurify en el util.
+		// Since the help refactor, sanitizing lives in the shared util
+		// (apps/web/src/utils/helpMarkdown.ts, which uses DOMPurify); the
+		// components no longer import DOMPurify directly. Assert the new path in
+		// the component and the DOMPurify call in the util.
 		expect(helpFile).toContain('renderHelpMarkdown');
 		const utilFile = fs.readFileSync(
 			path.join(__dirname, '../../../../web/src/utils/helpMarkdown.ts'),

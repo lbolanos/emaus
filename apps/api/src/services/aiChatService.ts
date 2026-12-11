@@ -533,8 +533,8 @@ export function buildChatTools(userId: string): Parameters<typeof streamText>[0]
 					// médicos) — un proveedor de IA externo no debe recibirlos, y
 					// quedarían persistidos en chat_conversations. Ver plan de
 					// protección de datos de salud, Fase 4.
-					// Los campos de pago salen solo con payment:read (fix
-					// 2026-12-08): participant:read no autoriza ver cifras de dinero.
+					// Payment fields are returned only with payment:read (fix
+					// 2026-12-08): participant:read does not entitle the caller to money figures.
 					const canSeePayments = await authorizationService.hasPermission(userId, 'payment:read');
 					const result: Record<string, unknown> = {
 						id: p.id,

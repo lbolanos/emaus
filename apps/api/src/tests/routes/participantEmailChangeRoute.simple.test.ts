@@ -81,8 +81,8 @@ jest.mock('../../services/participantService', () => {
 		updateParticipant: mockUpdateParticipant,
 		changeParticipantEmail: mockChangeEmail,
 		ParticipantEmailChangeError,
-		// El cruce por retiro (fix 2026-12-08, round 2) carga la ficha antes de
-		// mutar; misma ficha que RETREAT_ID de más abajo.
+		// The retreat-scoped crossing (fix 2026-12-08, round 2) loads the ficha
+		// before mutating; same ficha as RETREAT_ID below.
 		findParticipantById: jest
 			.fn()
 			.mockResolvedValue({ id: 'p-1', retreatId: '3f0c9a52-7d1e-4b6a-9c2f-8e5d4a1b2c99' }),
