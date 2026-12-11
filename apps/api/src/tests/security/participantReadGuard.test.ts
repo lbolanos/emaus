@@ -7,6 +7,7 @@
  * session gate is the only fake.
  */
 import express from 'express';
+import http from 'http';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import { House } from '@/entities/house.entity';
@@ -20,6 +21,7 @@ import { Participant } from '@/entities/participant.entity';
 import { RetreatParticipant } from '@/entities/retreatParticipant.entity';
 import { Payment } from '@/entities/payment.entity';
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-setup';
+import { listenForTests } from '../test-utils/testServer';
 import { TestDataFactory } from '../test-utils/testDataFactory';
 
 let currentUserId: string | null = null;
@@ -56,10 +58,11 @@ describe('participant reads (round 4)', () => {
 	let wanda = '';
 	let erasmo = '';
 	let app: express.Application;
+	let server: http.Server;
 
 	const as = (userId: string) => {
 		currentUserId = userId;
-		return request(app);
+		return request(server);
 	};
 
 	const mkUser = (id: string) =>
@@ -223,9 +226,11 @@ describe('participant reads (round 4)', () => {
 			console.log(`APP ERROR ${req?.method} ${req?.originalUrl}: ${err?.message ?? err}`);
 			res.status(500).json({ message: 'harness handler error' });
 		});
+		server = await listenForTests(app);
 	});
 
 	afterAll(async () => {
+		await new Promise((resolve) => server.close(resolve));
 		await teardownTestDatabase();
 	});
 	afterEach(() => {

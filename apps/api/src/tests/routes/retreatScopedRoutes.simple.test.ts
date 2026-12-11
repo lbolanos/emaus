@@ -2,8 +2,10 @@
  * Integration: retreat guards cross the required permission with the retreat
  * (fix 2026-12-08, phase S2).
  */
-import request from 'supertest';
+import supertest from 'supertest';
 import express from 'express';
+import http from 'http';
+import { listenForTests } from '../test-utils/testServer';
 import { randomUUID } from 'node:crypto';
 import { User } from '@/entities/user.entity';
 import { Retreat } from '@/entities/retreat.entity';
@@ -75,6 +77,10 @@ describe('retreat-scoped routes (S2 integration)', () => {
 	let retreatB = `retreat-${stamp}-b`;
 	let retreatC = `retreat-${stamp}-c`;
 	let app: express.Application;
+	let listener: http.Server | null = null;
+	// One listener for the whole suite, outside the ephemeral port range
+	// (test-utils/testServer.ts); the argument stays so the tests read as before.
+	const request = (_app?: express.Application) => supertest(listener!);
 	let tableB = '';
 	let walkerB = '';
 	let bedB = '';
@@ -287,9 +293,14 @@ describe('retreat-scoped routes (S2 integration)', () => {
 			console.log(`APP ERROR ${req?.method} ${req?.originalUrl}: ${err?.message ?? err} | ${frames}`);
 			res.status(500).json({ message: 'harness handler error' });
 		});
+		listener = await listenForTests(app);
 	});
 
 	afterAll(async () => {
+		if (listener) {
+			await new Promise((resolve) => listener!.close(resolve));
+			listener = null;
+		}
 		await teardownTestDatabase();
 	});
 	afterEach(() => {
