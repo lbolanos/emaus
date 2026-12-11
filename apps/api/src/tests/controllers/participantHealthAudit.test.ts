@@ -48,6 +48,8 @@ jest.mock('../../services/participantService', () => ({
 	findAllParticipants: mockFindAllParticipants,
 	findParticipantById: mockFindParticipantById,
 	updateParticipant: mockUpdateParticipant,
+	// The ficha read is crossed against the retreats the person attends.
+	participantRetreatIds: jest.fn().mockResolvedValue(['retreat-1']),
 }));
 
 const mockDomainAuditLog = jest.fn();
