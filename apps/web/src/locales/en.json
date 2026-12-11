@@ -792,6 +792,43 @@
     "weeksAgo": "weeks ago",
     "monthsAgo": "months ago"
   },
+  "mcpAccess": {
+    "title": "Claude access",
+    "description": "Connect your Emaús account to your Claude to consult and operate the retreats where you are admin.",
+    "notEligible": "Claude access is available to superadmins and retreat admins.",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "connect": {
+      "title": "Connect",
+      "how": "In Claude Code run: claude mcp add --transport http emaus-dev <the URL> with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
+    },
+    "create": {
+      "title": "Create token",
+      "name": "Token name",
+      "namePlaceholder": "Claude on my laptop",
+      "readOnly": "Read only",
+      "readWrite": "Read and write",
+      "30days": "30 days",
+      "90days": "90 days",
+      "submit": "Create token",
+      "creating": "Creating…",
+      "shownOnce": "Copy your token now — it will not be shown again.",
+      "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another."
+    },
+    "list": {
+      "title": "Your tokens",
+      "empty": "You have no tokens yet.",
+      "expires": "Expires:",
+      "lastUsed": "Last used:",
+      "revoked": "Revoked",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke this token? Claude will lose access immediately.",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "create": "Could not create the token."
+    }
+  },
   "sidebar": {
     "walkers": "Walkers",
     "servers": "Servers",
@@ -846,6 +883,7 @@
       "globalMessageTemplates": "Global Templates",
       "inventoryItems": "Inventory Items",
       "changePassword": "Change Password",
+      "claudeAccess": "Claude Access (MCP)",
       "messageSequences": "Automated Sequences",
       "communicationDashboard": "Communication Dashboard",
       "followUp": "Walker follow-up",
