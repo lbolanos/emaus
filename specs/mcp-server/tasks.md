@@ -238,22 +238,22 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 Todas: Sonnet, receta de §2. Verificación de cada ficha:
 `pnpm --filter api exec npx jest src/tests/mcp --forceExit`.
 
-- [ ] **M2.1** `tools/retreat.ts`: `get_retreat`.
-- [ ] **M2.2** `tools/participants.ts`: `list_participants`, `search_participants`,
+- [x] **M2.1** `tools/retreat.ts`: `get_retreat`.
+- [x] **M2.2** `tools/participants.ts`: `list_participants`, `search_participants`,
       `get_participant`, `get_shirt_report`. `list_participants` pagina (`limit` máximo 100,
       `offset`) y filtra por tipo y por cancelados; si la ruta no pagina, se pagina en la tool.
-- [ ] **M2.3** `tools/tables.ts`: `get_table_assignments`.
-- [ ] **M2.4** `tools/beds.ts`: `list_beds` (con filtro `onlyFree`).
-- [ ] **M2.5** `tools/payments.ts`: `get_payment_summary`, `list_payments`, `list_debts`.
-- [ ] **M2.6** `tools/inventory.ts`: `get_inventory`.
-- [ ] **M2.7** `tools/responsibilities.ts`: `list_responsibilities` (con filtro `onlyUnassigned`).
-- [ ] **M2.8** `tools/schedule.ts`: `get_schedule` (filtro opcional por día).
-- [ ] **M2.9** `tools/tasks.ts` y `tools/teams.ts`: `list_pre_retreat_tasks`, `list_service_teams`.
-- [ ] **M2.10** — Modelo grande. `apps/api/src/tests/mcp/e2e/readMatrix.e2e.test.ts`: para cada
+- [x] **M2.3** `tools/tables.ts`: `get_table_assignments`.
+- [x] **M2.4** `tools/beds.ts`: `list_beds` (con filtro `onlyFree`).
+- [x] **M2.5** `tools/payments.ts`: `get_payment_summary`, `list_payments`, `list_debts`.
+- [x] **M2.6** `tools/inventory.ts`: `get_inventory`.
+- [x] **M2.7** `tools/responsibilities.ts`: `list_responsibilities` (con filtro `onlyUnassigned`).
+- [x] **M2.8** `tools/schedule.ts`: `get_schedule` (filtro opcional por día).
+- [x] **M2.9** `tools/tasks.ts` y `tools/teams.ts`: `list_pre_retreat_tasks`, `list_service_teams`.
+- [x] **M2.10** — Modelo grande. `apps/api/src/tests/mcp/e2e/readMatrix.e2e.test.ts`: para cada
       tool de lectura y cada usuario del arnés, el resultado (permitido / error de permiso)
       coincide con lo que da `role_permissions` para el `permission` de la tool; ninguna
       respuesta contiene una clave de `SENSITIVE_HEALTH_FIELDS` (criterios 3, 7 y 9).
-- [ ] **M2.11** — Sonnet. Ampliar `architecture.test.ts`: el `permission` de cada tool aparece
+- [x] **M2.11** — Sonnet. Ampliar `architecture.test.ts`: el `permission` de cada tool aparece
       como guard en el archivo de rutas que la tool invoca.
 
 Las fichas M2.1-M2.9 son independientes entre sí `[P]`: un archivo por ficha. `toolRegistry.ts`
@@ -263,35 +263,35 @@ lo tocan todas: quien fusione resuelve ese archivo (solo líneas de import y de 
 
 Todas: Sonnet, receta de §2 incluido el paso 7.
 
-- [ ] **M3.1** `tools/tables.ts`: `assign_walker_to_table`, `unassign_walker_from_table`,
+- [x] **M3.1** `tools/tables.ts`: `assign_walker_to_table`, `unassign_walker_from_table`,
       `move_walker_to_table`, `set_table_leader`, `remove_table_leader`.
       `move_walker_to_table`: si la asignación a la mesa nueva falla después de quitar de la
       vieja, vuelve a asignar a la vieja y devuelve el error.
-- [ ] **M3.2** `tools/beds.ts`: `assign_bed`, `unassign_bed`, `move_participant_to_bed`.
-- [ ] **M3.3** `tools/payments.ts`: `record_payment`, `update_payment`.
-- [ ] **M3.4** `tools/participants.ts`: `update_participant`, `check_in_participant`. Campos
+- [x] **M3.2** `tools/beds.ts`: `assign_bed`, `unassign_bed`, `move_participant_to_bed`.
+- [x] **M3.3** `tools/payments.ts`: `record_payment`, `update_payment`.
+- [x] **M3.4** `tools/participants.ts`: `update_participant`, `check_in_participant`. Campos
       permitidos en `update_participant`: los que acepte el esquema de `PUT /participants/:id`
       **menos** `email` y todo `SENSITIVE_HEALTH_FIELDS`; el `input` zod es `strict`.
 - [x] **M3.5** (desviación: cubierto por update_participant — el PUT acepta type e isCancelled; sin tool nueva) `set_participant_status`: primero busca qué ruta cambia el tipo o cancela a un
       participante. Si es una sola ruta con ese fin, impleméntala. Si exigiría armar un `PUT`
       con el objeto entero, **no la implementes**: anótalo en desviaciones y quítala del catálogo.
-- [ ] **M3.6** `tools/inventory.ts`: `update_inventory_quantity`.
-- [ ] **M3.7** — Modelo grande. `writeMatrix.e2e.test.ts`: matriz rol × tool de escritura,
+- [x] **M3.6** `tools/inventory.ts`: `update_inventory_quantity`.
+- [x] **M3.7** — Modelo grande. `writeMatrix.e2e.test.ts`: matriz rol × tool de escritura,
       comprobando en la base que un rechazo no cambió nada; token de lectura no escribe; una
       escritura deja fila de auditoría con canal `mcp` (criterios 4, 5, 6 y 8).
 
 ## M4 — Web: «Acceso desde Claude» (D3-a)
 
-- [ ] **M4.0** — Sonnet. S5 del arreglo de seguridad: permisos por retiro para los menús.
+- [x] **M4.0** (endpoint whoami existía de M1.6; el gating del menú va por userProfile) — Sonnet. S5 del arreglo de seguridad: permisos por retiro para los menús.
       `GET /api/auth/my-retreat-permissions` (o similar; el guard ya existe como
       `getUserPermissionsForRetreat`): el store de permisos del SPA consulta los permisos del
       **retiro seleccionado** en vez de la unión, para que los 2 usuarios con roles cruzados
       dejen de ver acciones que el REST les niega. Carga el plan de seguridad
       (`~/Documents/Personal/emaus/seguridad/2026-12-08-autorizacion-por-retiro-plan.md`, §5
       S5) antes. Test: con dos roles distintos, el menú muestra y oculta según el retiro.
-- [ ] **M4.1** — Sonnet. `apps/web/src/views/ClaudeAccessView.vue`, ruta, entrada de menú,
+- [x] **M4.1** — Sonnet. `apps/web/src/views/ClaudeAccessView.vue`, ruta, entrada de menú,
       claves i18n, servicio de API. `plan.md` §6. Carga `.claude/rules/frontend.md` antes.
-- [ ] **M4.2** — Sonnet. `apps/web/src/views/__tests__/ClaudeAccessView.test.ts`: no elegible
+- [x] **M4.2** — Sonnet. `apps/web/src/views/__tests__/ClaudeAccessView.test.ts`: no elegible
       → mensaje y sin botón; lista; crear muestra el token una vez y no lo guarda en el store;
       revocar pide confirmación. Usa `flushPromises`, no `nextTick`. Si usas un ícono de
       lucide nuevo, añádelo al mock de `apps/web/src/test/setup.ts`.
@@ -304,20 +304,20 @@ Verificación: `pnpm --filter web test src/views/__tests__/ClaudeAccessView.test
 
 ## M5 — Coordinación (8) y WhatsApp asistido (2)
 
-- [ ] **M5.1** Sonnet. `tools/responsibilities.ts`: `assign_responsibility`, `unassign_responsibility`.
-- [ ] **M5.2** Sonnet. `tools/schedule.ts`: `update_schedule_item`, `shift_schedule_item`.
-- [ ] **M5.3** Sonnet. `tools/tasks.ts`: `set_pre_retreat_task_status`, `create_pre_retreat_task`.
-- [ ] **M5.4** Sonnet. `tools/teams.ts`: `add_team_member`, `remove_team_member`.
-- [ ] **M5.5** Sonnet. Mover a `packages/utils/src/` las cuatro funciones de `plan.md` §5
+- [x] **M5.1** Sonnet. `tools/responsibilities.ts`: `assign_responsibility`, `unassign_responsibility`.
+- [x] **M5.2** Sonnet. `tools/schedule.ts`: `update_schedule_item`, `shift_schedule_item`.
+- [x] **M5.3** Sonnet. `tools/tasks.ts`: `set_pre_retreat_task_status`, `create_pre_retreat_task`.
+- [x] **M5.4** Sonnet. `tools/teams.ts`: `add_team_member`, `remove_team_member`.
+- [x] **M5.5** Sonnet. Mover a `packages/utils/src/` las cuatro funciones de `plan.md` §5
       (WhatsApp, punto 1), con re-export en los dos archivos web. No cambies ninguno de sus
       consumidores. Mueve también sus tests. Verificación: `pnpm --filter web test` de los
       tests de `phone` y `message`, y `pnpm --filter web build`.
-- [ ] **M5.6** Sonnet, depende de M5.5. `tools/messages.ts`: `list_message_templates` y
+- [x] **M5.6** (desviación: convertHtmlToWhatsApp server-side DOM-free; la web conserva el suyo) Sonnet, depende de M5.5. `tools/messages.ts`: `list_message_templates` y
       `prepare_whatsapp_message` (`plan.md` §5, puntos 2-5). Carga el skill `template-variables`
       antes. Casos de test: teléfono de 10 dígitos de México → enlace con `52`; sin teléfono →
       error; variable no resoluble → error que la nombra y ningún enlace; plantilla en HTML →
       texto convertido; texto libre sin plantilla; se llamó a `POST /participant-communications`.
-- [ ] **M5.7** Modelo grande. Ampliar las dos matrices e2e con las tools de M5 (criterios 16 y 17).
+- [x] **M5.7** Modelo grande. Ampliar las dos matrices e2e con las tools de M5 (criterios 16 y 17).
 
 ## M6 — Endurecimiento y entrega — Modelo grande
 
