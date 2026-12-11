@@ -429,9 +429,9 @@ export class PaymentController {
 				order: { paymentDate: 'DESC', createdAt: 'DESC' },
 			});
 
-			// Un participante puede aparecer en varios retiros: devolver solo los pagos
-			// de retiros a los que el usuario tiene acceso y donde su permiso de
-			// lectura de pagos vale (evita IDOR cross-retiro; fix 2026-12-08).
+			// A participant can appear in several retreats: return only the payments
+			// of retreats the caller has access to and where the payment-read
+			// permission holds (prevents cross-retreat IDOR; fix 2026-12-08).
 			const accessible = await filterByRetreatAccess(userId, payments, 'payment:read');
 
 			res.json(await presignPaymentReceipts(accessible));

@@ -13,7 +13,6 @@ import {
 	createAndAssignSpeaker as createAndAssignSpeakerService,
 } from '../services/responsabilityService';
 import {
-	authorizationService,
 	checkRetreatPermission,
 	ensureRetreatAccess,
 	filterByRetreatAccess,
@@ -47,9 +46,9 @@ export const getAllResponsibilities = async (req: Request, res: Response, next: 
 		}
 
 		const responsibilities = await findAllResponsibilities(retreatId as string | undefined);
-		// Sin retreatId el listado cruza retiros: devolver solo los accesibles y
-		// con el permiso del retiro (fix 2026-12-08, round 2, audit H8). El
-		// permiso es el del guard de esta ruta: responsability:list.
+		// Without retreatId the listing spans retreats: keep only the rows of
+		// retreats the caller may read, with this route's own permission
+		// (fix 2026-12-08, round 2, audit H8).
 		const rows = retreatId
 			? responsibilities
 			: await filterByRetreatAccess(
@@ -188,29 +187,25 @@ export const searchSpeakers = async (req: Request, res: Response, next: NextFunc
 		if (!q || typeof q !== 'string') {
 			return res.status(400).json({ message: 'Search query "q" is required' });
 		}
-		// Retreat-scoped crossing (fix 2026-12-08, round 2, audit H8): with
-		// retreatId demand the permission there; without it, return only rows
-		// of retreats where the caller holds responsability:list (the guard of
-		// this route).
-		if (retreatId) {
-			if (!(await ensureRetreatAccess(req, res, retreatId as string))) return;
-			res.json(await searchSpeakersService(q, retreatId as string | undefined));
-			return;
-		}
-		const results = await searchSpeakersService(q, retreatId);
-		// Participant.retreatId es opcional: filas sin retiro (fichas huérfanas)
-		// solo pasan para superadmin; el resto exige el permiso en su retiro.
-		const userId = (req.user as any)?.id;
-		const visible = [];
-		for (const row of results) {
-			if (
-				!row.retreatId ||
-				(await authorizationService.hasPermissionInRetreat(userId, row.retreatId, 'responsability:list'))
-			) {
-				visible.push(row);
-			}
-		}
-		res.json(visible);
+		// Speaker search is cross-retreat BY DESIGN: charlistas are reused
+		// between retreats, and `retreatId` only orders the caller's own
+		// retreat first (see searchSpeakers in the service). Round 2 filtered
+		// the no-retreatId branch only, which the retreatId branch bypassed and
+		// which let orphan fichas through for everyone; round 3 restores the
+		// by-design behaviour instead of a filter that protected nothing.
+		const results = await searchSpeakersService(q, retreatId as string | undefined);
+		// The service returns whole Participant rows. The picker shows only
+		// these five fields; the rest (health, emergency contacts, notes) must
+		// not leave the API through this endpoint.
+		res.json(
+			results.map((p: any) => ({
+				id: p.id,
+				firstName: p.firstName,
+				lastName: p.lastName,
+				cellPhone: p.cellPhone ?? null,
+				email: p.email ?? null,
+			})),
+		);
 	} catch (error) {
 		next(error);
 	}

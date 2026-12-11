@@ -52,8 +52,8 @@ jest.mock('../../data-source', () => ({
 const mockUpdateParticipant = jest.fn();
 jest.mock('../../services/participantService', () => ({
 	updateParticipant: mockUpdateParticipant,
-	// El cruce por retiro (fix 2026-12-08, round 2) carga la ficha ANTES de
-	// mutar; misma ficha que la constante RETREAT_ID de más abajo.
+	// The retreat-scoped crossing (fix 2026-12-08, round 2) loads the ficha
+	// BEFORE mutating; same ficha as the RETREAT_ID constant below.
 	findParticipantById: jest
 		.fn()
 		.mockResolvedValue({ id: 'p-1', retreatId: '9b1d7c2e-4f3a-4e8b-a6d5-1c2b3a4d5e6f' }),

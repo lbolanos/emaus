@@ -6,8 +6,8 @@ import { User } from '@/entities/user.entity';
 import { Retreat } from '@/entities/retreat.entity';
 import { UserRetreat } from '@/entities/userRetreat.entity';
 
-// Mock the authorizationService (espiar el singleton real:
-// checkRetreatPermission usa la instancia interna).
+// Mock the authorizationService (spy on the real singleton:
+// checkRetreatPermission uses its internal instance).
 jest.mock('@/middleware/authorization', () => {
 	const actual = jest.requireActual('@/middleware/authorization');
 	jest.spyOn(actual.authorizationService, 'hasRetreatAccess').mockResolvedValue(true);
