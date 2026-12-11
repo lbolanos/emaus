@@ -284,15 +284,53 @@ export const updateRetreat = async (
   next: NextFunction,
 ) => {
   try {
-    // Retreat-scoped crossing (fix 2026-12-08, round 2): retreat:update must
-    // hold in THIS retreat, not merely somewhere. EXCEPTION: link/unlink of a
-    // community — that flow is gated by assertCanLinkCommunity (community
-    // admin), and a community admin need not belong to the retreat.
-    const touchesCommunityLink = "communityId" in (req.body ?? {});
-    if (!touchesCommunityLink && !(await ensureRetreatAccess(req, res, req.params.id))) return;
+    const userId = (req as any).user?.id;
+    const retreatId = req.params.id;
+    const body = req.body ?? {};
+
+    // A full edit demands retreat:update in THIS retreat, not merely
+    // somewhere. Round 3 (2026-12-10) closes a bypass of the round-2 check:
+    // it keyed the exception on "communityId" being present, so ANY body
+    // carrying that key skipped the crossing entirely — and an unlink
+    // (communityId: null) also skipped assertCanLinkCommunity, letting anyone
+    // with retreat:update elsewhere rewrite every field of any retreat.
+    const canEditRetreat = await authorizationService.hasPermissionInRetreat(
+      userId,
+      retreatId,
+      "retreat:update",
+    );
+    if (!canEditRetreat) {
+      // Narrow door for community admins that don't belong to the retreat:
+      // they may change ONLY the link of their own community, nothing else.
+      const keys = Object.keys(body);
+      const isPureLinkChange = keys.length === 1 && keys[0] === "communityId";
+      if (!isPureLinkChange) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      if (body.communityId != null) {
+        // Link: the caller must administer the TARGET community.
+        await assertCanLinkCommunity(body, userId);
+      } else {
+        // Unlink: the caller must administer the community being removed.
+        const current = await findById(retreatId);
+        if (!current) {
+          return res.status(404).json({ message: "Retreat not found" });
+        }
+        if (current.communityId == null) {
+          return res.status(403).json({ message: "Forbidden" });
+        }
+        await assertCanLinkCommunity({ communityId: current.communityId }, userId);
+      }
+      const linked = await update(retreatId, { communityId: body.communityId }, false);
+      if (!linked) {
+        return res.status(404).json({ message: "Retreat not found" });
+      }
+      return res.json(linked);
+    }
+
     const refreshBeds = req.query.refreshBeds === "true";
-    await assertCanLinkCommunity(req.body, (req as any).user?.id);
-    const retreat = await update(req.params.id, req.body, refreshBeds);
+    await assertCanLinkCommunity(body, userId);
+    const retreat = await update(retreatId, body, refreshBeds);
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
@@ -317,11 +355,22 @@ export const cloneRetreatFrom = async (
   next: NextFunction,
 ) => {
   try {
-    // Retreat-scoped crossing (fix 2026-12-08, round 2): cloning reads the
-    // source retreat and writes the target — both must be allowed.
+    // The target is written: full crossing (retreat:update in THIS retreat).
     if (!(await ensureRetreatAccess(req, res, req.params.id))) return;
-    if (!(await ensureRetreatAccess(req, res, req.body?.sourceRetreatId))) return;
+    // The source is only read. Round 2 demanded retreat:update there too and
+    // broke the normal clone flow — the coordinator of the new retreat is
+    // often just a member of the previous one. Reading its configuration
+    // needs retreat:read in the source (every retreat role has it).
     const { sourceRetreatId, sections } = req.body;
+    if (
+      !(await authorizationService.hasPermissionInRetreat(
+        (req as any).user?.id,
+        sourceRetreatId,
+        "retreat:read",
+      ))
+    ) {
+      return res.status(403).json({ message: "No tienes acceso al retiro de origen" });
+    }
     const result = await cloneRetreatSections(
       req.params.id,
       sourceRetreatId,
@@ -366,12 +415,13 @@ export const getRetreatDeletionImpact = async (
   next: NextFunction,
 ) => {
   try {
+    // Crossing BEFORE the lookup: answering 404 for a missing retreat and
+    // 403 for an existing one tells a caller without access which ids exist.
+    if (!(await ensureRetreatAccess(req, res, req.params.id))) return;
     const retreat = await findById(req.params.id);
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
-    // Retreat-scoped crossing (fix 2026-12-08, round 2, audit H7).
-    if (!(await ensureRetreatAccess(req, res, retreat.id))) return;
     const impact = await getRetreatDeletionImpactService(req.params.id);
     res.json(impact);
   } catch (error) {

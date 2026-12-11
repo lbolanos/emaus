@@ -14,6 +14,9 @@ import { z } from "zod";
 import { authorizationService, checkRetreatPermission, ensureRetreatAccess } from "../middleware/authorization";
 import { Participant } from "../entities/participant.entity";
 import { RetreatParticipant } from "../entities/retreatParticipant.entity";
+// Static on purpose (see the note below): a dynamic import inside a handler
+// hands back an AppDataSource the integration tests never swapped.
+import { AppDataSource } from "../data-source";
 import { participantAvailabilityService } from "../services/participantAvailabilityService";
 import { getParticipantShirtOrderSummary } from "../services/shirtReportService";
 import { domainAuditService, DomainAuditAction } from "../services/domainAuditService";
@@ -675,21 +678,45 @@ export const updateParticipant = async (
   next: NextFunction,
 ) => {
   try {
-    // Retreat-scoped crossing (fix 2026-12-08, round 2): the ficha is a global
-    // entity, but editing it demands the permission in the retreat it belongs
-    // to. Superadmin passes (bypass inside hasRetreatAccess).
+    // The ficha is global, but an edit mutates ONE retreat_participants row:
+    // the caller's context retreat when valid, else the ficha's primary
+    // retreat — the same row participantService.updateParticipant writes to.
+    // The permission must hold in that retreat. Round 2 pinned the check to
+    // the primary retreat alone, which locked out coordinators editing a
+    // non-primary retreat of a multi-retreat participant (round 3, 2026-12-10).
     const targetParticipant = await participantService.findParticipantById(req.params.id);
     if (!targetParticipant) {
       return res.status(404).json({ message: "Participant not found" });
     }
-    if (
-      targetParticipant.retreatId &&
-      !(await ensureRetreatAccess(req, res, targetParticipant.retreatId))
-    ) {
+    // The context may only steer the write to a retreat the participant
+    // actually attends. Taken at face value it let any coordinator edit an
+    // arbitrary ficha — and pull it into their own retreat — by naming that
+    // retreat as context (round 3). A context naming anything else is
+    // dropped, so the service falls back to the primary retreat.
+    const requestedContext = req.body?.contextRetreatId;
+    let contextRetreatId: string | null = null;
+    if (typeof requestedContext === "string" && requestedContext.trim().length > 0) {
+      const attendsContext =
+        requestedContext === targetParticipant.retreatId ||
+        !!(await AppDataSource.getRepository(RetreatParticipant).findOne({
+          where: {
+            participantId: targetParticipant.id,
+            retreatId: requestedContext,
+          },
+        }));
+      if (attendsContext) {
+        contextRetreatId = requestedContext;
+      }
+    }
+    const effectiveRetreatId = contextRetreatId ?? targetParticipant.retreatId ?? null;
+    if (effectiveRetreatId && !(await ensureRetreatAccess(req, res, effectiveRetreatId))) {
       return;
     }
 
     const body = { ...req.body };
+    if (!contextRetreatId) {
+      delete body.contextRetreatId;
+    }
     const canSee = await canViewScholarshipAmount(req);
     if (!canSee && "scholarshipAmount" in body) {
       // User cannot read or write the field. Drop silently to avoid leaking
@@ -793,24 +820,14 @@ export const deleteParticipant = async (
   next: NextFunction,
 ) => {
   try {
-    // Retreat-scoped crossing (fix 2026-12-08, round 2): the ficha is global —
-    // deleting it affects EVERY retreat the participant belongs to, so the
-    // caller needs participant:delete in all of them. Superadmin passes.
+    // deleteParticipant is a soft cancel that touches ONLY the ficha's primary
+    // retreat (its retreat_participants row and bed), so that is the one
+    // retreat where participant:delete must hold. Round 2 demanded it in every
+    // membership and locked out coordinators of participants with history in
+    // other retreats (round 3, 2026-12-10). Superadmin passes.
     const target = await participantService.findParticipantById(req.params.id);
     if (!target) {
       return res.status(404).json({ message: "Participant not found" });
-    }
-    const { AppDataSource } = await import("../data-source");
-    const memberships = await AppDataSource.getRepository(
-      RetreatParticipant,
-    ).find({ where: { participantId: req.params.id } });
-    for (const membership of memberships) {
-      if (!(await authorizationService.hasPermissionInRetreat((req as any).user?.id, membership.retreatId, "participant:delete"))) {
-        return res.status(403).json({
-          message:
-            "La ficha pertenece a más de un retiro y no tienes permiso de borrado en todos ellos",
-        });
-      }
     }
     if (target.retreatId && !(await ensureRetreatAccess(req, res, target.retreatId))) {
       return;

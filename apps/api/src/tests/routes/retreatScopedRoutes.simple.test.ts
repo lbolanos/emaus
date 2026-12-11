@@ -53,15 +53,27 @@ import responsabilityRoutes from '../../routes/responsabilityRoutes';
 import { ServiceTeam } from '@/entities/serviceTeam.entity';
 import { RetreatShirtType } from '@/entities/retreatShirtType.entity';
 import { Responsability } from '@/entities/responsability.entity';
+
+// The clone service is the only domain service replaced: these cases check
+// WHO may clone from WHERE, not the copy itself.
+jest.mock('../../services/retreatCloneService', () => ({
+	...jest.requireActual('../../services/retreatCloneService'),
+	cloneFromRetreat: jest.fn().mockResolvedValue({ mocked: true }),
+}));
+import { cloneFromRetreat } from '../../services/retreatCloneService';
+import * as participantService from '../../services/participantService';
+
 const getDS = () => (TestDataFactory as any)['testDataSource'];
-const ADMIN_PERMS = ['table:list', 'table:read', 'table:update', 'house:read', 'house:update', 'payment:create', 'payment:read', 'participant:read', 'participant:list', 'participant:update', 'retreat:read', 'retreat:update', 'shirtType:manage', 'responsability:read', 'responsability:list'];
+const ADMIN_PERMS = ['table:list', 'table:read', 'table:update', 'house:read', 'house:update', 'payment:create', 'payment:read', 'participant:read', 'participant:list', 'participant:update', 'participant:delete', 'retreat:read', 'retreat:update', 'shirtType:manage', 'responsability:read', 'responsability:list'];
 
 describe('retreat-scoped routes (S2 integration)', () => {
 	const stamp = Date.now();
 	const attackerId = `user-${stamp}-x`;
 	const adminBId = `user-${stamp}-adminb`;
+	const adminCId = `user-${stamp}-adminc`;
 	let retreatA = `retreat-${stamp}-a`;
 	let retreatB = `retreat-${stamp}-b`;
+	let retreatC = `retreat-${stamp}-c`;
 	let app: express.Application;
 	let tableB = '';
 	let walkerB = '';
@@ -107,7 +119,7 @@ describe('retreat-scoped routes (S2 integration)', () => {
 			['table', 'list'], ['table', 'read'], ['table', 'update'],
 			['house', 'read'], ['house', 'update'],
 			['payment', 'create'], ['payment', 'read'],
-			['participant', 'read'], ['participant', 'list'], ['participant', 'update'],
+			['participant', 'read'], ['participant', 'list'], ['participant', 'update'], ['participant', 'delete'],
 			['retreat', 'read'], ['retreat', 'update'],
 			['shirtType', 'manage'],
 			['responsability', 'read'], ['responsability', 'list'],
@@ -119,14 +131,15 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		for (const perm of ADMIN_PERMS) {
 			await rpRepo.save(rpRepo.create({ roleId: admin.id, permissionId: perms[perm] }));
 		}
-		for (const perm of ['table:read', 'participant:read', 'participant:list']) {
+		for (const perm of ['table:read', 'participant:read', 'participant:list', 'retreat:read']) {
 			await rpRepo.save(rpRepo.create({ roleId: server.id, permissionId: perms[perm] }));
 		}
 
 		await mkUser(attackerId);
 		await mkUser(adminBId);
+		await mkUser(adminCId);
 
-		for (const id of [retreatA, retreatB]) {
+		for (const id of [retreatA, retreatB, retreatC]) {
 			const created = await ds.getRepository(Retreat).save(
 				ds.getRepository(Retreat).create({
 					id: randomUUID(),
@@ -138,7 +151,8 @@ describe('retreat-scoped routes (S2 integration)', () => {
 				}),
 			);
 			if (id === retreatA) retreatA = created.id;
-			else retreatB = created.id;
+			else if (id === retreatB) retreatB = created.id;
+			else retreatC = created.id;
 		}
 
 		const urRepo = ds.getRepository(UserRetreat);
@@ -147,6 +161,8 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		await urRepo.save(urRepo.create({ userId: attackerId, retreatId: retreatB, roleId: server.id, status: 'active' }));
 		// Control: a plain admin OF retreat B.
 		await urRepo.save(urRepo.create({ userId: adminBId, retreatId: retreatB, roleId: admin.id, status: 'active' }));
+		// A coordinator with no relation to A or B at all.
+		await urRepo.save(urRepo.create({ userId: adminCId, retreatId: retreatC, roleId: admin.id, status: 'active' }));
 			const table = await ds.getRepository(TableMesa).save(
 			ds.getRepository(TableMesa).create({ id: randomUUID(), name: 'Mesa B1', retreatId: retreatB }),
 		);
@@ -191,6 +207,17 @@ describe('retreat-scoped routes (S2 integration)', () => {
 				type: 'walker',
 			}),
 		);
+		// Second membership (retreat A): one Participant attends several
+		// retreats while the ficha keeps a single primary retreatId.
+		await ds.getRepository(RetreatParticipant).save(
+			ds.getRepository(RetreatParticipant).create({
+				id: randomUUID(),
+				participantId: walker.id,
+				retreatId: retreatA,
+				roleInRetreat: 'walker',
+				type: 'walker',
+			}),
+		);
 
 		const bed = await ds.getRepository(RetreatBed).save(
 			ds.getRepository(RetreatBed).create({
@@ -230,6 +257,14 @@ describe('retreat-scoped routes (S2 integration)', () => {
 				retreatId: retreatB,
 			}),
 		);
+		// A responsibility of ANOTHER retreat: must never show up in B's listing.
+		await ds.getRepository(Responsability).save(
+			ds.getRepository(Responsability).create({
+				id: randomUUID(),
+				name: 'Charla ajena',
+				retreatId: retreatA,
+			}),
+		);
 
 		app = express();
 		app.use(express.json());
@@ -241,9 +276,16 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		app.use('/api/retreats', retreatRoutes);
 		app.use('/api/participants', participantRoutes);
 		app.use('/api/responsibilities', responsabilityRoutes);
-		// Surface handler errors that the real errorHandler would hide.
-		app.use((err: any, _req: any, _res: any, _next: any) => {
-			console.log('APP ERROR:', err?.message ?? err, '|', err?.stack?.split('\n')?.[1] ?? '');
+		// Surface handler errors that the real errorHandler would hide, and
+		// answer 500 so a failing request fails fast instead of hanging.
+		app.use((err: any, req: any, res: any, _next: any) => {
+			const frames = String(err?.stack ?? err)
+				.split('\n')
+				.slice(1, 7)
+				.map((f: string) => f.trim())
+				.join(' | ');
+			console.log(`APP ERROR ${req?.method} ${req?.originalUrl}: ${err?.message ?? err} | ${frames}`);
+			res.status(500).json({ message: 'harness handler error' });
 		});
 	});
 
@@ -298,38 +340,144 @@ describe('retreat-scoped routes (S2 integration)', () => {
 		expect(allowed.status).toBe(201);
 	});
 
+	const parishOf = async () => (await getDS().getRepository(Retreat).findOneByOrFail({ id: retreatB })).parish;
+	const firstNameOf = async () =>
+		(await getDS().getRepository(Participant).findOneByOrFail({ id: walkerB })).firstName;
+
 	it('retreat update by id refuses the admin-of-A and accepts the admin-of-B (round 2)', async () => {
 		currentUserId = attackerId;
-		const denied = await request(app).put(`/api/retreats/${retreatB}`).send({ body: { parish: 'Otra' }, params: { id: retreatB } });;;
+		const denied = await request(app).put(`/api/retreats/${retreatB}`).send({ parish: 'Otra' });
 		expect(denied.status).toBe(403);
+		expect(await parishOf()).not.toBe('Otra');
 
 		currentUserId = adminBId;
-		const allowed = await request(app).put(`/api/retreats/${retreatB}`).send({ body: { parish: 'Buen Despacho B' }, params: { id: retreatB } });
+		// Flat body, exactly what a client sends: the allowed leg must write
+		// a real field (round 2's version sent a {body,params} envelope that
+		// zod stripped into a no-op).
+		const allowed = await request(app).put(`/api/retreats/${retreatB}`).send({ parish: 'Buen Despacho B' });
 		expect(allowed.status).toBe(200);
+		expect(await parishOf()).toBe('Buen Despacho B');
 	});
 
-	it('deletion impact of B refuses the admin-of-A (audit H7)', async () => {
+	it('communityId in the body is NOT a bypass of the retreat:update check (round 3)', async () => {
+		// Round 2 skipped the crossing whenever the body carried communityId,
+		// and an unlink (null) skipped the community guard too: any retreat
+		// admin could rewrite every field of any other retreat.
 		currentUserId = attackerId;
+		const smuggled = await request(app)
+			.put(`/api/retreats/${retreatB}`)
+			.send({ communityId: null, parish: 'Defaced' });
+		expect(smuggled.status).toBe(403);
+		expect(await parishOf()).toBe('Buen Despacho B');
+
+		const stranger = await request(app).put(`/api/retreats/${retreatB}`).send({ communityId: null });
+		expect(stranger.status).toBe(403);
+		expect(await parishOf()).toBe('Buen Despacho B');
+	});
+
+	it('deletion impact of B refuses a coordinator with no relation to B (audit H7)', async () => {
+		// The attacker is NOT used here: as a regular_server of B he holds
+		// retreat:read there, which is all this route demands.
+		currentUserId = adminCId;
 		const res = await request(app).get(`/api/retreats/${retreatB}/deletion-impact`);
 		expect(res.status).toBe(403);
+	});
+
+	it('deletion impact answers 403, not 404, for an id the caller cannot see (round 3)', async () => {
+		// 404-for-missing vs 403-for-existing would tell a caller which ids exist.
+		currentUserId = adminCId;
+		const res = await request(app).get(`/api/retreats/${randomUUID()}/deletion-impact`);
+		expect(res.status).toBe(403);
+	});
+
+	it('clone: the source retreat is only read — a regular_server member may clone from it (round 3)', async () => {
+		// The attacker is admin of A (target) and a plain regular_server in B
+		// (source): the normal "clone from the previous retreat" flow.
+		currentUserId = attackerId;
+		const res = await request(app)
+			.post(`/api/retreats/${retreatA}/clone-from`)
+			.send({ sourceRetreatId: retreatB, sections: { tables: true } });
+		expect(res.status).toBe(200);
+		expect(cloneFromRetreat).toHaveBeenCalledWith(retreatA, retreatB, { tables: true }, attackerId);
+	});
+
+	it('clone: a source retreat the caller does not belong to is refused (round 3)', async () => {
+		(cloneFromRetreat as jest.Mock).mockClear();
+		currentUserId = adminBId;
+		const res = await request(app)
+			.post(`/api/retreats/${retreatB}/clone-from`)
+			.send({ sourceRetreatId: retreatA, sections: { tables: true } });
+		expect(res.status).toBe(403);
+		expect(cloneFromRetreat).not.toHaveBeenCalled();
 	});
 
 	it('participant ficha update refuses the admin-of-A and accepts the admin-of-B (round 2)', async () => {
 		currentUserId = attackerId;
 		const denied = await request(app).put(`/api/participants/${walkerB}`).send({ firstName: 'Intrusa' });
 		expect(denied.status).toBe(403);
+		expect(await firstNameOf()).toBe('Wanda');
 
 		currentUserId = adminBId;
 		const allowed = await request(app).put(`/api/participants/${walkerB}`).send({ firstName: 'Wanda' });
 		expect(allowed.status).toBe(200);
 	});
 
-	it('responsabilities list without retreatId keeps only accessible rows (audit H8)', async () => {
+	it('contextRetreatId naming a retreat the participant does NOT attend is dropped (round 3)', async () => {
+		// Taken at face value the context let any coordinator edit an arbitrary
+		// ficha by naming their own retreat. The walker never attends C.
+		currentUserId = adminCId;
+		const denied = await request(app)
+			.put(`/api/participants/${walkerB}`)
+			.send({ firstName: 'Intrusa', contextRetreatId: retreatC });
+		expect(denied.status).toBe(403);
+		expect(await firstNameOf()).toBe('Wanda');
+	});
+
+	it('a coordinator edits a participant of a NON-primary retreat through contextRetreatId (round 3)', async () => {
+		// The walker's ficha is primary in B; she also attends A. Round 2
+		// pinned the check to the primary retreat and refused A's own admin.
+		currentUserId = attackerId;
+		const allowed = await request(app)
+			.put(`/api/participants/${walkerB}`)
+			.send({ firstName: 'Wanda de A', contextRetreatId: retreatA });
+		expect(allowed.status).toBe(200);
+		expect(await firstNameOf()).toBe('Wanda de A');
+	});
+
+	it('soft-cancel is checked against the ficha\'s primary retreat, not every membership (round 3)', async () => {
+		// deleteParticipant only cancels in the ficha's primary retreat (B).
+		// adminC has no access to B → refused; adminB has participant:delete
+		// in B → allowed although she has no role in A, where the walker also
+		// has a membership (round 2 demanded the permission in every membership).
+		// The service is spied: what this case decides is WHO may cancel, and
+		// its module-level repository does not resolve under jest.
+		const softCancel = jest
+			.spyOn(participantService, 'deleteParticipant')
+			.mockResolvedValue(undefined);
+		try {
+			currentUserId = adminCId;
+			const refused = await request(app).delete(`/api/participants/${walkerB}`);
+			expect(refused.status).toBe(403);
+			expect(softCancel).not.toHaveBeenCalled();
+
+			currentUserId = adminBId;
+			const res = await request(app).delete(`/api/participants/${walkerB}`);
+			expect(res.status).toBe(204);
+			expect(softCancel).toHaveBeenCalledWith(walkerB);
+		} finally {
+			softCancel.mockRestore();
+		}
+	});
+
+	it('responsibilities list without retreatId keeps only accessible rows (audit H8)', async () => {
 		currentUserId = adminBId;
 		const res = await request(app).get('/api/responsibilities');
 		expect(res.status).toBe(200);
 		const names = (res.body as Array<{ name: string }>).map((r) => r.name);
 		expect(names).toContain('Charla principal');
+		// Without this exclusion the test stays green even if the filter is
+		// reverted: the row of retreat A must not leak into B's listing.
+		expect(names).not.toContain('Charla ajena');
 	});
 });
 
