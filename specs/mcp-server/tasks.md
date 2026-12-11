@@ -352,3 +352,23 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
   acepta credencial estática en conectores personalizados; D3 se reabrió y v1 se replanificó
   sobre token personal. El SDK previsto (`@modelcontextprotocol/sdk` 1.x) se cambió por los
   paquetes de la v2. R12 se simplificó a «las tools reciben IDs».
+- **M2-M5 (detectado el 2026-12-10, al verificar el servidor en vivo):** las 37 tools de esos
+  hitos estaban registradas solo dentro de sus propios tests. Las tools se inscriben en el
+  catálogo al importar su módulo, y `server.ts` importaba únicamente `./tools/session`: el
+  servidor real exponía **2 tools de 39**. Pasó porque cada test importa el módulo que
+  prueba, y el arnés E2E solo exigía que `tools/list` *contuviera* las dos primeras. La
+  verificación de esos hitos fue, por tanto, de contrato por tool y no de integración —
+  lo marcaron como hechas antes de comprobarlas contra el servidor. Arreglo (`bb391436`):
+  `tools/index.ts` como único punto de entrada, más dos guardas — `catalog.test.ts` compara
+  lo registrado vía el índice contra los `name:` de los archivos en disco y exige que
+  `server.ts` importe solo `'./tools'`; el arnés exige que el `tools/list` del bundle real
+  sea igual al catálogo. En el mismo cambio se quitó una línea de depuración que registraba
+  el token en claro en el log del servidor en cada llamada (nunca empujada).
+- **M6.1 (corrección de alcance):** la revisión independiente (`/code-review`) cubrió solo el
+  último commit de master (la ronda 2 de seguridad). **Esta rama no ha tenido revisión
+  independiente**: lo hecho en M6.1 fue revisar durante el desarrollo. Conviene revisarla
+  antes del push (26 commits, con middleware de autenticación nuevo).
+- **Pendiente para v1.1 del catálogo:** `update_participant` no manda `contextRetreatId`, así
+  que para un participante con varios retiros el cruce se hace contra su retiro primario y un
+  coordinador de otro retiro recibe 403. Hay que aceptar un `retreatId` opcional en las tools
+  de participante y reenviarlo como contexto.
