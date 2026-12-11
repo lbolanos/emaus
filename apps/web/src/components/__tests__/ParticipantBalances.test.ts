@@ -37,7 +37,11 @@ vi.mock('@repo/ui', () => ({
 	},
 }));
 
-vi.mock('@repo/utils', () => ({
+// Only the two formatters are replaced. Everything else stays real: the
+// WhatsApp link builder moved into @repo/utils, and a factory that listed
+// three names threw on it.
+vi.mock('@repo/utils', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@repo/utils')>()),
 	formatCurrency: (n: unknown) => `$${Number(n) || 0}`,
 	formatDate: (d: unknown) => String(d),
 }));
