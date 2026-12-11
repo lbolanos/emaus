@@ -295,7 +295,7 @@ Todas: Sonnet, receta de §2 incluido el paso 7.
       → mensaje y sin botón; lista; crear muestra el token una vez y no lo guarda en el store;
       revocar pide confirmación. Usa `flushPromises`, no `nextTick`. Si usas un ícono de
       lucide nuevo, añádelo al mock de `apps/web/src/test/setup.ts`.
-- [ ] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/`.
+- [x] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/`.
 - [ ] **M4.4** — con Leonardo. Abrir la vista en el dev del worktree y crear un token real
       desde ella (criterios 10, 11 y 18).
 
