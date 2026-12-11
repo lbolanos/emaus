@@ -141,8 +141,10 @@ export const removeResponsabilityFromParticipant = async (
 
 	if (!responsability || responsability.participantId !== participantId) return null;
 
-	responsability.participant = undefined;
-	responsability.participantId = undefined;
+	// null, not undefined: save() skips undefined properties, so clearing with
+	// undefined answered 200 and left the participant assigned.
+	responsability.participant = null as any;
+	responsability.participantId = null as any;
 	const saved = await repos.responsability.save(responsability);
 	void domainAuditService.log({
 		action: DomainAuditAction.RESPONSABILITY_REMOVE,
