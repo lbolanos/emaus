@@ -86,14 +86,27 @@ function markApplied(dbFile: string, migration: MigrationFile): void {
 	}
 }
 
+/**
+ * A free loopback port BELOW the ephemeral range, for the bundle to listen on.
+ * The ephemeral allocator can hand out a port another process already listens
+ * on (see test-utils/testServer.ts); the child would then fail to bind and
+ * the harness would report a boot failure.
+ */
 const freePort = () =>
 	new Promise<number>((resolve, reject) => {
-		const probe = net.createServer();
-		probe.once('error', reject);
-		probe.listen(0, '127.0.0.1', () => {
-			const { port } = probe.address() as net.AddressInfo;
-			probe.close(() => resolve(port));
-		});
+		const firstPort = 25000 + ((process.pid + 1) % 2000) * 2;
+		const attempt = (offset: number) => {
+			const probe = net.createServer();
+			probe.once('error', (error: NodeJS.ErrnoException) => {
+				if (error.code === 'EADDRINUSE' && offset < 40) return attempt(offset + 1);
+				reject(error);
+			});
+			probe.listen(firstPort + offset, '127.0.0.1', () => {
+				const { port } = probe.address() as net.AddressInfo;
+				probe.close(() => resolve(port));
+			});
+		};
+		attempt(0);
 	});
 
 const isHealthy = (url: string) =>

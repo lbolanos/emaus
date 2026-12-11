@@ -4,8 +4,10 @@
  * limit is keyed on the authenticated user.
  */
 import express from 'express';
+import http from 'http';
 import request from 'supertest';
 import { mcpLimiter } from '../../middleware/rateLimiting';
+import { listenForTests } from '../test-utils/testServer';
 
 const LIMIT = 60;
 
@@ -19,25 +21,40 @@ app.post('/api/mcp', mcpLimiter, (_req, res) => {
 	res.json({ ok: true });
 });
 
-const burst = (user: string, count: number) =>
-	Promise.all(Array.from({ length: count }, () => request(app).post('/api/mcp').set('x-user', user)));
+let server: http.Server;
+const call = (user: string) => request(server).post('/api/mcp').set('x-user', user);
+
+// One listener for the suite: `request(app)` opens a listener per request on
+// an ephemeral port, where another process's loopback server can answer
+// instead (see test-utils/testServer.ts).
+beforeAll(async () => {
+	server = await listenForTests(app);
+});
+afterAll(async () => {
+	await new Promise((resolve) => server.close(resolve));
+});
 
 describe('mcpLimiter (R17)', () => {
 	it('lets a user make 60 calls and answers the next one with 429', async () => {
-		const results = await burst('u-limit', LIMIT + 1);
-		expect(results.filter((res) => res.status === 200)).toHaveLength(LIMIT);
-		const refused = results.filter((res) => res.status === 429);
+		const statuses: number[] = [];
+		for (let i = 0; i < LIMIT + 1; i++) {
+			statuses.push((await call('u-limit')).status);
+		}
+		expect(statuses.filter((status) => status === 200)).toHaveLength(LIMIT);
+		const refused = statuses.filter((status) => status === 429);
 		expect(refused).toHaveLength(1);
-		expect(refused[0].body).toEqual({
+		expect((await call('u-limit')).body).toEqual({
 			message: 'Demasiadas llamadas al MCP. Espera un momento.',
 			error: 'MCP_RATE_LIMIT_EXCEEDED',
 		});
 	});
 
 	it('counts per user, not per address', async () => {
-		await burst('u-shared-address', LIMIT);
-		expect((await request(app).post('/api/mcp').set('x-user', 'u-shared-address')).status).toBe(429);
+		for (let i = 0; i < LIMIT; i++) {
+			expect((await call('u-shared-address')).status).toBe(200);
+		}
+		expect((await call('u-shared-address')).status).toBe(429);
 		// Another user from the very same address starts with a clean budget.
-		expect((await request(app).post('/api/mcp').set('x-user', 'u-other')).status).toBe(200);
+		expect((await call('u-other')).status).toBe(200);
 	});
 });
