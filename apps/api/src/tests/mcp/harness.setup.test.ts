@@ -15,10 +15,13 @@
 import { spawn, ChildProcess } from 'child_process';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { hashToken } from '@/services/apiTokenService';
+import { allTools } from '@/mcp/toolRegistry';
+import '@/mcp/tools';
 
 const STAMP = Date.now();
 const HARNESS_PORT = 3900 + (STAMP % 90);
@@ -83,7 +86,8 @@ beforeAll(async () => {
 		FRONTEND_URL: `http://127.0.0.1:${HARNESS_PORT}`,
 		AUDIT_FILE_ENABLED: 'false',
 	};
-	const bootLog = fs.openSync(path.join(API_ROOT, 'harness-api.log'), 'a');
+	// Boot log lives in the OS temp dir, never inside the repo.
+	const bootLog = fs.openSync(path.join(os.tmpdir(), `emaus-mcp-harness-${STAMP}.log`), 'a');
 	child = spawn('node', [path.join(API_ROOT, 'dist', 'index.js')], {
 		env,
 		cwd: API_ROOT,
@@ -193,12 +197,19 @@ describe('MCP end-to-end (M1.8)', () => {
 		expect(res.status).toBe(401);
 	});
 
-	it('a superadmin token lists tools including the session tools', async () => {
+	// The list the REAL bundle serves must equal the whole catalog, not just
+	// contain the session tools (that weaker assertion let 37 tools ship
+	// unreachable).
+	const expectedNames = allTools()
+		.map((t) => t.name)
+		.sort();
+	expect(expectedNames.length).toBeGreaterThanOrEqual(39);
+
+	it('a superadmin token lists the WHOLE catalog from the real bundle', async () => {
 		const res = await listTools(tokens.superadmin);
 		expect(res.status).toBe(200);
-				const parsed = parseSse(res); const names = (parsed.result?.tools ?? []).map((t: any) => t.name);
-		expect(names).toContain('whoami');
-		expect(names).toContain('list_my_retreats');
+		const names = ((res.body.result ?? parseSse(res).result)?.tools ?? []).map((t: any) => t.name).sort();
+		expect(names).toEqual(expectedNames);
 	});
 
 	it('a read-only token never sees write tools', async () => {

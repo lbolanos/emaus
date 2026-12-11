@@ -10,7 +10,7 @@ import { createApiClient } from './apiClient';
 import { sanitize } from './sanitize';
 import { messageFor } from './errors';
 import { ToolDef, allTools } from './toolRegistry';
-import './tools/session';
+import './tools';
 
 /**
  * The MCP endpoint (specs/mcp-server, plan §4.1): stateless, JSON responses,
@@ -28,7 +28,7 @@ function buildServer(authInfo: { scopes: string[]; extra: { userId: string } }) 
 		(authInfo.extra as any)?.rawToken ?? '',
 	);
 
-	console.error('[MCP] buildServer: allTools=', allTools().length, 'canWrite=', canWrite, 'auth=', JSON.stringify(authInfo));
+	// Never log authInfo here: it carries the caller's raw bearer token.
 	for (const tool of allTools()) {
 		if (tool.write && !canWrite) continue;
 		if (tool.permission) {
