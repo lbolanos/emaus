@@ -664,8 +664,8 @@ export async function ensureRetreatAccess(
  * abarcar varios retiros y donde `requireRetreatAccess` (parámetro de ruta) no
  * alcanza. Superadmin recibe todo (bypass dentro de `hasRetreatAccess`).
  *
- * Con `permission`, el filtro exige además que el permiso valga EN ese retiro
- * (hasPermissionInRetreat) en lugar de solo el acceso.
+ * With `permission`, the filter also demands that the permission hold IN that
+ * retreat (hasPermissionInRetreat) instead of access alone.
  */
 export async function filterByRetreatAccess<T extends { retreatId: string }>(
 	userId: string,
