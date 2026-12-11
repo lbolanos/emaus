@@ -77,7 +77,7 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 
 ## PRE — Prerrequisito de seguridad
 
-- [ ] Arreglo de autorización por retiro fusionado en master (fases S1 y S2 de su plan, que
+- [x] Arreglo de autorización por retiro fusionado en master (fases S1 y S2 de su plan, que
       vive fuera del repo; Leonardo tiene la ruta). **M1 no empieza sin esto.**
 - [ ] `git merge` de master en esta rama después de ese arreglo.
 
