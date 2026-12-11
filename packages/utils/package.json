@@ -8,6 +8,7 @@
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {
+    "@repo/types": "workspace:^",
     "zod": "^3.22.4"
   },
   "devDependencies": {
