@@ -404,15 +404,16 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
     responsabilidad detrás de cada item. El listado de inventario no expone notas, así que la
     tool tampoco las devuelve.
 - **Detectado al verificar y sin arreglar en esta rama:**
-  - Decisiones de autorización del REST que el MCP hereda y que esperan a Leonardo: constan en la
-    documentación privada de seguridad. Conviene resolverlas antes de encender `MCP_ENABLED` en
-    producción.
   - La cadena de migraciones no se reproduce sobre una base vacía (ver M1.8).
   - Las reglas de negocio de mesas (tipo de participante, cancelado) y los conflictos de
     etiquetas llegan del REST como 500 sin mensaje. Las dos primeras se revisan en la tool para
     responder con un mensaje útil; los conflictos de etiquetas siguen llegando como error.
   - Con más de 10 migraciones pendientes, el verificador registra el error *antes* de correrlas
     y apaga el servidor aunque las haya aplicado todas.
+- **Detectado al verificar y resuelto fuera de esta rama:** lo que el MCP heredaba del REST en las
+  lecturas de participantes se cerró en la ronda 4 de seguridad, que está en master y en
+  producción desde el 2026-12-11; el detalle consta en la documentación privada de seguridad. Con
+  la fusión `13d2064a` esta rama ya lo incluye.
 - **Decidido no tocar — CORS:** una petición a `/api/mcp` con `Origin` ajeno recibe 500 por el
   `cors()` global, pero Claude Code, Desktop y el conector de claude.ai llaman desde la
   infraestructura de Anthropic, sin `Origin` (documentación oficial consultada el 2026-12-11).
