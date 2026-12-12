@@ -553,6 +553,10 @@ export class Participant {
 	toJSON(): Record<string, unknown> {
 		const plainObject = { ...this } as unknown as Record<string, unknown>;
 
+		// Never serialized: whoever holds it can use the public data-deletion
+		// endpoints as this person. Same pattern as User.toJSON().
+		delete plainObject.dataDeleteToken;
+
 		// Add computed properties to JSON output
 		plainObject.totalPaid = this.totalPaid;
 		plainObject.paymentStatus = this.paymentStatus;

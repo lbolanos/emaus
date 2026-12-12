@@ -60,7 +60,12 @@ router.post('/delete-data/:token', publicParticipantLimiter, deleteParticipantBy
 
 router.use(isAuthenticated);
 
-router.get('/', requirePermission('participant:list'), getAllParticipants);
+router.get(
+  '/',
+  requirePermission('participant:list'),
+  requireRetreatAccess('retreatId', 'query'),
+  getAllParticipants,
+);
 router.get('/:id', requirePermission('participant:read'), getParticipantById);
 router.get(
 	'/:id/next-meeting',

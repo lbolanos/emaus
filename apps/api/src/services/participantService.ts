@@ -1208,6 +1208,18 @@ export const findNextMeetingForParticipant = async (
   };
 };
 
+/**
+ * Every retreat the ficha takes part in (its per-retreat rows). For access
+ * checks on a record that does not belong to one single retreat.
+ */
+export const participantRetreatIds = async (participantId: string): Promise<string[]> => {
+  const rows = await AppDataSource.getRepository(RetreatParticipant).find({
+    where: { participantId },
+    select: { retreatId: true },
+  });
+  return rows.map((row) => row.retreatId);
+};
+
 export const findParticipantById = async (
   id: string,
   includePayments: boolean = false,

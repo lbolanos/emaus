@@ -11,7 +11,12 @@ import {
   SPECIAL_CASE_FIELDS,
 } from "@repo/types";
 import { z } from "zod";
-import { authorizationService, checkRetreatPermission, ensureRetreatAccess } from "../middleware/authorization";
+import {
+  authorizationService,
+  checkRetreatPermission,
+  ensureRetreatAccess,
+  ensureRetreatAccessAny,
+} from "../middleware/authorization";
 import { Participant } from "../entities/participant.entity";
 import { RetreatParticipant } from "../entities/retreatParticipant.entity";
 // Static on purpose (see the note below): a dynamic import inside a handler
@@ -203,12 +208,27 @@ export const getParticipantById = async (
 ) => {
   try {
     const { includePayments, retreatId } = req.query;
+    const contextRetreatId = typeof retreatId === "string" ? retreatId : undefined;
     const participant = await participantService.findParticipantById(
       req.params.id,
       includePayments === "true",
-      typeof retreatId === "string" ? retreatId : undefined,
+      contextRetreatId,
     );
     if (participant) {
+      // Retreat-scoped crossing (fix 2026-12-11, round 4): `participant:read`
+      // only says the caller may read SOME ficha. The ficha is global, so
+      // access to any retreat the person attends is enough; the context
+      // retreat, when named, must be accessible on its own.
+      const attended = await participantService.participantRetreatIds(participant.id);
+      if (
+        !(await ensureRetreatAccessAny(
+          req,
+          res,
+          [participant.retreatId, ...attended],
+          contextRetreatId,
+        ))
+      )
+        return;
       if (Array.isArray(participant.payments) && participant.payments.length > 0) {
         // Los endpoints de pagos presignan receiptUrl y ocultan receiptS3Key
         // (specs/payment-receipt-photo/spec.md, R4/D3): el detalle de

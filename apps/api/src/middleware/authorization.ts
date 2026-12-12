@@ -659,6 +659,41 @@ export async function ensureRetreatAccess(
 }
 
 /**
+ * Guard for a record that lives in MORE THAN ONE retreat at a time — today
+ * the participant ficha, which is global and is read per retreat. Meant for
+ * controllers, once the record is loaded: answers 401/403 and returns false
+ * unless the user has access to at least one of `retreatIds`, with every
+ * permission the route-level guards recorded holding in THAT retreat.
+ * `contextRetreatId`, when given, must be accessible on its own: it is the
+ * retreat the caller asked to read the record from.
+ * Superadmin always passes (bypass inside `hasRetreatAccess`).
+ */
+export async function ensureRetreatAccessAny(
+	req: Request,
+	res: Response,
+	retreatIds: Array<string | null | undefined>,
+	contextRetreatId?: string | null,
+): Promise<boolean> {
+	const userId = (req.user as any)?.id;
+	if (!userId) {
+		res.status(401).json({ message: 'No autorizado' });
+		return false;
+	}
+	const hasAccess = (retreatId: string) => authorizationService.hasRetreatAccess(userId, retreatId);
+	if (contextRetreatId && !(await hasAccess(contextRetreatId))) {
+		res.status(403).json({ message: 'No tienes acceso a este retiro' });
+		return false;
+	}
+	const candidates = [...new Set(retreatIds.filter(Boolean) as string[])];
+	for (const retreatId of candidates) {
+		if (!(await hasAccess(retreatId))) continue;
+		return await crossPermissionsWithRetreat(req, res, retreatId);
+	}
+	res.status(403).json({ message: 'Forbidden' });
+	return false;
+}
+
+/**
  * Filtra una lista de registros dejando solo los de retiros a los que el usuario
  * tiene acceso. Para lecturas por participante (pagos/deudas) cuyo recurso puede
  * abarcar varios retiros y donde `requireRetreatAccess` (parámetro de ruta) no
