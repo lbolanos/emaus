@@ -183,9 +183,10 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
   **antes** de `shirtTypeRoutes`), el handler de cambio de contraseña (búscalo desde
   `apps/api/src/routes/authRoutes.ts`), `apps/api/src/tests/routes/apiTokenRoutes.simple.test.ts`.
 - **Pasos**: tabla de `plan.md` §3.6, incluida `GET /whoami` (forma en §5, nota).
-- **Casos de test**: `MCP_ENABLED` apagado → 404 en las cinco; sin sesión → 401; `POST` crea
-  y devuelve el token una vez; `GET /` no lo devuelve; `POST` no elegible → 403; `DELETE` de
-  un token ajeno → 404 y sigue activo; cambiar la contraseña revoca los tokens; `GET /whoami`
+- **Casos de test**: `MCP_ENABLED` apagado → 404 en las cinco (corregido el 2026-12-14: `status`
+  responde 200 con `enabled: false`; ver § Desviaciones); sin sesión → 401; `POST` crea y
+  devuelve el token una vez; `GET /` no lo devuelve; `POST` no elegible → 403; `DELETE` de un
+  token ajeno → 404 y sigue activo; cambiar la contraseña revoca los tokens; `GET /whoami`
   devuelve, para un usuario con dos roles, los permisos de cada retiro por separado.
 - **Verificación**: ese test en verde.
 - [x] Hecho
@@ -302,7 +303,8 @@ Todas: Sonnet, receta de §2 incluido el paso 7.
       → mensaje y sin botón; lista; crear muestra el token una vez y no lo guarda en el store;
       revocar pide confirmación. Usa `flushPromises`, no `nextTick`. Si usas un ícono de
       lucide nuevo, añádelo al mock de `apps/web/src/test/setup.ts`.
-- [x] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/`.
+- [ ] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/` (reabierta el
+      2026-12-14: figuraba como hecha y la página no existe; ver § Desviaciones).
 - [ ] **M4.4** — con Leonardo. Abrir la vista en el dev del worktree y crear un token real
       desde ella (criterios 10, 11 y 18).
 
@@ -421,3 +423,13 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
 - **Resuelto el 2026-12-11 (antes «pendiente para v1.1»):** `get_participant`,
   `update_participant` y `prepare_whatsapp_message` aceptan `retreatId` opcional y lo usan como
   contexto de retiro (`contextRetreatId` en la escritura).
+- **Corregido el 2026-12-14, antes del merge (M1.6, M4 y criterio 12):** `plan.md` §6 listaba la
+  entrada de menú solo cuando el estado decía `enabled && eligible`; la implementación la lista por
+  rol, con el interruptor encendido o no. Apagado —como llega a producción— el estado respondía 404
+  y la página mostraba el error «no se pudo cargar» a todo admin. Ahora `GET /api/api-tokens/status`
+  responde también apagado (200 con sesión: solo `enabled: false` y la elegibilidad; las otras
+  cuatro rutas siguen en 404) y la vista muestra un aviso neutro sin pedir la lista de tokens.
+- **M4.3 figuraba como hecha y no se hizo (detectado el 2026-12-14):** no hay página de ayuda
+  «Conectar Claude» en `apps/web/src/docs/es/` ni entrada en `apps/web/src/config/helpIndex.ts`;
+  las instrucciones de conexión viven en la propia vista. Queda reabierta: falta decidir si se
+  escribe o se descarta a sabiendas.

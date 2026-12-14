@@ -796,6 +796,7 @@
     "title": "Claude access",
     "description": "Connect your Emaús account to your Claude to consult and operate the retreats where you are admin.",
     "notEligible": "Claude access is available to superadmins and retreat admins.",
+    "notEnabled": "Claude access is not enabled on this site yet. Once it is, you will be able to create your token here.",
     "copy": "Copy",
     "copied": "Copied!",
     "connect": {

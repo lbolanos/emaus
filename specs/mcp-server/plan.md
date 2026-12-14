@@ -157,12 +157,13 @@ para que el loopback (que sale de `127.0.0.1`) no meta a todos los usuarios en u
 
 ### 3.6 `apps/api/src/routes/apiTokenRoutes.ts` → `/api/api-tokens`
 
-`router.use(isAuthenticated)`; todas responden 404 si `!config.mcp.enabled`. Bearer ya está
-vetado por 3.3. CSRF aplica por el montaje normal.
+`router.use(isAuthenticated)`; responden 404 si `!config.mcp.enabled`, salvo `GET /status`
+(corrección del 2026-12-14, al final de esta sección). Bearer ya está vetado por 3.3. CSRF aplica
+por el montaje normal.
 
 | Ruta | Respuesta |
 | --- | --- |
-| `GET /status` | `{ enabled, eligible, mcpUrl }` |
+| `GET /status` | `{ enabled, eligible, mcpUrl }`; responde también con `MCP_ENABLED` apagado |
 | `GET /whoami` | identidad, roles y permisos por retiro (§5); la única de este router abierta a bearer |
 | `GET /` | `ApiTokenDTO[]` del usuario |
 | `POST /` body `{ name, write, days }` (zod) | 201 `{ token, record }`; 403 si no elegible; tope de 10 tokens activos |
@@ -170,6 +171,13 @@ vetado por 3.3. CSRF aplica por el montaje normal.
 
 Se monta en `routes/index.ts` **antes** de `shirtTypeRoutes`. El cambio de contraseña (buscar
 el handler en `authRoutes`/`authService`) llama a `revokeAllForUser`.
+
+**Corrección (2026-12-14).** El plan hacía desaparecer del menú la entrada «Acceso desde Claude»
+mientras el interruptor estuviera apagado (§6), así que `status` solo se consultaba encendido. La
+entrada se lista por rol (§6), y con el interruptor apagado el estado respondía 404: la página
+mostraba el error «no se pudo cargar» a todo admin en cuanto el código llegara a producción.
+`GET /status` responde ahora también apagado —200 con sesión, solo `enabled: false` y la
+elegibilidad—; las otras cuatro rutas siguen en 404.
 
 ## 4. Servidor MCP (`apps/api/src/mcp/`)
 
@@ -393,6 +401,10 @@ secuencias, y todo lo de D8/A2/A4. Total v1: 41 tools.
 - `apps/web/src/views/ClaudeAccessView.vue`, ruta `settings/claude-access` (junto a
   `settings/change-password` en `apps/web/src/router/index.ts`), entrada en el menú de
   configuración solo si `GET /api-tokens/status` dice `enabled && eligible`.
+  **Corregido (2026-12-14):** la entrada no consulta el estado. Se lista para todo superadmin o
+  admin de algún retiro (`Sidebar.vue`, por rol), tenga o no encendido el interruptor. La vista
+  decide con el estado: interruptor apagado → aviso «aún no está activado» (`mcpAccess.notEnabled`)
+  y no pide la lista de tokens; encendido y no elegible → aviso de no elegible.
 - Contenido: URL del conector con botón de copiar; lista de tokens; diálogo «Crear token»
   (nombre, alcance con «Solo lectura» por defecto, vencimiento 30/90 días, aviso de A6,
   advertencia Team/Enterprise); tras crear, el token se muestra una vez con botón de copiar;

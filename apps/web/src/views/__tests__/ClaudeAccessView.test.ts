@@ -77,10 +77,19 @@ describe('ClaudeAccessView (M4.2)', () => {
 		expect(mocks.revokeMcpToken).toHaveBeenCalledWith('t-1');
 	});
 
-	it('MCP disabled → the view still renders (server answers status)', async () => {
+	// The menu entry is listed for every admin whatever the flag says. With the
+	// MCP off the page has to say so; it used to show the "could not load" error,
+	// because the server answered 404 to the status.
+	it('MCP disabled → a neutral notice, not an error, and no token form', async () => {
 		mocks.getMcpStatus.mockResolvedValue({ enabled: false, eligible: true, mcpUrl: '' });
 		const wrapper = await mountView();
-		expect(wrapper.exists()).toBe(true);
+		expect(wrapper.text()).toContain('mcpAccess.notEnabled');
+		expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+		expect(wrapper.text()).not.toContain('mcpAccess.errors.load');
+		expect(wrapper.text()).not.toContain('mcpAccess.notEligible');
+		expect(wrapper.find('#mcp-token-name').exists()).toBe(false);
+		// Nothing to list while it is off.
+		expect(mocks.getMcpTokens).not.toHaveBeenCalled();
 	});
 
 	// Failures used to be assigned to a ref the template never rendered: the

@@ -13,7 +13,10 @@ retiros donde el usuario es admin, con los mismos permisos que la web. El catál
 
 - Variable `MCP_ENABLED=true` en `.env.production` (o `apps/api/.env` en dev). Sin ella, el
   endpoint responde 404 y los tokens no autentican — apagarlo no requiere deploy de código,
-  solo cambiar la variable y reiniciar pm2.
+  solo cambiar la variable y reiniciar pm2. El ítem «Acceso desde Claude» no desaparece del
+  menú: la página dice que aún no está activado. Para eso `GET /api/api-tokens/status` es la
+  única ruta de tokens que responde con el MCP apagado (solo devuelve el indicador y si el
+  usuario es elegible); las demás siguen en 404.
 - Con `MCP_ENABLED` activo, crear el primer token exige sesión web: «Acceso desde Claude» en
   Configuración (solo superadmin o admin de retiro).
 

@@ -897,6 +897,7 @@
     "title": "Acceso desde Claude",
     "description": "Conecta tu cuenta de Emaús a tu Claude para consultar y operar los retiros donde eres admin.",
     "notEligible": "El acceso con Claude está disponible para superadmins y admins de retiro.",
+    "notEnabled": "El acceso desde Claude aún no está activado en este sitio. Cuando lo esté, aquí podrás crear tu token.",
     "copy": "Copiar",
     "copied": "¡Copiado!",
     "connect": {

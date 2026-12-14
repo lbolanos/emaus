@@ -10,6 +10,11 @@
 			{{ t('mcpAccess.errors.load') }}
 		</div>
 
+		<!-- Installed but switched off: an empty state, not an error -->
+		<div v-else-if="disabled" class="max-w-2xl bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-700">
+			{{ t('mcpAccess.notEnabled') }}
+		</div>
+
 		<!-- Not eligible (A1) -->
 		<div v-else-if="!eligible" class="max-w-2xl bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm text-yellow-800">
 			{{ t('mcpAccess.notEligible') }}
@@ -167,6 +172,9 @@ const confirmRevokeId = ref<string | null>(null);
 // user with a button that "does nothing" (cap reached, network error, …).
 const actionError = ref('');
 const loadFailed = ref(false);
+// The menu entry is listed for every admin whatever the flag says: with the
+// MCP off the page says so instead of offering tokens that cannot work.
+const disabled = ref(false);
 
 function formatDate(value: string): string {
 	try {
@@ -179,12 +187,14 @@ function formatDate(value: string): string {
 async function load() {
 	try {
 		const status = await getMcpStatus();
-		mcpUrl.value = status.mcpUrl;
+		loadFailed.value = false;
 		eligible.value = status.eligible;
+		disabled.value = !status.enabled;
+		if (disabled.value) return;
+		mcpUrl.value = status.mcpUrl;
 		if (eligible.value) {
 			tokens.value = await getMcpTokens();
 		}
-		loadFailed.value = false;
 	} catch {
 		// Not "not eligible": the server could not be asked.
 		loadFailed.value = true;

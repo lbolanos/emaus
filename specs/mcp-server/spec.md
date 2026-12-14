@@ -1,7 +1,8 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.3 (2026-12-08). Estado: **D3 cerrada (D3-a, token personal); listo
-> para M1**. Modo prospectivo: nada de esto existe todavía. v1.3 cerró D3 con Leonardo.
+> SDD spec — versión 1.4 (2026-12-14). Estado: **D3 cerrada (D3-a, token personal); listo
+> para M1**. Modo prospectivo: nada de esto existe todavía. v1.4 corrigió el criterio 12: con el
+> interruptor apagado, el estado de tokens responde. v1.3 cerró D3 con Leonardo.
 > v1.2 incorporó la verificación externa (`research.md` §5 y §10): fija el SDK, confirma el
 > transporte sin estado y reabrió D3. v1.1 cerró A1-A6 (A3: envío asistido por enlace de
 > WhatsApp). v1.0 era el borrador para revisión.
@@ -233,7 +234,8 @@ del worktree.
     ninguna respuesta posterior a su creación. D3-b: pasado el vencimiento del access token
     el cliente sigue operando sin intervención; reusar un refresh viejo invalida la familia.
 12. `MCP_ENABLED` apagado: `/api/mcp` y los endpoints de tokens (y `/api/oauth/*` en D3-b)
-    responden 404, y la web funciona igual.
+    responden 404 —salvo `GET /api/api-tokens/status`, que responde con `enabled: false` para que
+    la página diga que aún no está activado—, y la web funciona igual.
 13. Una request con cookie de sesión y sin token CSRF sigue recibiendo 403 (el camino bearer
     no abrió un atajo para la cookie).
 14. `pnpm --filter api build` y arrancar `dist/index.js`: levanta y responde `/health`.

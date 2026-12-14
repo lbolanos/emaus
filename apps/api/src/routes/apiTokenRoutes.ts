@@ -12,9 +12,12 @@ import { authorizationService } from '../middleware/authorization';
 /**
  * Personal access tokens for the MCP server (specs/mcp-server, D3-a).
  *
- * The whole router answers 404 when MCP_ENABLED is off. Bearer tokens reach
- * ONLY `GET /whoami` (bearerAuth vetoes the rest by prefix); that endpoint has
- * its own gate: an authenticated session OR a verified bearer token.
+ * The whole router answers 404 when MCP_ENABLED is off, except `GET /status`:
+ * the settings view is listed for every admin whatever the flag says, and it
+ * needs the status to say "not enabled yet" instead of failing to load. Bearer
+ * tokens reach ONLY `GET /whoami` (bearerAuth vetoes the rest by prefix); that
+ * endpoint has its own gate: an authenticated session OR a verified bearer
+ * token.
  */
 export const apiTokenController = {
 	status: async (_req: Request, res: Response) => {
@@ -91,7 +94,8 @@ export const apiTokenController = {
 const router = Router();
 
 router.use((req: Request, res: Response, next: NextFunction) => {
-	if (!config.mcp.enabled) {
+	const isStatus = req.method === 'GET' && req.path === '/status';
+	if (!config.mcp.enabled && !isStatus) {
 		return res.status(404).json({ message: 'Not found' });
 	}
 	// Bearer reaches only /whoami (bearerAuth vetoes the other prefixes); the

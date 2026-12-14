@@ -103,11 +103,24 @@ describe('api-tokens routes (M1.6)', () => {
 		(revokeToken as jest.Mock).mockReset();
 	});
 
-	it('everything answers 404 when MCP_ENABLED is off', async () => {
+	it('with MCP_ENABLED off only the status answers, and it says so', async () => {
 		state.enabled = false;
+		// The settings view needs this to say "not enabled yet" instead of
+		// failing to load: it carries nothing but the flag and the eligibility.
+		const status = await request(app).get('/api/api-tokens/status');
+		expect(status.status).toBe(200);
+		expect(status.body).toMatchObject({ enabled: false, eligible: true });
+
+		// Everything that could create, list or use a token stays absent.
 		expect((await request(app).get('/api/api-tokens')).status).toBe(404);
-		expect((await request(app).get('/api/api-tokens/status')).status).toBe(404);
 		expect((await request(app).post('/api/api-tokens')).status).toBe(404);
+		expect((await request(app).get('/api/api-tokens/whoami')).status).toBe(404);
+	});
+
+	it('the status still demands a session when MCP_ENABLED is off', async () => {
+		state.enabled = false;
+		authenticated = null;
+		expect((await request(app).get('/api/api-tokens/status')).status).toBe(401);
 	});
 
 	it('without session or bearer → 401', async () => {
