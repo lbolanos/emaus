@@ -13,6 +13,11 @@ export class CreateApiToken20261208220000 implements MigrationInterface {
 	name = 'CreateApiToken20261208220000';
 	timestamp = '20261208220000';
 
+	// `down()` drops a table: the repo's migration guard (and the SQLite
+	// rule behind it) requires DROP TABLE to run outside the transaction the
+	// runner would open. `up()` is idempotent, so it can be re-run if it dies.
+	transaction = false as const;
+
 	public async up(queryRunner: QueryRunner): Promise<void> {
 		await queryRunner.query(`
 			CREATE TABLE IF NOT EXISTS "api_token" (
