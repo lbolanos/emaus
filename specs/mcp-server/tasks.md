@@ -470,8 +470,9 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
     retiro. Y no es idempotente a propósito: la clave aleatoria que mandaba no protegía nada y
     en un servidor sin estado no hay id de llamada del que derivar una sin riesgo de repetir
     un pago legítimo.
-  - El cliente hacia el REST tiene plazo de 15 s (el plan lo decía y no estaba), un body que no
-    es JSON responde 400 y no 500, y el nombre del token se acota.
+  - El cliente hacia el REST tiene plazo de 15 s (el plan lo decía y no estaba) y el nombre
+    del token se acota. Un body que no es JSON responde 400: lo arreglaron a la vez esta rama y
+    la ronda 5 de seguridad; al fusionar master (`7757e076`) se conservó la versión de master.
   - El arnés, al pedir un segundo servidor, daba por arrancado al primero: con el MCP
     «apagado» se probaba el encendido. Ahora exige que el hijo siga vivo tras el health.
   - Se ganó una comprobación que faltaba: la escritura por MCP queda en la auditoría de dominio
