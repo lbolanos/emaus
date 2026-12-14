@@ -18,6 +18,7 @@ import { Card } from '@repo/ui';
 import UserActions from '@/components/social/UserActions.vue';
 import AvatarUpload from '@/components/social/AvatarUpload.vue';
 import type { FriendshipStatus } from '@/types/social';
+import { isSafeUrl } from '@/utils/sanitize';
 
 const route = useRoute();
 const router = useRouter();
@@ -37,6 +38,11 @@ const friendshipStatus = computed<FriendshipStatus>(() => {
 const isFriend = computed(() => profile.value?.isFriend || false);
 const isFollowing = computed(() => profile.value?.isFollowing || false);
 const mutualFriendsCount = computed(() => profile.value?.mutualFriendsCount || 0);
+// Only a link with a safe scheme becomes an href, whatever is stored.
+const websiteLink = computed(() => {
+	const url: string | null | undefined = profile.value?.profile?.website;
+	return url && isSafeUrl(url) ? url : undefined;
+});
 
 onMounted(async () => {
 	await loadProfile();
@@ -210,10 +216,10 @@ const getInitials = (name: string) => {
 			</Card>
 
 			<!-- Website Section -->
-			<Card v-if="profile.profile.website" class="p-6">
+			<Card v-if="websiteLink" class="p-6">
 				<h2 class="text-lg font-semibold mb-3">{{ t('social.website') }}</h2>
 				<a
-					:href="profile.profile.website"
+					:href="websiteLink"
 					target="_blank"
 					rel="noopener noreferrer"
 					class="text-primary hover:underline break-all"

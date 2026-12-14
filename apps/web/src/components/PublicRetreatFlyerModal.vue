@@ -57,8 +57,8 @@
                     {{ formatAddress(retreat.house) }}
                   </p>
                   <a
-                    v-if="retreat?.house?.googleMapsUrl"
-                    :href="retreat.house.googleMapsUrl"
+                    v-if="mapLink"
+                    :href="mapLink"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 mt-2 text-xs text-blue-600 hover:text-blue-700 font-medium"
@@ -205,6 +205,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DOMPurify from 'dompurify';
+import { isSafeUrl } from '@/utils/sanitize';
 import {
   Calendar,
   Clock,
@@ -264,6 +265,11 @@ defineEmits<{
 
 // `=== false` para que un payload viejo sin el campo siga mostrando los CTAs.
 const registrationNotOpen = computed(() => props.retreat?.registrationOpen === false);
+// Only a link with a safe scheme becomes an href, whatever is stored.
+const mapLink = computed(() => {
+  const url = props.retreat?.house?.googleMapsUrl;
+  return url && isSafeUrl(url) ? url : undefined;
+});
 
 const { t } = useI18n();
 

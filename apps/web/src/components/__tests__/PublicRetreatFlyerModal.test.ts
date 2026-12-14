@@ -77,3 +77,26 @@ describe('PublicRetreatFlyerModal — retiro anunciado (registrationOpen false)'
 	});
 });
 
+
+describe('PublicRetreatFlyerModal — enlace del mapa', () => {
+	// Un enlace guardado es un dato: solo uno con esquema seguro llega al href.
+	// Un `javascript:` guardado antes de que el esquema lo restringiera no puede
+	// ejecutarse en el volante público.
+	const withMap = (googleMapsUrl: string) => ({ ...RETREAT, house: { name: 'Casa', googleMapsUrl } });
+
+	it('renders the map link when it is a safe URL', () => {
+		const wrapper = mountModal({ retreat: withMap('https://maps.google.com/?q=19.4,-99.1') });
+
+		expect(wrapper.findAll('a[href^="https://maps.google.com/"]')).toHaveLength(1);
+	});
+
+	it.each(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)'])(
+		'never turns %p into an href',
+		(value) => {
+			const wrapper = mountModal({ retreat: withMap(value) });
+
+			expect(wrapper.findAll('a').some((a) => a.attributes('href') === value)).toBe(false);
+			expect(wrapper.html()).not.toContain(value);
+		},
+	);
+});

@@ -218,10 +218,10 @@ describe('InvitationController', () => {
 			);
 		});
 
-		it('should return 400 for password less than 6 characters', async () => {
+		it('should return 400 for password less than 8 characters', async () => {
 			const req = createMockRequest(
 				{ id: 'user-id' },
-				{ displayName: 'John Doe', password: '12345' },
+				{ displayName: 'John Doe', password: '1234567', token: 'some-token' },
 				{ id: 'user-id' },
 			);
 			const res = createMockResponse();
@@ -231,9 +231,33 @@ describe('InvitationController', () => {
 			expect(res.status).toHaveBeenCalledWith(400);
 			expect(res.json).toHaveBeenCalledWith(
 				expect.objectContaining({
-					error: expect.stringContaining('at least 6 characters'),
+					error: expect.stringContaining('at least 8 characters'),
 				}),
 			);
+		});
+
+		it('should return 400 when the invitation token is missing', async () => {
+			const pendingUser = await TestDataFactory.createPendingUserWithInvitation(
+				testRetreat.id,
+				testRole.id,
+			);
+			const req = createMockRequest(
+				{ id: pendingUser.id },
+				{ displayName: 'John Doe', password: 'an-eight-char-pw' },
+				{ id: pendingUser.id },
+			);
+			const res = createMockResponse();
+
+			await controller.acceptInvitation(req, res);
+
+			expect(res.status).toHaveBeenCalledWith(400);
+			expect(res.json).toHaveBeenCalledWith(
+				expect.objectContaining({
+					error: expect.stringContaining('Invitation token is required'),
+				}),
+			);
+			const userRepo = TestDataFactory.getDataSource().getRepository(User);
+			expect((await userRepo.findOne({ where: { id: pendingUser.id } }))?.isPending).toBe(true);
 		});
 
 		it('should return 400 for invalid invitation', async () => {
@@ -264,7 +288,7 @@ describe('InvitationController', () => {
 
 			const req = createMockRequest(
 				{ id: pendingUser.id },
-				{ displayName: 'Jane Doe', password: 'newPassword123' },
+				{ displayName: 'Jane Doe', password: 'newPassword123', token: pendingUser.invitationToken },
 				{ id: pendingUser.id },
 			);
 			const res = createMockResponse();
@@ -273,6 +297,7 @@ describe('InvitationController', () => {
 
 			expect(res.json).toHaveBeenCalledWith(
 				expect.objectContaining({
+					success: true,
 					message: expect.stringContaining('success'),
 					user: expect.objectContaining({
 						id: pendingUser.id,

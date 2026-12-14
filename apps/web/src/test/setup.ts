@@ -509,6 +509,8 @@ vi.mock('lucide-vue-next', () => ({
 	Package: { name: 'Package', template: '<svg></svg>' },
 	PackageCheck: { name: 'PackageCheck', template: '<svg></svg>' },
 	Globe: { name: 'Globe', template: '<svg></svg>' },
+	Facebook: { name: 'Facebook', template: '<svg></svg>' },
+	Instagram: { name: 'Instagram', template: '<svg></svg>' },
 	Briefcase: { name: 'Briefcase', template: '<svg></svg>' },
 	Search: { name: 'Search', template: '<svg></svg>' },
 	X: { name: 'X', template: '<svg></svg>' },

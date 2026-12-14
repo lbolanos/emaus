@@ -1,8 +1,9 @@
-import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import { Strategy as GoogleStrategy, type StrategyOptions } from 'passport-google-oauth20';
 import { Strategy as LocalStrategy } from 'passport-local';
 import passport from 'passport';
 import { DataSource } from 'typeorm';
 import { AppDataSource } from '../data-source';
+import { oauthStateStore } from '../middleware/oauthStateStore';
 import { User } from '../entities/user.entity';
 import { UserRole } from '../entities/userRole.entity';
 import { Role } from '../entities/role.entity';
@@ -11,6 +12,7 @@ import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { getRepositories } from '../utils/repositoryHelpers';
 import { config } from '../config';
 import { v4 as uuidv4 } from 'uuid';
+import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { createHistoryEntry, autoSetPrimaryRetreat } from './retreatParticipantService';
 
@@ -65,6 +67,12 @@ export async function resolveGoogleUser(
 			.getOne();
 
 		if (userByEmail) {
+			// A local account that never verified its email may have been opened
+			// by anyone who typed this address at registration, and whoever did
+			// chose its password. Google just proved the inbox belongs to the
+			// person signing in, so that password stops working here; a new one
+			// can be set afterwards (password change asks for none).
+			const wasUnverified = !userByEmail.emailVerified;
 			userByEmail.googleId = profile.id;
 			userByEmail.photo = profile.photos?.[0]?.value || userByEmail.photo;
 			userByEmail.emailVerified = true;
@@ -73,7 +81,15 @@ export async function resolveGoogleUser(
 			if (profile.displayName && profile.displayName !== userByEmail.displayName) {
 				userByEmail.displayName = profile.displayName;
 			}
+			if (wasUnverified) {
+				userByEmail.password = null;
+			}
 			await repos.user.save(userByEmail);
+			if (wasUnverified) {
+				await linkParticipantsToVerifiedUser(userByEmail, dataSource).catch((error) =>
+					console.error('Error linking participants after Google sign-in:', error),
+				);
+			}
 			return userByEmail;
 		}
 	}
@@ -210,6 +226,65 @@ export async function resolveGoogleUser(
 }
 
 /**
+ * Ties the participant records that carry this account's email to the account,
+ * so the person sees their retreat history and can manage their own record.
+ *
+ * Runs only once the account has proved it owns the inbox — the verification
+ * link, a password reset or Google. At registration it handed a stranger who
+ * typed someone else's email the self-service of that person's record.
+ */
+export async function linkParticipantsToVerifiedUser(
+	user: User,
+	dataSource?: DataSource,
+): Promise<void> {
+	const email = user.email?.toLowerCase().trim();
+	if (!email || !user.emailVerified) return;
+
+	const source = dataSource ?? AppDataSource;
+	const participantRepo = source.getRepository(Participant);
+	const retreatParticipantRepo = source.getRepository(RetreatParticipant);
+	const existing = await participantRepo
+		.createQueryBuilder('participant')
+		.where('LOWER(participant.email) = :email', { email })
+		.getMany();
+	if (existing.length === 0) return;
+
+	if (!user.participantId) {
+		const mostRecent = [...existing].sort(
+			(a, b) => b.registrationDate.getTime() - a.registrationDate.getTime(),
+		)[0];
+		user.participantId = mostRecent.id;
+		await getRepositories(dataSource).user.save(user);
+	}
+
+	for (const participant of existing) {
+		if (!participant.userId) {
+			participant.userId = user.id;
+			await participantRepo.save(participant);
+		}
+	}
+
+	// Also stamp userId on any retreat_participants rows linked to these
+	// participants so /history/my-retreats picks them up.
+	await retreatParticipantRepo
+		.createQueryBuilder()
+		.update(RetreatParticipant)
+		.set({ userId: user.id })
+		.where('userId IS NULL AND participantId IN (:...ids)', { ids: existing.map((p) => p.id) })
+		.execute();
+}
+
+// A throwaway hash to compare against when there is no account (or no
+// password) to check. Generated once per process at the cost User hashes with,
+// so no credential-shaped literal lives in the repository.
+const BCRYPT_ROUNDS = 10;
+let throwawayHash: Promise<string> | null = null;
+const burnPasswordComparison = async (password: string): Promise<void> => {
+	throwawayHash ??= bcrypt.hash(randomBytes(16).toString('hex'), BCRYPT_ROUNDS);
+	await bcrypt.compare(password, await throwawayHash).catch(() => false);
+};
+
+/**
  * Configure passport strategies with a custom DataSource.
  * This allows tests to use a test database while production uses AppDataSource.
  */
@@ -221,13 +296,25 @@ export function configurePassportStrategies(
 
 	// Google OAuth2 Strategy - only register if credentials are configured
 	if (config.google.clientId && config.google.clientSecret) {
+		// State + PKCE, kept in a dedicated cookie: the session cookie is
+		// SameSite=Strict and the browser withholds it on the provider's
+		// redirect back. Without state, a victim's browser can be walked
+		// through the attacker's own sign-in.
+		//
+		// The cast: passport-oauth2 dispatches on arity and, with PKCE on, calls
+		// `store` with the verifier as its second argument; the bundled
+		// declarations only list the shapes without it.
+		const googleOptions: StrategyOptions = {
+			clientID: config.google.clientId,
+			clientSecret: config.google.clientSecret,
+			callbackURL: config.google.callbackUrl,
+			pkce: true,
+			store: oauthStateStore as unknown as StrategyOptions['store'],
+		};
+
 		passportInstance.use(
 			new GoogleStrategy(
-				{
-					clientID: config.google.clientId,
-					clientSecret: config.google.clientSecret,
-					callbackURL: config.google.callbackUrl,
-				},
+				googleOptions,
 				async (accessToken, refreshToken, profile, done) => {
 					try {
 						const user = await resolveGoogleUser(dataSource, profile);
@@ -251,12 +338,14 @@ export function configurePassportStrategies(
 					.where('LOWER(user.email) = :email', { email: normalizedEmail })
 					.getOne();
 
-				if (!user) {
-					return done(null, false, { message: 'Incorrect email or password.' });
-				}
-
-				if (!user.password) {
-					return done(null, false, { message: 'Please log in with Google.' });
+				if (!user || !user.password) {
+					// An unknown account (or one without a password) has to cost
+					// the same as a wrong password; otherwise the response time
+					// says whether an email is registered.
+					await burnPasswordComparison(password);
+					return done(null, false, {
+						message: user ? 'Please log in with Google.' : 'Incorrect email or password.',
+					});
 				}
 
 				const isMatch = await bcrypt.compare(password, user.password);
