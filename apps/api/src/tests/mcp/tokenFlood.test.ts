@@ -8,6 +8,7 @@ import express from 'express';
 import http from 'http';
 import request from 'supertest';
 import * as apiTokenService from '../../services/apiTokenService';
+import { config } from '../../config';
 
 jest.mock('../../services/apiTokenService', () => ({
 	...jest.requireActual('../../services/apiTokenService'),
@@ -31,10 +32,20 @@ const call = (server: http.Server, token: string) =>
 	request(server).post('/api/mcp').set('Authorization', `Bearer ${token}`).send({});
 
 describe('token flood', () => {
+	const wasEnabled = config.mcp.enabled;
+
 	beforeEach(() => {
+		// Set on purpose: the developer's apps/api/.env may say MCP_ENABLED=true,
+		// and CI has no such variable — with the switch off every bearer
+		// request answers 401 and the middleware under test is never reached.
+		config.mcp.enabled = true;
 		forgetTokenFailures();
 		mockedVerify.mockReset();
 		mockedVerify.mockImplementation(async (raw: string) => (raw === GOOD ? { tokenId: 't-1', userId: 'u-1', scopes: ['emaus:read'] } : null));
+	});
+
+	afterEach(() => {
+		config.mcp.enabled = wasEnabled;
 	});
 
 	it('counts only failures, and only for the last minute', () => {
