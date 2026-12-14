@@ -475,6 +475,12 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
     la ronda 5 de seguridad; al fusionar master (`7757e076`) se conservó la versión de master.
   - El arnés, al pedir un segundo servidor, daba por arrancado al primero: con el MCP
     «apagado» se probaba el encendido. Ahora exige que el hijo siga vivo tras el health.
+  - El arnés no soportaba correr sus suites a la vez (el hook pre-push lo hace: corre jest sin
+    `--detectOpenHandles`). El bundle resuelve sus migraciones contra su directorio de trabajo;
+    un arnés que arrancaba mientras otro recompilaba `dist/` no las encontraba por un instante,
+    su verificador lo tomaba como «nada pendiente» y levantaba sobre una base con 85 de las 163
+    migraciones. Ahora cada arnés compila bajo un candado y corre desde una copia privada del
+    bundle, con su propia carpeta de trabajo.
   - Se ganó una comprobación que faltaba: la escritura por MCP queda en la auditoría de dominio
     con canal `mcp` y el id del token (criterio 4).
 - **R10 no se implementó (decisión, 2026-12-14):** con A1 todo titular de token es superadmin o

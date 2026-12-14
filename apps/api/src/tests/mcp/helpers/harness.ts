@@ -8,7 +8,7 @@
  *   startHarnessApi() → { base, dbFile, child, stop() }
  */
 import { ChildProcess, spawn, spawnSync } from 'child_process';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import fs from 'fs';
 import http from 'http';
 import net from 'net';
@@ -19,7 +19,87 @@ import { TOKEN_PREFIX } from '@/services/apiTokenService';
 
 export const API_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
 const MIGRATIONS_DIR = path.join(API_ROOT, 'src', 'migrations', 'sqlite');
+const DIST_DIR = path.join(API_ROOT, 'dist');
 const BOOT_TIMEOUT_MS = 120_000;
+
+/**
+ * Every harness of this checkout builds into the same apps/api/dist, and jest
+ * may run the harness suites side by side (the pre-push hook does: it runs
+ * jest without `--detectOpenHandles`, which is what keeps the others in
+ * line). Passed on 2026-12-14 in the pre-push run, like this: harness B
+ * booted while harness A rebuilt dist, the bundle did not find its migrations
+ * directory for a moment, its verifier took that as "nothing pending", and B
+ * came up on a database with 85 of the 163 migrations.
+ *
+ * So: one build at a time (a lock directory in the temp dir, atomic to
+ * create), and each harness runs from a PRIVATE COPY of what it built, with
+ * that copy's folder as its working directory. The bundle resolves its
+ * migrations (and a few seed files) against the working directory, so a
+ * private copy alone would not do: nobody can rebuild under a running
+ * harness.
+ */
+const LOCK_DIR = path.join(
+	os.tmpdir(),
+	`emaus-mcp-harness-${createHash('sha1').update(API_ROOT).digest('hex').slice(0, 12)}.lock`,
+);
+const LOCK_WAIT_MS = 10 * 60_000;
+/** Older than that, the lock was left by a run that died. */
+const STALE_LOCK_MS = 10 * 60_000;
+
+async function withBuildLock<T>(critical: () => T): Promise<T> {
+	const deadline = Date.now() + LOCK_WAIT_MS;
+	for (;;) {
+		try {
+			fs.mkdirSync(LOCK_DIR);
+			break;
+		} catch (error: any) {
+			if (error.code !== 'EEXIST') throw error;
+			const age = Date.now() - fs.statSync(LOCK_DIR).mtimeMs;
+			if (age > STALE_LOCK_MS) {
+				// Renaming takes a stale lock from exactly one of the waiters:
+				// removing it outright would also remove a fresh one.
+				try {
+					const gone = `${LOCK_DIR}.stale.${process.pid}`;
+					fs.renameSync(LOCK_DIR, gone);
+					fs.rmSync(gone, { recursive: true, force: true });
+				} catch {
+					// Somebody else took it: fall through and look again.
+				}
+				continue;
+			}
+			if (Date.now() > deadline) {
+				throw new Error(`another harness has held the build lock for more than ${LOCK_WAIT_MS / 60_000} minutes`);
+			}
+			await new Promise((resolve) => setTimeout(resolve, 250));
+		}
+	}
+	try {
+		return await critical();
+	} finally {
+		fs.rmSync(LOCK_DIR, { recursive: true, force: true });
+	}
+}
+
+/**
+ * Builds dist/ from the current source (a stale bundle would test stale
+ * code), takes a private copy of it under `scratchDir`, and links next to it
+ * what the bundle looks up around itself. Returns the folder to run from.
+ */
+async function buildPrivateRoot(scratchDir: string): Promise<string> {
+	return withBuildLock(() => {
+		const run = spawnSync('pnpm', ['run', 'build'], { cwd: API_ROOT, encoding: 'utf8' });
+		if (run.status !== 0 || !fs.existsSync(path.join(DIST_DIR, 'index.js'))) {
+			throw new Error(`api build failed (exit ${run.status}):\n${(run.stderr || run.stdout).slice(-3000)}`);
+		}
+		fs.cpSync(DIST_DIR, path.join(scratchDir, 'dist'), { recursive: true });
+		// Node resolves packages from the bundle's own folder upwards, and the
+		// bundle reads the seed files of `src/` against its working directory.
+		for (const entry of ['node_modules', 'src']) {
+			fs.symlinkSync(path.join(API_ROOT, entry), path.join(scratchDir, entry), 'dir');
+		}
+		return scratchDir;
+	});
+}
 
 /**
  * Migrations bound to rows of the production lineage: each one throws on a
@@ -52,14 +132,6 @@ export interface HarnessOptions {
 	 * slow and would trip the ceilings; limits.setup.test.ts turns them on.
 	 */
 	rateLimits?: boolean;
-}
-
-/** Builds dist/ from the current source: a stale bundle would test stale code. */
-function buildApi(): void {
-	const run = spawnSync('pnpm', ['run', 'build'], { cwd: API_ROOT, encoding: 'utf8' });
-	if (run.status !== 0 || !fs.existsSync(path.join(API_ROOT, 'dist', 'index.js'))) {
-		throw new Error(`api build failed (exit ${run.status}):\n${(run.stderr || run.stdout).slice(-3000)}`);
-	}
 }
 
 export function listMigrations(): MigrationFile[] {
@@ -203,8 +275,9 @@ const settlesWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
 export async function startHarnessApi(options: HarnessOptions = {}): Promise<HarnessApi> {
 	const mcpEnabled = options.mcpEnabled ?? true;
 	const rateLimits = options.rateLimits ?? false;
-	buildApi();
 	const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emaus-mcp-harness-'));
+	const root = await buildPrivateRoot(scratchDir);
+	const bundle = path.join(root, 'dist', 'index.js');
 	const dbFile = path.join(scratchDir, 'harness.sqlite');
 	const logFile = path.join(scratchDir, 'api.log');
 	const logFd = fs.openSync(logFile, 'a');
@@ -239,8 +312,8 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 	// skip gets ONE retry (a boot that applied everything can still exit on
 	// the pending threshold above); a second one is a real startup failure.
 	for (let idleRetries = 0; ; ) {
-		const child = spawn(process.execPath, [path.join(API_ROOT, 'dist', 'index.js')], {
-			cwd: API_ROOT,
+		const child = spawn(process.execPath, [bundle], {
+			cwd: root,
 			env: harnessEnv(port, dbFile, mcpEnabled, rateLimits),
 			stdio: ['ignore', logFd, logFd],
 		});
