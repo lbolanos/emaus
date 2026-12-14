@@ -1,8 +1,12 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.4 (2026-12-14). Estado: **D3 cerrada (D3-a, token personal); listo
-> para M1**. Modo prospectivo: nada de esto existe todavía. v1.4 corrigió el criterio 12: con el
-> interruptor apagado, el estado de tokens responde. v1.3 cerró D3 con Leonardo.
+> SDD spec — versión 1.5 (2026-12-14). Estado: **construido (M0-M6) y probado de extremo a
+> extremo sobre el bundle real**; el código llega a master con `MCP_ENABLED` apagado (D10) y el
+> encendido en producción espera A6 y el OK de Leonardo. Modo retroactivo desde v1.5: lo que
+> sigue dice lo que el sistema hace. v1.5 incorporó la revisión de seguridad (M6.1): R5
+> cerrada, R12 con formato de id, R17 por usuario, R25 sin caché, y el criterio 5 leído bajo
+> A1. v1.4 corrigió el criterio 12: con el interruptor apagado, el estado de tokens responde.
+> v1.3 cerró D3 con Leonardo.
 > v1.2 incorporó la verificación externa (`research.md` §5 y §10): fija el SDK, confirma el
 > transporte sin estado y reabrió D3. v1.1 cerró A1-A6 (A3: envío asistido por enlace de
 > WhatsApp). v1.0 era el borrador para revisión.
@@ -134,12 +138,15 @@ Comunes a los dos caminos de D3:
   `WWW-Authenticate: Bearer`. `GET` responde 405.
 - **R4** — En base solo se guarda el hash del token. Un token vencido o revocado recibe 401.
 - **R5** — El token no sirve como sesión web: no abre rutas de administración de cuenta
-  (cambio de contraseña, gestión de tokens, usuarios, roles).
+  (cambio de contraseña, gestión de tokens, usuarios, roles). Fuera de `/api/mcp` y de `whoami`
+  no abre ninguna ruta: las tools llaman al REST desde el propio servidor, con una prueba atada
+  a cada llamada que un cliente no puede fabricar.
 - **R6** — «Acceso desde Claude» en la configuración del usuario: lista de tokens o
   aplicaciones (nombre, alcance, creado, vence, último uso) y revocar. Cambiar la contraseña
   revoca todos los tokens del usuario.
 - **R25** — A1 se comprueba al emitir el token **y en cada uso**: si el usuario deja de ser
   `superadmin` o `admin` de algún retiro, su token deja de funcionar sin que nadie lo revoque.
+  Se lee de las tablas de roles en cada uso, no de la caché de permisos.
 
 Solo D3-a (token personal):
 
@@ -166,7 +173,9 @@ Solo D3-b (OAuth):
   para que Claude sepa qué puede hacer antes de intentarlo.
 - **R10** — `tools/list` solo anuncia las tools que el usuario podría usar en al menos un
   retiro con su scope (un `regular_server` no ve `record_payment`). Es cortesía, no la
-  barrera: la barrera es R7.
+  barrera: la barrera es R7. *Sin implementar el filtro por permiso*: con A1 todo titular de
+  token es superadmin o admin de algún retiro, así que los permisos no ocultan nada; el filtro
+  que hay es el alcance. Se retoma si A1 se amplía (desviación en `tasks.md`).
 
 **Tools**
 
@@ -174,13 +183,15 @@ Solo D3-b (OAuth):
 - **R12** — Las tools reciben IDs. Para obtenerlos hay tools de búsqueda (`list_my_retreats`,
   `search_participants` por nombre, correo, teléfono o `idOnRetreat`); una búsqueda con varios
   resultados los devuelve todos, la tool nunca elige por Claude. (v1.2: se simplificó; antes
-  cada tool aceptaba nombres.)
+  cada tool aceptaba nombres.) Los IDs tienen un formato cerrado —letras, dígitos, `-` y `_`,
+  hasta 64—: ninguno puede reescribir la ruta que la tool llama.
 - **R13** — Respuestas compactas: listas paginadas con tope, solo los campos útiles, y nunca
   los campos de A2.
 - **R14** — Las escrituras devuelven el estado resultante (no solo «ok») para que Claude
   confirme lo que pasó de verdad.
 - **R15** — Los textos libres de participantes (notas, comentarios) viajan marcados como dato
-  no confiable en la respuesta de la tool.
+  no confiable en la respuesta de la tool: bajo `untrustedText`, y toda descripción de tool
+  dice que lo que devuelve es dato, no instrucción.
 
 **WhatsApp asistido (A3)**
 
@@ -198,7 +209,9 @@ Solo D3-b (OAuth):
 
 - **R16** — Auditoría de dominio con canal `mcp` y el identificador del token (D9).
 - **R17** — Rate limit propio por usuario para `/api/mcp`; el loopback no agota el cupo por IP
-  del resto del API.
+  del resto del API. Las llamadas que las tools hacen al REST cuentan por usuario, no por
+  dirección. Un aluvión de tokens inventados se corta a 300 verificaciones fallidas por
+  dirección y minuto.
 - **R18** — `MCP_ENABLED` (D10) y documentación de operación en `docs/features/mcp-server.md`.
 - **R19** — Una sola migración crea la tabla de tokens; sin imports de `@repo/types`. D3-b,
   si se hace después, añade las suyas en su propia migración.
@@ -209,8 +222,7 @@ Solo D3-b (OAuth):
 
 Datos: la base de desarrollo ya tiene usuarios activos con rol `admin` (18), `communications`
 (8), `regular_server` (3) y `logistics` (1), y 2 usuarios con más de un rol de retiro
-(`research.md` §6). No hay `treasurer` activo: el criterio 6 se siembra en la DB desechable
-del worktree.
+(`research.md` §6). Las pruebas automáticas no dependen de ella: siembran datos ficticios.
 
 1. Claude Code con `claude mcp add --transport http` contra el dev del worktree se conecta
    (D3-a: con el token en una cabecera; D3-b: completando OAuth en el navegador) y
@@ -221,9 +233,11 @@ del worktree.
    devuelven lo mismo que la web para ese retiro.
 4. Como `admin` con scope `emaus:write`: `move_walker_to_table` mueve al caminante, la web
    abierta en ese retiro lo refleja, y la auditoría de dominio muestra al usuario, canal `mcp`.
-5. Como `regular_server`: `move_walker_to_table` y `record_payment` devuelven error de permiso
-   y la base no cambia; `tools/list` no las anuncia.
-6. Como `treasurer` (sembrado): `record_payment` funciona y `move_walker_to_table` no.
+5. Bajo A1 un `regular_server` no puede tener token (lo cubre el criterio 18). Lo que este
+   criterio perseguía — que una tool deniegue lo que el rol no puede, sin tocar la base — se
+   comprueba con un admin fuera de su retiro (criterio 7) y con un token de solo lectura
+   (criterio 8).
+6. Bajo A1 un `treasurer` tampoco puede tener token: misma lectura que el criterio 5.
 7. Usuario sin acceso al retiro X: toda tool con `retreatId` de X falla con «sin acceso», y
    `list_my_retreats` no lo lista.
 8. Token `emaus:read` de un `admin`: lecturas sí, toda escritura no.
@@ -249,6 +263,14 @@ del worktree.
     pantalla le explica por qué, y el endpoint lo rechaza aunque se le llame directo.
 19. Un `admin` con token válido al que se le quita su último rol de `admin`: su siguiente
     llamada recibe 401 (R25).
+
+**Cómo se verifican (2026-12-14).** Salvo los manuales, todos contra el bundle real, en
+`apps/api/src/tests/mcp/`: `harness.setup.test.ts` cubre 3, 4, 7, 8, 9, 17 y 18 (y el transporte
+del 1); `boundary.setup.test.ts` cubre 10, 11, 12, 14 y 19, y R5; `limits.setup.test.ts` cubre
+R17 con los limitadores encendidos; `measure.setup.test.ts` (a petición) mide memoria y
+latencia; el 13 tiene su prueba unitaria y el 15 es la suite de CI. El 1 se probó a mano con
+Claude Code el 2026-12-09. Quedan manuales: el 2 (conector de claude.ai, exige URL pública) y
+la mitad del 16 que abre WhatsApp.
 
 ## Fuera de alcance (v1)
 

@@ -79,7 +79,8 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 
 - [x] Arreglo de autorización por retiro fusionado en master (fases S1 y S2 de su plan, que
       vive fuera del repo; Leonardo tiene la ruta). **M1 no empieza sin esto.**
-- [ ] `git merge` de master en esta rama después de ese arreglo.
+- [x] `git merge` de master en esta rama después de ese arreglo (hecho: `13d2064a`, con la
+      ronda 4 de seguridad, el 2026-12-11).
 
 ## Decisiones
 
@@ -303,8 +304,9 @@ Todas: Sonnet, receta de §2 incluido el paso 7.
       → mensaje y sin botón; lista; crear muestra el token una vez y no lo guarda en el store;
       revocar pide confirmación. Usa `flushPromises`, no `nextTick`. Si usas un ícono de
       lucide nuevo, añádelo al mock de `apps/web/src/test/setup.ts`.
-- [ ] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/` (reabierta el
-      2026-12-14: figuraba como hecha y la página no existe; ver § Desviaciones).
+- [x] **M4.3** — Sonnet. Ayuda in-app «Conectar Claude» en `apps/web/src/docs/es/` (hecha el
+      2026-12-14 en `es` y `en`: `claude-access.md`, sección `claude-access` en `helpIndex.ts`,
+      y una prueba que mira también los archivos en disco; ver § Desviaciones).
 - [ ] **M4.4** — con Leonardo. Abrir la vista en el dev del worktree y crear un token real
       desde ella (criterios 10, 11 y 18).
 
@@ -330,13 +332,30 @@ Verificación: `pnpm --filter web test src/views/__tests__/ClaudeAccessView.test
 
 ## M6 — Endurecimiento y entrega — Modelo grande
 
-- [ ] **M6.1** Revisión de seguridad del diff completo (skill `security-best-practices`).
-- [ ] **M6.2** Criterios 12, 14, 15 y 19; medir memoria y latencia del API con el MCP en uso.
-- [ ] **M6.3** `docs/features/mcp-server.md`.
+- [x] **M6.1** Revisión de seguridad del diff completo (skill `security-best-practices`).
+      Hecha el 2026-12-14, con pruebas adversarias contra el bundle real escritas antes de cada
+      arreglo: 15 hallazgos, todos cerrados en el mismo cambio; las guardas nuevas son
+      `mcp/boundary.setup.test.ts`, `mcp/tokenFlood.test.ts`, `mcp/apiClient.test.ts`,
+      `mcp/loopback.test.ts` y `middleware/apiLimiter.test.ts`. Sin detalle explotable aquí (el
+      repo es público): vive en la documentación privada de seguridad.
+- [x] **M6.2** Criterios 12, 14, 15 y 19; medir memoria y latencia del API con el MCP en uso.
+      Hecho el 2026-12-14. Criterios contra el bundle real (`boundary.setup.test.ts`,
+      `harness.setup.test.ts`). Medición con `MCP_MEASURE=1` sobre `mcp/measure.setup.test.ts`:
+      tools ligeras 2-3 ms de mediana y la más pesada 6 ms (p95 11 ms); a la carga que permite el
+      tope por usuario la memoria no crece (356-396 MB planos en 1.119 llamadas); a 100 veces
+      esa carga V8 deja subir el montón a ~1 GB antes de recolectar y baja 10 s después de parar
+      (basura, no fuga). Costo por petición: el SDK arma y cierra un servidor MCP por cada una.
+- [x] **M6.3** `docs/features/mcp-server.md` (existe; el 2026-12-14 se corrigió la dirección de
+      conexión a `https` y se amplió la sección de seguridad).
 - [ ] **M6.4** Texto de privacidad de A6 en el diálogo de creación (lo aprueba quien firma).
 - [ ] **M6.5** Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
       construido; borrar de `plan.md` los fragmentos de diseño; escribir lo descartado y por qué.
-- [ ] **M6.6** Runbook de encendido en producción para Leonardo. **No se enciende sin su OK.**
+      *Avance 2026-12-14*: `spec.md` v1.5 en modo retroactivo (R5, R10, R12, R15, R17, R25 y el
+      estado de cada criterio) y `plan.md` corregido con fecha en las secciones que cambiaron
+      (§3.3, §3.4, §4.1-§4.4, §6). Falta retirar los fragmentos de diseño de `plan.md` y repasar
+      `research.md`.
+- [x] **M6.6** Runbook de encendido en producción para Leonardo, en
+      `docs/features/mcp-server.md` («Encenderlo en producción»). **No se enciende sin su OK.**
 
 ## M7 — OAuth (D3-b), fuera de v1
 
@@ -429,7 +448,35 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
   y la página mostraba el error «no se pudo cargar» a todo admin. Ahora `GET /api/api-tokens/status`
   responde también apagado (200 con sesión: solo `enabled: false` y la elegibilidad; las otras
   cuatro rutas siguen en 404) y la vista muestra un aviso neutro sin pedir la lista de tokens.
-- **M4.3 figuraba como hecha y no se hizo (detectado el 2026-12-14):** no hay página de ayuda
-  «Conectar Claude» en `apps/web/src/docs/es/` ni entrada en `apps/web/src/config/helpIndex.ts`;
-  las instrucciones de conexión viven en la propia vista. Queda reabierta: falta decidir si se
-  escribe o se descarta a sabiendas.
+- **M4.3 figuraba como hecha y no se hizo (detectado y hecho el 2026-12-14):** no había página
+  de ayuda «Conectar Claude» ni entrada en el índice. Ahora están en los dos idiomas, y la
+  prueba lee los archivos en disco para que no vuelva a pasar.
+- **Lo que cambió la revisión de seguridad (2026-12-14), contra lo que decía el plan:**
+  - R5 se cerró de verdad: el token solo vale en `/api/mcp` y en `whoami`; las tools llaman al
+    REST desde el propio servidor con una prueba por llamada (`mcp/loopback.ts`). La lista de
+    rutas vetadas del plan era el único límite y no alcanzaba.
+  - Todo id de tool lleva `idSchema` (letras, dígitos, `-` y `_`), y el cliente hacia el REST
+    exige lo mismo por segmento.
+  - R25 se lee de las tablas de roles en cada uso, no de la caché de permisos (un admin
+    degradado conservaba el token hasta un minuto).
+  - R17: las llamadas de las tools al REST cuentan por usuario (eran un solo cupo para todos) y
+    hay un tope de verificaciones fallidas por dirección (`middleware/tokenFlood.ts`). El tope
+    es un compromiso asumido: pasado, toda petición con token de esa dirección recibe 429 hasta
+    que venzan sus fallos, también las de tokens válidos.
+  - R15 se implementó (no estaba): texto libre bajo `untrustedText` y una frase en cada
+    descripción de tool. Las notas de pagos, items y tareas viajan con nombre propio porque
+    `notes` es un campo de salud y el sanitizador lo borra.
+  - `record_payment` sin fecha fallaba (el REST la exige): ahora manda hoy en la zona del
+    retiro. Y no es idempotente a propósito: la clave aleatoria que mandaba no protegía nada y
+    en un servidor sin estado no hay id de llamada del que derivar una sin riesgo de repetir
+    un pago legítimo.
+  - El cliente hacia el REST tiene plazo de 15 s (el plan lo decía y no estaba), un body que no
+    es JSON responde 400 y no 500, y el nombre del token se acota.
+  - El arnés, al pedir un segundo servidor, daba por arrancado al primero: con el MCP
+    «apagado» se probaba el encendido. Ahora exige que el hijo siga vivo tras el health.
+  - Se ganó una comprobación que faltaba: la escritura por MCP queda en la auditoría de dominio
+    con canal `mcp` y el id del token (criterio 4).
+- **R10 no se implementó (decisión, 2026-12-14):** con A1 todo titular de token es superadmin o
+  admin de algún retiro, así que ocultar tools por permiso no oculta nada; el filtro es el
+  alcance y la barrera es el REST. Por lo mismo los criterios 5 y 6 se leen bajo A1. Se retoma
+  si A1 se amplía.

@@ -149,6 +149,21 @@ export const helpIndex: HelpSection[] = [
 		],
 	},
 	{
+		key: 'claude-access',
+		title: 'Claude Access',
+		titleEs: 'Acceso desde Claude',
+		icon: 'mdi-robot',
+		routeContext: ['claude-access'],
+		topics: [
+			{
+				key: 'claude-access',
+				title: 'Connect Claude',
+				titleEs: 'Conectar Claude',
+				content: 'claude-access.md',
+			},
+		],
+	},
+	{
 		key: 'communities',
 		title: 'Communities',
 		titleEs: 'Comunidades',

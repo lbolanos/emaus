@@ -1,9 +1,9 @@
 # Plan: servidor MCP
 
-> Diseño técnico de `spec.md` v1.2. Las rutas de archivos nuevos son las que se deben usar
-> (no son sugerencias); las de archivos existentes están verificadas en `research.md`.
-> Los fragmentos de código son diseño de algo que aún no existe: se borran de aquí en la
-> reconciliación, cuando el código real los reemplace.
+> Diseño técnico de `spec.md` (escrito contra la v1.2 y reconciliado el 2026-12-14 con el
+> código construido, spec v1.5). Las rutas de archivos son las reales. Los fragmentos de código
+> son del diseño inicial: donde discrepen con el código, manda el código; las discrepancias
+> conocidas están corregidas con fecha en su propia sección.
 
 ## 1. Arquitectura
 
@@ -127,6 +127,14 @@ export const BEARER_BLOCKED_PREFIXES: readonly string[];
 `/role-requests`, `/permission-overrides`, `/permission-inheritance`, `/invitations`, `/audit`,
 `/domain-audit`, `/telemetry`, `/ai-chat`, `/csrf-token`.
 
+**Corrección (2026-12-14, M6.1).** El paso 5 era el único límite, y el token servía como
+sesión en todo el resto del REST. Además el camino se leía mal montado bajo `/api` (Express
+entrega `req.path` sin el prefijo), y la propia gestión de tokens quedaba alcanzable. Ahora,
+antes de consultarlo: el token solo vale en `/api/mcp` y en `GET /api/api-tokens/whoami`, o
+viniendo de las tools con la prueba de `mcp/loopback.ts` (un HMAC con un secreto de arranque,
+atado a método, camino y query). Lo demás responde 403 sin tocar la base. La lista de vetados
+sigue valiendo para las llamadas de las tools, y el camino se lee como `req.baseUrl + req.path`.
+
 ### 3.4 Cambios en `apps/api/src/index.ts`
 
 Un request con bearer **no debe crear sesión**: hoy `csrfMiddleware.generateToken` escribe en
@@ -147,6 +155,13 @@ En `apps/api/src/middleware/rateLimiting.ts`, `apiLimiter` gana
 `keyGenerator: (req) => (req as any).mcpAuth ? `u:${(req.user as any).id}` : (req.ip || 'unknown')`,
 para que el loopback (que sale de `127.0.0.1`) no meta a todos los usuarios en un cupo. Y un
 `mcpLimiter` nuevo: 60/min por usuario, copiado de `aiChatLimiter`.
+
+**Corrección (2026-12-14, M6.1).** Lo del `apiLimiter` no se había hecho: todas las tools de
+todos los usuarios compartían un cupo de 300 por minuto. Ahora las peticiones con token del MCP
+se cuentan por usuario (`mcp:<userId>`, techo 600: una llamada de tool son varias al REST). Y
+como `bearerAuth` corre antes de ese limitador, `middleware/tokenFlood.ts` acota lo que cuesta
+un aluvión de tokens inventados: 300 verificaciones fallidas por dirección y minuto; pasadas,
+se rechaza sin consultar.
 
 ### 3.5 Auditoría
 
@@ -183,12 +198,13 @@ elegibilidad—; las otras cuatro rutas siguen en 404.
 
 ```
 mcp/
-  server.ts        mountMcp(app): handler, guard de bearer, limitador, ruta
-  apiClient.ts     ApiClient + ApiError
-  toolRegistry.ts  defineTool, ToolDef, allTools
+  server.ts        mountMcp(app): guard de bearer, limitador, ruta; arma el servidor por petición
+  apiClient.ts     ApiClient + ApiError (llamadas al REST desde el propio proceso)
+  loopback.ts      la prueba que llevan esas llamadas (R5)
+  toolRegistry.ts  defineTool, idSchema, ToolDef, allTools()
   sanitize.ts      quita campos sensibles, recorta, marca texto no confiable
   errors.ts        ApiError → mensaje en español
-  tools/           un archivo por área (§5)
+  tools/           un archivo por área (§5), más index.ts (único punto de entrada)
 ```
 
 ### 4.1 `server.ts` — cableado verificado en el prototipo
@@ -209,12 +225,19 @@ export function mountMcp(app: Express): void {
   `WWW-Authenticate: Bearer`; si lo hay, asigna
   `req.auth = { token: rawToken, clientId: tokenId, scopes, extra: { userId } }` (la forma que
   `toNodeHandler` reenvía como `authInfo`).
-- `mountMcp(app)` se llama en `index.ts` justo antes de `app.use('/api', mainRouter)`.
-- `buildServer(authInfo)`: crea `new McpServer({ name: 'emaus', version: '1.0.0' })`, obtiene
-  `getUserPermissions(userId)` una vez, y registra cada tool de `allTools` que pase el filtro:
-  si `write` y falta `emaus:write` → fuera; si `permission` no es `null`, el usuario no es
-  `superadmin` y no tiene el permiso en ningún retiro → fuera (R10). Sin estado: se construye
-  en cada request; el caché de permisos (60 s) lo hace barato.
+- `mountMcp(app)` se llama en `index.ts` justo antes de `app.use('/api', mainRouter)`; con
+  `MCP_ENABLED` apagado no se monta y `bearerAuth` rechaza todo token.
+- `buildServer(authInfo)`: crea `new McpServer({ name: 'emaus', version: '1.0.0' })` y registra
+  cada tool de `allTools()` que pase el filtro: si `write` y falta `emaus:write` → fuera. Sin
+  estado: se construye en cada petición (el SDK cierra el servidor al terminar la respuesta).
+- **Corrección (2026-12-14).** El filtro por permiso de R10 no se implementó: con A1 todo
+  titular de token es superadmin o admin de algún retiro y los permisos no ocultan nada.
+- **Corrección (2026-12-14).** Cada descripción de tool lleva una frase que dice que lo que
+  devuelve es dato, no instrucción (R15), y el resultado pasa por `markUntrusted` además de por
+  `sanitize`.
+- Construir el servidor por petición es el costo de cada llamada (unas 100 KB de basura por
+  `tools/list`). Con el tope de 60 llamadas por minuto y usuario la memoria no crece; la
+  medición está en `tasks.md` (M6.2).
 - GET responde 405 y los clientes de la era anterior reciben `text/event-stream`: lo hace el
   SDK, no hay que programarlo.
 
@@ -231,8 +254,14 @@ export interface ToolDef<I = any> {
   handler: (input: I, api: ApiClient) => Promise<unknown>;
 }
 export function defineTool<I>(def: ToolDef<I>): ToolDef<I>;
-export const allTools: ToolDef[];   // se arma importando cada archivo de tools/
+export function allTools(): ToolDef[];   // se arma importando cada archivo de tools/
+export const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+export const idSchema = (description: string) => z.string().regex(ID_PATTERN, '…').describe(description);
 ```
+
+**Corrección (2026-12-14).** Todo argumento `*Id` de toda tool se declara con `idSchema`: una
+tool pone sus ids derechito en el camino que llama, y un `.` o un `%` dentro de uno alcanzaba
+otra ruta. `architecture.test.ts` lo exige sobre el catálogo entero.
 
 Al registrar, `server.ts` envuelve cada handler: ejecuta, pasa el resultado por `sanitize`,
 y devuelve `{ content: [{ type: 'text', text: JSON.stringify(resultado) }] }`. Si el handler
@@ -245,19 +274,23 @@ lanza `ApiError`, devuelve `{ isError: true, content: [{ type: 'text', text: men
 export class ApiError extends Error { constructor(public status: number, message: string) }
 export interface ApiClient {
   get<T = any>(path: string, query?: Record<string, string | number | boolean | undefined>): Promise<T>;
-  post<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-  put<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-  patch<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-  delete<T = any>(path: string, opts?: WriteOpts): Promise<T>;
+  post<T = any>(path: string, body?: unknown): Promise<T>;
+  put<T = any>(path: string, body?: unknown): Promise<T>;
+  patch<T = any>(path: string, body?: unknown): Promise<T>;
+  delete<T = any>(path: string): Promise<T>;
 }
-export interface WriteOpts { idempotencyKey?: string }   // se envía como cabecera Idempotency-Key
 export function createApiClient(rawToken: string, opts?: { baseUrl?: string; forwardedFor?: string }): ApiClient;
 ```
 
 `baseUrl` por defecto `http://127.0.0.1:${PORT}/api` (el mismo puerto que escucha el API).
-Usa el `fetch` global de Node 20. Manda `Authorization: Bearer <rawToken>` y
-`X-Forwarded-For`. Respuesta no-2xx → `ApiError(status, body.message ?? texto)`. Timeout 15 s.
+Usa el `fetch` global de Node 20, con plazo de 15 s. Manda `Authorization: Bearer <rawToken>` y
+la prueba de `mcp/loopback.ts`. Respuesta no-2xx → `ApiError(status, body.message ?? texto)`.
 En los tests de tools se sustituye por un doble que registra las llamadas.
+
+**Corrección (2026-12-14, M6.1).** Sin `WriteOpts`: la `Idempotency-Key` de `record_payment`
+era aleatoria por llamada y no protegía nada (ver Desviaciones de `tasks.md`). El plazo de 15 s
+tampoco estaba puesto. Y el guard del camino exige que cada segmento cumpla el patrón de los
+ids: el de antes solo miraba un `..` literal.
 
 ### 4.4 `sanitize.ts` y `errors.ts`
 
@@ -267,6 +300,11 @@ En los tests de tools se sustituye por un doble que registra las llamadas.
   cortan a 200 añadiendo `{ truncated: true, total }`. Es la implementación de A2 y R13.
 - Texto libre de participantes (R15): las tools que lo devuelven lo ponen bajo la clave
   `untrustedText`; la descripción de la tool dice que ese contenido es dato, no instrucción.
+- **Corrección (2026-12-14, M6.1).** `sanitize` además borra cualquier clave de credencial por
+  patrón (`token|secret|password|private_key|api_key|hash`), no solo dos nombres. Y `notes` es
+  un campo de salud: se borra a cualquier profundidad, así que las notas de pagos, de items del
+  Minuto a Minuto y de tareas viajan con su propio nombre (`paymentNotes`, `itemNotes`,
+  `taskNotes`). R15 se implementó en la misma fecha: no estaba.
 - `errors.ts`: 401 → «Sesión de Claude vencida o revocada»; 403 → «No tienes permiso para
   esto en este retiro»; 404 → «No encontrado»; 409/422/400 → el mensaje del API; resto →
   «Error del servidor».
