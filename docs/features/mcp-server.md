@@ -6,8 +6,9 @@
 ## Qué es
 
 Servidor MCP montado en el API (`/api/mcp`, specs/mcp-server): Claude consulta y opera los
-retiros donde el usuario es admin, con los mismos permisos que la web. El catálogo son 39 tools
-(17 lectura, 12 escritura núcleo, 8 coordinación, 2 WhatsApp asistido).
+retiros donde el usuario es admin, con los mismos permisos que la web. El catálogo son 39 tools:
+18 de lectura y 21 de escritura (12 núcleo, 8 de coordinación y 1 de WhatsApp asistido); la lista
+con su ruta REST está en `specs/mcp-server/plan.md` §5.
 
 ## Activarlo y apagarlo
 
@@ -64,8 +65,10 @@ una base construida desde cero con las migraciones reales y con datos ficticios,
 tools contra el API real (~6 s); no necesita ninguna base de desarrollo, así que corre igual en
 CI. `boundary.setup.test.ts` hace lo mismo con la frontera del token: qué responde el REST a un
 token válido fuera del MCP, qué hacen las tools con un id hostil, la revocación, el vencimiento y
-el MCP apagado. Las suites de contrato de cada tool usan un cliente simulado y aceptan cualquier
-petición: lo que prueba que una tool llama la ruta correcta con la forma correcta es el arnés.
+el MCP apagado. `limits.setup.test.ts` lo repite con los limitadores encendidos. Las suites de
+contrato de cada tool usan un cliente simulado y aceptan cualquier petición: lo que prueba que una
+tool llama la ruta correcta con la forma correcta es el arnés. Para medir memoria y latencia,
+`MCP_MEASURE=1 pnpm --filter api test -- src/tests/mcp/measure.setup.test.ts`.
 
 ## Encenderlo en producción
 
@@ -97,6 +100,19 @@ Pasos:
      `whoami`, `list_my_retreats` y una lectura de su retiro.
    - Un token de **lectura y escritura**; registrar un pago pequeño de prueba y verlo en la web
      y en la auditoría de dominio con canal `mcp`.
+   - La respuesta en streaming a través de nginx, que es lo único que no se pudo probar antes
+     (`specs/mcp-server/research.md` §9). Con el token de solo lectura:
+
+     ```bash
+     curl -s https://emaus.cc/api/mcp \
+       -H "Authorization: Bearer <tu-token>" \
+       -H 'Content-Type: application/json' \
+       -H 'Accept: application/json, text/event-stream' \
+       -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"whoami","arguments":{}}}'
+     ```
+
+     Debe responder `event: message` y, debajo, `data: {…}` con el usuario. Cortado, vacío o
+     con HTML: revisar `proxy_buffering` y `proxy_read_timeout` del `location /api`.
    - Revocar los dos: la llamada siguiente recibe 401.
 5. Los primeros días: memoria del API en `pm2 monit` (pm2 lo reinicia al pasar de 700 MB), y
    los 429 en sus logs. Lo medido en local está en `specs/mcp-server/tasks.md` (M6.2).

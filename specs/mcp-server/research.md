@@ -189,7 +189,8 @@ Consulta sobre una copia de solo lectura de la base de desarrollo (2026-12-08):
 - **Orden de routers**: lo nuevo se monta antes de `shirtTypeRoutes` en `routes/index.ts`.
 - **Migraciones**: una sola, SQL plano, sin `@repo/types`.
 - **Rate limit por IP**: el loopback sale de `127.0.0.1`; sin tratarlo, todos los usuarios de
-  MCP compartirían un único cupo de 300/min.
+  MCP compartirían un único cupo de 300/min. *(Estaba anotado aquí y no se implementó hasta el
+  2026-12-14, en la revisión de seguridad.)*
 - **Worktree**: sin `node_modules`; para levantar dev, skill `worktree-testing`.
 - **Cloudflare**: `emaus.cc` está en DNS-only desde 2026-09-14, así que no hay proxy que
   bufferice o corte respuestas en streaming; el único intermediario es nginx.
@@ -221,15 +222,23 @@ El servidor no manda WhatsApp: es un envío asistido, todo en el cliente.
 
 ## 9. Lo que no se pudo comprobar
 
+> Estado al 2026-12-14, al reconciliar con lo construido: los cuatro puntos siguen abajo con su
+> desenlace.
+
 - Que `req.isAuthenticated()` de passport devuelva `true` con solo asignar `req.user` desde
-  otro middleware (base de D4). Es el primer test de M1.
+  otro middleware (base de D4). Es el primer test de M1. **No se dependió de eso:**
+  `bearerAuth` asigna también `req.isAuthenticated = () => true` para las peticiones con token.
 - Qué era del protocolo habla hoy cada cliente de Claude. No importa para el diseño: el
-  servidor atiende las dos (§10).
+  servidor atiende las dos (§10). **Sin comprobar cliente por cliente**; Claude Code se probó a
+  mano el 2026-12-09 (M1.9).
 - Un cliente real de Claude contra el servidor. El prototipo se probó con `curl`. Es la
-  verificación manual de M1.
+  verificación manual de M1. **Hecho con Claude Code el 2026-12-09.** El conector de claude.ai
+  (criterio 2) sigue sin probarse: exige URL pública.
 - Si la respuesta en streaming atraviesa bien el `location /api` de nginx. Las respuestas a
   clientes de la era antigua salen como `text/event-stream` con `x-accel-buffering: no`
-  (cabecera que nginx respeta para no bufferizar); se prueba en M6.
+  (cabecera que nginx respeta para no bufferizar); se prueba en M6. **Pendiente en
+  producción**, donde el MCP llega apagado: entra en la prueba de extremo a extremo del runbook
+  (`docs/features/mcp-server.md`), con un cliente de la era anterior.
 
 ## 10. Prototipo (2026-12-08)
 
@@ -253,3 +262,7 @@ Un servidor con `createMcpHandler(factory, { responseMode: 'json' })` envuelto e
 Conclusiones que entran al plan: la v2 corre sobre el Express 4 del repo; es dual-era y sin
 estado sin código extra; el filtrado de `tools/list` por usuario (R10) sale de registrar las
 tools dentro de la fábrica; los esquemas de las tools usan zod 4 por alias.
+
+*(2026-12-14: de esas conclusiones, R10 no se implementó —con A1 no oculta nada—; y las
+funciones de WhatsApp y teléfono que §8 marca como «solo web» pasaron a `packages/utils` en
+M5.5, con un `convertHtmlToWhatsApp` sin DOM para el servidor y el de siempre en la web, M5.6.)*

@@ -348,12 +348,12 @@ Verificación: `pnpm --filter web test src/views/__tests__/ClaudeAccessView.test
 - [x] **M6.3** `docs/features/mcp-server.md` (existe; el 2026-12-14 se corrigió la dirección de
       conexión a `https` y se amplió la sección de seguridad).
 - [ ] **M6.4** Texto de privacidad de A6 en el diálogo de creación (lo aprueba quien firma).
-- [ ] **M6.5** Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
+- [x] **M6.5** Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
       construido; borrar de `plan.md` los fragmentos de diseño; escribir lo descartado y por qué.
-      *Avance 2026-12-14*: `spec.md` v1.5 en modo retroactivo (R5, R10, R12, R15, R17, R25 y el
-      estado de cada criterio) y `plan.md` corregido con fecha en las secciones que cambiaron
-      (§3.3, §3.4, §4.1-§4.4, §6). Falta retirar los fragmentos de diseño de `plan.md` y repasar
-      `research.md`.
+      Hecha el 2026-12-14: `spec.md` v1.5 en modo retroactivo (R5, R10, R12, R15, R17, R25 y el
+      estado de cada criterio), `plan.md` reescrito como descripción de lo construido, sin
+      fragmentos de diseño, con el catálogo real y lo descartado, y `research.md` con el
+      desenlace con fecha de lo que no se había podido comprobar.
 - [x] **M6.6** Runbook de encendido en producción para Leonardo, en
       `docs/features/mcp-server.md` («Encenderlo en producción»). **No se enciende sin su OK.**
 
