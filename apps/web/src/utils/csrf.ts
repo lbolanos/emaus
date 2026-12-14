@@ -58,6 +58,20 @@ export async function setupCsrfHeaders(
 }
 
 /**
+ * After a high-value operation the server rotates the token and hands the new
+ * one back in `X-CSRF-Token-New`, whether that operation succeeded or its own
+ * handler rejected it. The next request has to carry it: a token that is
+ * stored anywhere but this cache leaves the next write rejected once.
+ */
+function adoptRotatedToken(response: { headers?: Record<string, unknown> }): void {
+	const rotated = response?.headers?.['x-csrf-token-new'];
+	if (typeof rotated === 'string' && rotated) {
+		csrfToken = rotated;
+		csrfTokenTimestamp = Date.now();
+	}
+}
+
+/**
  * Interceptor de Axios para agregar automáticamente tokens CSRF
  */
 export function setupCsrfInterceptor(axiosInstance: any = axios) {
@@ -86,8 +100,14 @@ export function setupCsrfInterceptor(axiosInstance: any = axios) {
 
 	// Manejar errores CSRF
 	axiosInstance.interceptors.response.use(
-		(response: any) => response,
+		(response: any) => {
+			adoptRotatedToken(response);
+			return response;
+		},
 		(error: any) => {
+			// The token is rotated before the route's own handler runs, so an answer
+			// that failed for another reason carries the new token just the same.
+			adoptRotatedToken(error.response);
 			if (
 				error.response?.status === 403 &&
 				(error.response?.data?.error === 'CSRF_TOKEN_INVALID' ||
