@@ -7,6 +7,7 @@ import {
 	flyerImagesSchema,
 	flyerThemeSchema,
 } from './flyer';
+import { httpUrlSchema, optionalHttpUrlSchema, nullableHttpUrlSchema } from './url';
 
 // Member state enum.
 //
@@ -148,14 +149,14 @@ export const communitySchema = z.object({
 	country: z.string().min(1),
 	latitude: z.number().optional(),
 	longitude: z.number().optional(),
-	googleMapsUrl: z.string().optional(),
+	googleMapsUrl: optionalHttpUrlSchema,
 	createdBy: z.string().uuid().nullable().optional(),
 	status: CommunityStatusEnum.default('active'),
 	parish: z.string().optional().nullable(),
 	diocese: z.string().optional().nullable(),
-	website: z.string().optional().nullable(),
-	facebookUrl: z.string().optional().nullable(),
-	instagramUrl: z.string().optional().nullable(),
+	website: nullableHttpUrlSchema,
+	facebookUrl: nullableHttpUrlSchema,
+	instagramUrl: nullableHttpUrlSchema,
 	contactName: z.string().optional().nullable(),
 	contactEmail: z.string().optional().nullable(),
 	contactPhone: z.string().optional().nullable(),
@@ -1102,12 +1103,10 @@ export const publicJoinRequestSchema = z.object({
 	}),
 });
 
-const optionalUrl = z
-	.string()
-	.trim()
-	.url()
-	.optional()
-	.or(z.literal('').transform(() => undefined));
+const optionalUrl = z.preprocess(
+	(val) => (typeof val === 'string' ? (val.trim() === '' ? undefined : val.trim()) : val),
+	httpUrlSchema.optional(),
+);
 
 export const publicRegisterCommunitySchema = z.object({
 	body: z.object({

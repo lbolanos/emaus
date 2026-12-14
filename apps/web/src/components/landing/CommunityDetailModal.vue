@@ -68,8 +68,8 @@
               <p class="font-medium mb-1">{{ $t('landing.detail.address') }}</p>
               <p class="text-stone-600 break-words">{{ fullAddress }}</p>
               <a
-                v-if="community?.googleMapsUrl || mapsSearchUrl"
-                :href="community?.googleMapsUrl || mapsSearchUrl"
+                v-if="mapLink"
+                :href="mapLink"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex items-center gap-1 mt-2 text-xs font-medium hover:underline"
@@ -80,14 +80,14 @@
               </a>
             </div>
 
-            <div v-if="community?.website || community?.facebookUrl || community?.instagramUrl" class="flex gap-4 pt-2">
-              <a v-if="community?.website" :href="community.website" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" :aria-label="$t('landing.detail.website')">
+            <div v-if="websiteLink || facebookLink || instagramLink" class="flex gap-4 pt-2">
+              <a v-if="websiteLink" :href="websiteLink" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" :aria-label="$t('landing.detail.website')">
                 <Globe :size="20" />
               </a>
-              <a v-if="community?.facebookUrl" :href="community.facebookUrl" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" aria-label="Facebook">
+              <a v-if="facebookLink" :href="facebookLink" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" aria-label="Facebook">
                 <Facebook :size="20" />
               </a>
-              <a v-if="community?.instagramUrl" :href="community.instagramUrl" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" aria-label="Instagram">
+              <a v-if="instagramLink" :href="instagramLink" target="_blank" rel="noopener noreferrer" class="text-stone-400 hover:text-stone-700 transition-colors p-1" aria-label="Instagram">
                 <Instagram :size="20" />
               </a>
             </div>
@@ -117,6 +117,7 @@
 import { computed, watch, ref, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MapPin, Clock, X, ExternalLink, Globe, Facebook, Instagram } from 'lucide-vue-next';
+import { isSafeUrl } from '@/utils/sanitize';
 
 const props = defineProps<{
   open: boolean;
@@ -215,6 +216,14 @@ const mapsSearchUrl = computed(() => {
   if (!props.community?.latitude || !props.community?.longitude) return null;
   return `https://www.google.com/maps/search/?api=1&query=${props.community.latitude},${props.community.longitude}`;
 });
+
+// A stored link is data. Only a link with a safe scheme becomes an href, so a
+// `javascript:` value saved before the schema restricted it cannot run here.
+const safeLink = (url?: string | null) => (url && isSafeUrl(url) ? url : undefined);
+const mapLink = computed(() => safeLink(props.community?.googleMapsUrl) ?? mapsSearchUrl.value);
+const websiteLink = computed(() => safeLink(props.community?.website));
+const facebookLink = computed(() => safeLink(props.community?.facebookUrl));
+const instagramLink = computed(() => safeLink(props.community?.instagramUrl));
 
 const DAY_LABELS: Record<string, string> = {
   monday: 'landing.detail.days.monday',

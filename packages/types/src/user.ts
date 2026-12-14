@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { UserSchema } from './base';
 import { FAVORITE_MENU_ITEMS_LIMIT } from './menu';
+import { nullableHttpUrlSchema } from './url';
 
 export const UserRoleSchema = z.object({
 	id: z.number(),
@@ -136,7 +137,7 @@ export const UpdateSocialProfileSchema = z.object({
 	body: z.object({
 		bio: z.string().max(5000).nullable().optional(),
 		location: z.string().max(255).nullable().optional(),
-		website: z.string().max(255).nullable().optional(),
+		website: nullableHttpUrlSchema,
 		showEmail: z.boolean().optional(),
 		showPhone: z.boolean().optional(),
 		showRetreats: z.boolean().optional(),

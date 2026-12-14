@@ -161,8 +161,8 @@
               type="password"
               class="form-control"
               required
-              minlength="6"
-              placeholder="Mínimo 6 caracteres"
+              minlength="8"
+              placeholder="Mínimo 8 caracteres"
             />
           </div>
 
@@ -180,7 +180,7 @@
               type="password"
               class="form-control"
               required
-              minlength="6"
+              minlength="8"
               placeholder="Confirma tu contraseña"
             />
           </div>
@@ -260,9 +260,7 @@ const validateInvitation = async () => {
   } catch (err: any) {
     error.value = 'Error al verificar la invitación';
     console.error('Error validating invitation:', err);
-    if (err.response?.data?.message) {
-      error.value = err.response.data.message;
-    }
+    error.value = err.response?.data?.error || err.response?.data?.message || error.value;
   } finally {
     loading.value = false;
   }
@@ -278,8 +276,8 @@ const acceptInvitation = async () => {
       return;
     }
 
-    if (formData.value.password.length < 6) {
-      formError.value = 'La contraseña debe tener al menos 6 caracteres';
+    if (formData.value.password.length < 8) {
+      formError.value = 'La contraseña debe tener al menos 8 caracteres';
       return;
     }
 
@@ -288,9 +286,12 @@ const acceptInvitation = async () => {
     // Get reCAPTCHA token for bot protection
     const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.INVITATION_ACCEPT);
 
+    // The token from the emailed link is the credential: the API rejects an
+    // acceptance that only names the user.
     const response = await api.post(`/invitations/${invitationData.value.user.id}/accept`, {
       displayName: formData.value.displayName,
       password: formData.value.password,
+      token,
       recaptchaToken,
     });
 
@@ -307,9 +308,9 @@ const acceptInvitation = async () => {
   } catch (err: any) {
     formError.value = 'Error de conexión. Por favor intente nuevamente.';
     console.error('Error accepting invitation:', err);
-    if (err.response?.data?.message) {
-      formError.value = err.response.data.message;
-    }
+    // The invitation endpoints answer with `error`; anything else is a real
+    // connection problem and keeps the generic message.
+    formError.value = err.response?.data?.error || err.response?.data?.message || formError.value;
   } finally {
     isSubmitting.value = false;
   }

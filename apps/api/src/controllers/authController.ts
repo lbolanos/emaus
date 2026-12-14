@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import passport from 'passport';
+import { linkParticipantsToVerifiedUser } from '../services/authService';
 import { AppDataSource } from '../data-source';
 import { User } from '../entities/user.entity';
 import { Role } from '../entities/role.entity';
 import { UserRole } from '../entities/userRole.entity';
 import { Participant } from '../entities/participant.entity';
-import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { UserService } from '../services/userService';
 import { CommunityService } from '../services/communityService';
 import { GlobalMessageTemplateService } from '../services/globalMessageTemplateService';
@@ -135,44 +135,11 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
 			await userRoleRepo.save(userRole);
 		}
 
-		// Link any existing participant records that share this email so the
-		// user immediately sees their retreat history after registering.
-		try {
-			const participantRepo = AppDataSource.getRepository(Participant);
-			const existingParticipants = await participantRepo
-				.createQueryBuilder('participant')
-				.where('LOWER(participant.email) = :email', { email })
-				.getMany();
-
-			if (existingParticipants.length > 0) {
-				const mostRecent = existingParticipants.sort(
-					(a, b) => b.registrationDate.getTime() - a.registrationDate.getTime(),
-				)[0];
-				newUser.participantId = mostRecent.id;
-				await userRepository.save(newUser);
-
-				for (const p of existingParticipants) {
-					if (!p.userId) {
-						p.userId = newUser.id;
-						await participantRepo.save(p);
-					}
-				}
-
-				// Also stamp userId on any retreat_participants rows linked to
-				// these participants so /history/my-retreats picks them up.
-				await AppDataSource.getRepository(RetreatParticipant)
-					.createQueryBuilder()
-					.update(RetreatParticipant)
-					.set({ userId: newUser.id })
-					.where('userId IS NULL AND participantId IN (:...ids)', {
-						ids: existingParticipants.map((p) => p.id),
-					})
-					.execute();
-			}
-		} catch (linkError) {
-			console.error('Error linking existing participants on register:', linkError);
-			// Do not fail registration if linking fails.
-		}
+		// Participant records that share this email are NOT tied to the account
+		// here: the account has not proved it owns the inbox yet, and the link
+		// would hand a stranger who typed someone else's email the self-service
+		// of that person's record. It happens on verification
+		// (linkParticipantsToVerifiedUser).
 
 		// Auto-vincular al líder con sus comunidades si su email coincide con
 		// el `contactEmail` de alguna comunidad registrada (flujo híbrido).
@@ -225,7 +192,12 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 			console.error('Login failed:', info.message);
 			return res.status(401).json({ message: info.message });
 		}
-		req.logIn(user, (err) => {
+		// passport regenerates the session on logIn and, unless told otherwise,
+		// starts it empty. The CSRF token and the sign-in stamp set below were
+		// dropped that way, so every login cost one rejected write (the web
+		// refetched the token and retried). Keep what the session already holds:
+		// the regeneration below is what guards against session fixation.
+		req.logIn(user, { session: true, keepSessionInfo: true }, (err) => {
 			if (err) {
 				console.error('Error during login2:', err);
 				return next(err);
@@ -248,7 +220,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 				req.session.loginAt = Date.now();
 
 				// Re-serialize user to new session
-				req.logIn(user, async (loginErr) => {
+				req.logIn(user, { session: true, keepSessionInfo: true }, async (loginErr) => {
 					if (loginErr) {
 						console.error('Error re-logging in after session regeneration:', loginErr);
 						return next(loginErr);
@@ -278,13 +250,17 @@ export const googleCallback = (req: Request, res: Response) => {
 
 	if (host) {
 		const candidate = `${protocol}://${host}`;
-		const isAllowed =
-			host === 'localhost:5173' ||
-			host === '127.0.0.1:5173' ||
-			host.endsWith('.ngrok-free.dev') ||
-			host.endsWith('.ngrok.io') ||
-			candidate === config.frontend.url;
-		if (isAllowed) {
+		// Local hosts and tunnels are for the development machines only. In
+		// any other environment the single accepted origin is the configured
+		// frontend: a tunnel host would send everyone who signs in with Google
+		// to whichever site sits behind the tunnel.
+		const isDevelopmentHost =
+			config.env === 'development' &&
+			(host === 'localhost:5173' ||
+				host === '127.0.0.1:5173' ||
+				host.endsWith('.ngrok-free.dev') ||
+				host.endsWith('.ngrok.io'));
+		if (candidate === config.frontend.url || isDevelopmentHost) {
 			redirectBase = candidate;
 		}
 	}
@@ -456,6 +432,11 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 		user.emailVerificationExpiresAt = null;
 
 		await userRepository.save(user);
+
+		// Resetting from the inbox proves the address is theirs.
+		await linkParticipantsToVerifiedUser(user).catch((error) =>
+			console.error('Error linking participants after password reset:', error),
+		);
 
 		// Reset vía token (no autenticado): invalida TODAS las sesiones del usuario.
 		// Un reset de contraseña debe cortar cualquier sesión activa previa.
@@ -662,6 +643,12 @@ export const verifyEmail = async (req: Request, res: Response, next: NextFunctio
 		user.emailVerificationToken = null;
 		user.emailVerificationExpiresAt = null;
 		await userRepository.save(user);
+
+		// The inbox is where the link arrived: from here on the account is trusted
+		// with the participant records that carry its email.
+		await linkParticipantsToVerifiedUser(user).catch((error) =>
+			console.error('Error linking participants after email verification:', error),
+		);
 
 		res.json({ message: 'Correo verificado correctamente.' });
 	} catch (error) {

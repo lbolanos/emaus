@@ -7,6 +7,7 @@ import {
 	linkUserToParticipant,
 	unlinkUserFromParticipant,
 	getFavoriteSuggestions,
+	LinkUserError,
 } from '../services/userProfileService';
 import { getUserFromRequest } from '../utils/auth';
 import { avatarStorageService } from '../services/avatarStorageService';
@@ -144,8 +145,9 @@ export const getPublicProfileById = async (req: Request, res: Response): Promise
 		}
 
 		res.json(profile);
-	} catch (error: any) {
-		res.status(500).json({ message: error.message });
+	} catch (error) {
+		console.error('Error getting public profile:', error);
+		res.status(500).json({ message: 'No se pudo cargar el perfil' });
 	}
 };
 
@@ -158,20 +160,26 @@ export const searchUsersController = async (req: Request, res: Response): Promis
 			return;
 		}
 
+		if (q.length > 100) {
+			res.status(400).json({ message: 'La búsqueda es demasiado larga' });
+			return;
+		}
+
 		const results = await searchUsers(q, {
 			interests: interests
 				? Array.isArray(interests)
-					? interests
+					? (interests as string[])
 					: [interests as string]
 				: undefined,
-			skills: skills ? (Array.isArray(skills) ? skills : [skills as string]) : undefined,
-			location: location as string | undefined,
-			retreatId: retreatId as string | undefined,
+			skills: skills ? (Array.isArray(skills) ? (skills as string[]) : [skills as string]) : undefined,
+			location: typeof location === 'string' ? location : undefined,
+			retreatId: typeof retreatId === 'string' ? retreatId : undefined,
 		});
 
 		res.json(results);
-	} catch (error: any) {
-		res.status(500).json({ message: error.message });
+	} catch (error) {
+		console.error('Error searching users:', error);
+		res.status(500).json({ message: 'No se pudo completar la búsqueda' });
 	}
 };
 
@@ -191,7 +199,26 @@ export const linkUserToParticipantController = async (
 		const result = await linkUserToParticipant(user.id, participantId);
 		res.json(result);
 	} catch (error: any) {
-		res.status(500).json({ message: error.message });
+		const statusByCode: Record<string, number> = {
+			EMAIL_NOT_VERIFIED: 403,
+			EMAIL_MISMATCH: 403,
+			PARTICIPANT_ALREADY_LINKED: 409,
+			USER_ALREADY_LINKED: 409,
+		};
+		if (error instanceof LinkUserError) {
+			res.status(statusByCode[error.code]).json({ message: error.message, error: error.code });
+			return;
+		}
+		if (error?.message === 'User not found') {
+			res.status(404).json({ message: 'Usuario no encontrado' });
+			return;
+		}
+		if (error?.message === 'Participant not found') {
+			res.status(404).json({ message: 'Participante no encontrado' });
+			return;
+		}
+		console.error('Error linking user to participant:', error);
+		res.status(500).json({ message: 'No se pudo vincular el registro' });
 	}
 };
 
@@ -209,6 +236,11 @@ export const unlinkUserFromParticipantController = async (
 		await unlinkUserFromParticipant(user.id);
 		res.json({ message: 'Vínculo eliminado exitosamente' });
 	} catch (error: any) {
-		res.status(500).json({ message: error.message });
+		if (error?.message === 'User not linked to any participant') {
+			res.status(404).json({ message: 'Tu cuenta no está vinculada a ningún registro' });
+			return;
+		}
+		console.error('Error unlinking user from participant:', error);
+		res.status(500).json({ message: 'No se pudo eliminar el vínculo' });
 	}
 };

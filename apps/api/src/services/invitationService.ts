@@ -245,6 +245,7 @@ export class InvitationService {
 		userId: string,
 		displayName: string,
 		password: string,
+		token: string,
 		inviterId?: string,
 	): Promise<{ success: boolean; message?: string; user?: any }> {
 		const user = await this.userRepository.findOne({
@@ -256,14 +257,16 @@ export class InvitationService {
 			return { success: false, message: 'User not found' };
 		}
 
+		// The token mailed to the invitee is the credential. A user id alone —
+		// it leaks through any listing that serializes users — must never be
+		// enough to set a password or to activate roles.
+		if (!(await this.hasLiveInvitation(user, token))) {
+			return { success: false, message: 'Invalid or expired invitation' };
+		}
+
 		const isNewUser = user.isPending;
 
-		// For new users (pending), check invitation expiration
 		if (user.isPending) {
-			if (user.invitationExpiresAt && user.invitationExpiresAt < new Date()) {
-				return { success: false, message: 'Invitation has expired' };
-			}
-
 			// Validate inviter if provided for new users
 			if (inviterId) {
 				const inviter = await this.userRepository.findOne({
@@ -301,8 +304,16 @@ export class InvitationService {
 			await this.userRepository.save(user);
 		}
 
-		// Update UserRetreat records to active (for both new and existing users)
-		await this.userRetreatRepository.update({ userId, status: 'pending' }, { status: 'active' });
+		// Update UserRetreat records to active (for both new and existing users).
+		// Only rows still inside their validity window: an expired invitation
+		// must not come back to life because another one was accepted.
+		await this.userRetreatRepository
+			.createQueryBuilder()
+			.update(UserRetreat)
+			.set({ status: 'active' })
+			.where('userId = :userId AND status = :pending AND (expiresAt IS NULL OR expiresAt > :now)')
+			.setParameters({ userId, pending: 'pending', now: new Date() })
+			.execute();
 
 		return {
 			success: true,
@@ -316,6 +327,32 @@ export class InvitationService {
 				photo: user.photo,
 			},
 		};
+	}
+
+	/**
+	 * Whether the presented token unlocks a live invitation for this user: a
+	 * pending `user_retreats` row that carries it, or —for invitations that
+	 * predate per-row tokens— the token stamped on the user row. A missing,
+	 * malformed or expired token unlocks nothing.
+	 */
+	private async hasLiveInvitation(user: User, token: unknown): Promise<boolean> {
+		if (typeof token !== 'string') return false;
+		const presented = token.trim();
+		if (!presented) return false;
+
+		const now = new Date();
+		const row = await this.userRetreatRepository.findOne({
+			where: { invitationToken: presented, userId: user.id, status: 'pending' },
+		});
+		if (row) {
+			return !row.expiresAt || row.expiresAt > now;
+		}
+
+		return Boolean(
+			user.isPending &&
+				user.invitationToken === presented &&
+				(!user.invitationExpiresAt || user.invitationExpiresAt > now),
+		);
 	}
 
 	async validateInvitationToken(token: string): Promise<{

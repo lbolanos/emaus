@@ -17,8 +17,10 @@ const participantRepository = AppDataSource.getRepository(Participant);
 // owner's own GET /social/profile.
 const toPublicProfile = (profile: UserProfile | null): UserProfile => {
 	if (!profile) return {} as UserProfile;
-	const { favoriteMenuItems, ...publicProfile } = profile;
-	return publicProfile as UserProfile;
+	// `user` is the back-reference of the relation: if it ever comes loaded,
+	// it carries the whole account.
+	const { favoriteMenuItems, user, ...publicProfile } = profile as any;
+	return publicProfile;
 };
 
 export interface UserProfileData {
@@ -142,13 +144,29 @@ export const updateUserProfile = async (
 	return await userProfileRepository.save(profile);
 };
 
+/**
+ * What another user may learn about someone's participant record: that it
+ * exists. The record itself (id, phones, health, emergency contacts) is not
+ * social data and never leaves through these endpoints.
+ */
+export interface ParticipantPresence {
+	present: true;
+}
+
+const PARTICIPANT_PRESENT: ParticipantPresence = { present: true };
+
+const normalizeEmail = (value?: string | null) => (value ?? '').trim().toLowerCase();
+
+const toParticipantPresence = (linked: boolean): ParticipantPresence | undefined =>
+	linked ? PARTICIPANT_PRESENT : undefined;
+
 export const getPublicProfile = async (
 	userId: string,
 	viewerId?: string,
 ): Promise<{
-	user: User;
+	user: Record<string, unknown>;
 	profile: UserProfile;
-	participant?: Participant | null;
+	participant?: ParticipantPresence;
 	isFriend?: boolean;
 	isFollowing?: boolean;
 } | null> => {
@@ -166,24 +184,9 @@ export const getPublicProfile = async (
 		profile = await getUserProfile(userId);
 	}
 
-	// Get participant data if userId is linked
-	const participant = await participantRepository.findOne({
-		where: { userId },
-	});
-
-	// Filter data based on privacy settings
-	const filteredProfile: UserProfile = {
-		...profile,
-	};
-
-	if (!profile.showEmail) {
-		delete (filteredProfile as any).email;
-	}
-	// favoriteMenuItems is a private UI preference, never shown to other users.
-	delete (filteredProfile as any).favoriteMenuItems;
-	if (!profile.showPhone) {
-		delete (filteredProfile as any).phone;
-	}
+	// The profile as its owner let it be seen: without the private UI
+	// preference and without the relation back to the account.
+	const filteredProfile = toPublicProfile(profile ?? null);
 
 	// Check friendship and follow status
 	let isFriend = false;
@@ -209,18 +212,45 @@ export const getPublicProfile = async (
 		isFollowing = !!follow;
 	}
 
-	const { password, invitationToken, invitationExpiresAt, passwordResetToken, passwordResetTokenExpiresAt, passwordResetTokenUsedAt, ...safeUser } = user as any;
+	// The record is looked up only to answer "does this person have one?".
+	const isParticipant = await participantRepository.exists({ where: { userId } });
+
+	// An explicit object, not the entity: the profile view reads the name, the
+	// photo and (when the owner allows it) the email. Nothing else of the
+	// account —credentials, Google id, pending and verification state, the
+	// unfiltered profile relation— belongs in another user's answer.
+	const publicUser: Record<string, unknown> = {
+		id: user.id,
+		displayName: user.displayName,
+		photo: user.photo,
+		createdAt: user.createdAt,
+	};
+	if (profile.showEmail) {
+		publicUser.email = user.email;
+	}
+
 	return {
-		user: {
-			...safeUser,
-			email: profile.showEmail ? user.email : undefined,
-		},
+		user: publicUser,
 		profile: filteredProfile,
-		participant,
+		participant: toParticipantPresence(isParticipant),
 		isFriend,
 		isFollowing,
 	};
 };
+
+export const USER_SEARCH_LIMIT = 50;
+
+export interface UserSearchResult {
+	user: {
+		id: string;
+		displayName: string;
+		photo?: string | null;
+		createdAt?: Date;
+		email?: string;
+	};
+	profile: UserProfile;
+	participant?: ParticipantPresence;
+}
 
 export const searchUsers = async (
 	query: string,
@@ -230,10 +260,9 @@ export const searchUsers = async (
 		location?: string;
 		retreatId?: string;
 	} = {},
-): Promise<Array<{ user: User; profile: UserProfile; participant?: Participant }>> => {
+): Promise<UserSearchResult[]> => {
 	const { interests, skills, location, retreatId } = filters;
 
-	// Build query for user search — exclude sensitive fields
 	// Escape LIKE wildcard characters to prevent injection
 	const escapedQuery = query.replace(/[%_\\]/g, '\\$&');
 	const queryBuilder = userRepository
@@ -243,14 +272,20 @@ export const searchUsers = async (
 			'user.email',
 			'user.displayName',
 			'user.photo',
-			'user.isPending',
 			'user.createdAt',
 		])
 		.leftJoinAndSelect('user.profile', 'profile')
-		.where(
-			"user.displayName LIKE :query ESCAPE '\\' OR user.email LIKE :query ESCAPE '\\'",
-			{ query: `%${escapedQuery}%` },
-		);
+		// An invited account that was never activated is not a person you can
+		// look up yet (NULL counts as "not pending" for rows older than the column).
+		.where('COALESCE(user.isPending, 0) = :isPending', { isPending: false })
+		// Searching by email is a membership oracle ("is this address
+		// registered?"), so it only reaches people who chose to show it.
+		.andWhere(
+			"(user.displayName LIKE :query ESCAPE '\\' OR (user.email LIKE :query ESCAPE '\\' AND profile.showEmail = :shown))",
+			{ query: `%${escapedQuery}%`, shown: true },
+		)
+		.orderBy('user.displayName', 'ASC')
+		.take(USER_SEARCH_LIMIT);
 
 	// Apply profile filters
 	if (interests && interests.length > 0) {
@@ -271,49 +306,115 @@ export const searchUsers = async (
 		});
 	}
 
-	const users = await queryBuilder.getMany();
+	// With a retreat filter, only people registered in that retreat count. It
+	// has to be part of the query: filtering after the limit would hide anyone
+	// who sorts past the first page.
+	if (retreatId) {
+		queryBuilder.andWhere(
+			'EXISTS (SELECT 1 FROM participants registered WHERE registered.userId = user.id AND registered.retreatId = :retreatId)',
+			{ retreatId },
+		);
+	}
 
-	// Filter by retreat if specified
-	let results: Array<{ user: User; profile: UserProfile; participant?: Participant }> = [];
+	const users = await queryBuilder.getMany();
+	const linkedUserIds = new Set<string>();
+	if (users.length > 0) {
+		const links = await participantRepository.find({
+			where: retreatId
+				? users.map((user) => ({ userId: user.id, retreatId }))
+				: { userId: In(users.map((user) => user.id)) },
+			select: ['userId'],
+		});
+		for (const link of links) linkedUserIds.add(link.userId!);
+	}
+
+	const results: UserSearchResult[] = [];
 
 	for (const user of users) {
-		let participant: Participant | undefined;
-
-		if (retreatId) {
-			participant = await participantRepository.findOne({
-				where: { userId: user.id, retreatId },
-			});
-			if (!participant) continue;
-		} else {
-			participant = await participantRepository.findOne({
-				where: { userId: user.id },
-			});
-		}
-
+		const profile = user.profile || (await getUserProfile(user.id));
 		results.push({
-			user,
+			user: {
+				id: user.id,
+				displayName: user.displayName,
+				photo: user.photo,
+				createdAt: user.createdAt,
+				...(profile?.showEmail ? { email: user.email } : {}),
+			},
 			// Strip the private UI preference from search results too.
-			profile: toPublicProfile(user.profile || (await getUserProfile(user.id))),
-			participant,
+			profile: toPublicProfile(profile),
+			participant: toParticipantPresence(linkedUserIds.has(user.id)),
 		});
 	}
 
 	return results;
 };
 
+export type LinkErrorCode =
+	| 'EMAIL_NOT_VERIFIED'
+	| 'EMAIL_MISMATCH'
+	| 'PARTICIPANT_ALREADY_LINKED'
+	| 'USER_ALREADY_LINKED';
+
+export class LinkUserError extends Error {
+	constructor(
+		public readonly code: LinkErrorCode,
+		message: string,
+	) {
+		super(message);
+		this.name = 'LinkUserError';
+	}
+}
+
+/**
+ * Links the signed-in user to a participant record. The only record a user
+ * may claim is the one that already carries their own verified email: the
+ * participant id alone (it travels in every retreat listing) is no proof.
+ */
 export const linkUserToParticipant = async (
 	userId: string,
 	participantId: string,
-): Promise<{ user: User; participant: Participant }> => {
+): Promise<{
+	user: { id: string; displayName: string; participantId: string };
+	participant: { firstName: string; lastName: string };
+}> => {
 	const user = await userRepository.findOneBy({ id: userId });
-	const participant = await participantRepository.findOneBy({ id: participantId });
 
 	if (!user) {
 		throw new Error('User not found');
 	}
 
+	if (!user.emailVerified) {
+		throw new LinkUserError(
+			'EMAIL_NOT_VERIFIED',
+			'Verifica tu correo antes de vincular un registro de participante',
+		);
+	}
+
+	const participant = await participantRepository.findOneBy({ id: participantId });
+
 	if (!participant) {
 		throw new Error('Participant not found');
+	}
+
+	if (!normalizeEmail(participant.email) || normalizeEmail(participant.email) !== normalizeEmail(user.email)) {
+		throw new LinkUserError(
+			'EMAIL_MISMATCH',
+			'Solo puedes vincular el registro que lleva tu propio correo',
+		);
+	}
+
+	if (participant.userId && participant.userId !== user.id) {
+		throw new LinkUserError(
+			'PARTICIPANT_ALREADY_LINKED',
+			'Este registro ya pertenece a otra cuenta',
+		);
+	}
+
+	if (user.participantId && user.participantId !== participant.id) {
+		throw new LinkUserError(
+			'USER_ALREADY_LINKED',
+			'Tu cuenta ya está vinculada a otro registro de participante',
+		);
 	}
 
 	// Update both sides of the relationship
@@ -323,7 +424,15 @@ export const linkUserToParticipant = async (
 	await userRepository.save(user);
 	await participantRepository.save(participant);
 
-	return { user, participant };
+	return {
+		user: { id: user.id, displayName: user.displayName, participantId },
+		// Names only: the caller already owns the record, the answer just
+		// confirms which one was linked.
+		participant: {
+			firstName: participant.firstName,
+			lastName: participant.lastName,
+		},
+	};
 };
 
 export const unlinkUserFromParticipant = async (userId: string): Promise<void> => {

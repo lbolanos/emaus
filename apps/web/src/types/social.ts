@@ -5,11 +5,17 @@
  * These types ensure type safety across all social components.
  */
 
-import type { Participant } from '@repo/types';
-
 // ============================================================================
 // User Types
 // ============================================================================
+
+/**
+ * Another user's participant record is private: the API only says the person
+ * has one (it drives the "server" badge), never what is in it.
+ */
+export interface ParticipantPresence {
+	present: true;
+}
 
 /**
  * Basic user information
@@ -42,7 +48,7 @@ export interface SocialProfile {
  */
 export interface UserWithProfile extends SocialUser {
 	profile?: SocialProfile;
-	participant?: Participant | null;
+	participant?: ParticipantPresence | null;
 }
 
 // ============================================================================
@@ -191,7 +197,7 @@ export type SuggestionReason =
 export interface UserCardProps {
 	user: SocialUser;
 	profile?: SocialProfile;
-	participant?: Participant | null;
+	participant?: ParticipantPresence | null;
 	friendship?: {
 		status: FriendshipStatus;
 		isFriend: boolean;

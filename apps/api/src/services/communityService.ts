@@ -17,7 +17,7 @@ import {
 	type MemberCandidate,
 	type MeetingFlyerOptions,
 } from '@repo/types';
-import { In, MoreThanOrEqual, Not } from 'typeorm';
+import { In, MoreThanOrEqual, Not, type FindOptionsSelect } from 'typeorm';
 import { calculateNextOccurrence, nextWeekdayOccurrence } from '../utils/recurrenceUtils';
 import { EmailService } from './emailService';
 import { MessageTemplate } from '../entities/messageTemplate.entity';
@@ -139,6 +139,37 @@ const phoneKey = (phone: string | null | undefined): string | null => {
 	const key = (phone ?? '').replace(/\D/g, '').slice(-10);
 	return key.length >= 7 ? key : null;
 };
+
+// What an unauthenticated answer may say about a community: the same list for
+// the public directory and for the community embedded in the public meetings
+// feed. The contact person, who created or approved it and the flyer internals
+// are not public, and a column added later does not become public by default.
+const PUBLIC_COMMUNITY_FIELDS = [
+	'id',
+	'name',
+	'description',
+	'city',
+	'state',
+	'zipCode',
+	'address1',
+	'address2',
+	'country',
+	'parish',
+	'diocese',
+	'googleMapsUrl',
+	'website',
+	'facebookUrl',
+	'instagramUrl',
+	'latitude',
+	'longitude',
+	'defaultMeetingDayOfWeek',
+	'defaultMeetingTime',
+	'defaultMeetingDurationMinutes',
+	'defaultMeetingDescription',
+] as const satisfies readonly (keyof Community)[];
+
+const publicCommunitySelect = (): FindOptionsSelect<Community> =>
+	Object.fromEntries(PUBLIC_COMMUNITY_FIELDS.map((field) => [field, true])) as FindOptionsSelect<Community>;
 
 export class CommunityService {
 	private communityRepo = AppDataSource.getRepository(Community);
@@ -2307,29 +2338,7 @@ export class CommunityService {
 		// Return basic info for active communities (for the public map / search / detail modal)
 		return this.communityRepo.find({
 			where: { status: 'active' },
-			select: [
-				'id',
-				'name',
-				'description',
-				'city',
-				'state',
-				'zipCode',
-				'address1',
-				'address2',
-				'country',
-				'parish',
-				'diocese',
-				'googleMapsUrl',
-				'website',
-				'facebookUrl',
-				'instagramUrl',
-				'latitude',
-				'longitude',
-				'defaultMeetingDayOfWeek',
-				'defaultMeetingTime',
-				'defaultMeetingDurationMinutes',
-				'defaultMeetingDescription',
-			],
+			select: publicCommunitySelect(),
 		});
 	}
 
@@ -2490,18 +2499,41 @@ export class CommunityService {
 		const now = new Date();
 		const thirtyDaysLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
+		// An explicit projection, not the row: the raw meeting carries the album
+		// credential, the storage key and the recurrence bookkeeping, and the
+		// joined community carried its contact person and who created/approved it.
 		const raw = await this.meetingRepo.find({
 			where: {
 				startDate: MoreThanOrEqual(now),
 				isAnnouncement: false,
+				// Only communities that are public right now: a rejected one keeps
+				// the meetings it had while active.
+				community: { status: 'active' },
 				// We'd ideally filter by date range but TypeORM simple find is limited.
 				// Let's just get future ones and limit.
 			},
-			relations: ['community'],
+			relations: { community: true },
+			select: {
+				id: true,
+				communityId: true,
+				title: true,
+				description: true,
+				startDate: true,
+				endDate: true,
+				durationMinutes: true,
+				meetingType: true,
+				instanceDate: true,
+				photoUrl: true,
+				flyerTemplate: true,
+				exceptionType: true,
+				community: publicCommunitySelect(),
+			},
 			order: { startDate: 'ASC' },
 			take: 20,
 		});
-		return raw.filter((m) => m.exceptionType !== 'cancelled');
+		return raw
+			.filter((m) => m.exceptionType !== 'cancelled')
+			.map(({ exceptionType: _cancelledOnly, ...meeting }) => meeting);
 	}
 
 	async getPublicAttendanceData(communityId: string, meetingId: string) {

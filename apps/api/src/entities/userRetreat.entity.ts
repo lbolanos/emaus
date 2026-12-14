@@ -68,4 +68,13 @@ export class UserRetreat {
 	@ManyToOne(() => Role, (role) => role.userRetreats, { onDelete: 'CASCADE' })
 	@JoinColumn({ name: 'roleId' })
 	role!: Role;
+
+	// While the row is pending, `invitationToken` is the credential that lets
+	// the invitee activate the account and this role. It must not travel in
+	// any JSON answer — the same rule `User` and `Participant` already follow
+	// for their own tokens.
+	toJSON() {
+		const { invitationToken, ...safe } = this as any;
+		return safe;
+	}
 }

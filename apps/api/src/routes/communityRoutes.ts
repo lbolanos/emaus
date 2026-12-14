@@ -18,6 +18,7 @@ import {
 	memberCreateLimiter,
 	faceMatchLimiter,
 	publicAlbumLimiter,
+	publicJoinLimiter,
 } from '../middleware/rateLimiting';
 import {
 	createCommunitySchema,
@@ -90,7 +91,9 @@ router.post(
 );
 
 // Public join request route (NO AUTH required)
-router.post('/:id/join-public', (req, res) => CommunityController.publicJoinRequest(req, res));
+router.post('/:id/join-public', publicJoinLimiter, (req, res) =>
+	CommunityController.publicJoinRequest(req, res),
+);
 
 // All other community routes require authentication
 router.use(isAuthenticated);
