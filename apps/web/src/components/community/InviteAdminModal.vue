@@ -33,7 +33,7 @@
                   <CommandItem
                     v-for="user in searchResults"
                     :key="user.id"
-                    :value="user.email"
+                    :value="user.email || user.id"
                     class="flex items-center gap-3 cursor-pointer"
                     @select="selectUser(user)"
                   >
@@ -43,7 +43,8 @@
                     </Avatar>
                     <div class="flex flex-col min-w-0">
                       <span class="text-sm font-medium truncate">{{ user.displayName }}</span>
-                      <span class="text-xs text-muted-foreground truncate">{{ user.email }}</span>
+                      <!-- The API only sends the email when its owner chose to show it. -->
+                      <span v-if="user.email" class="text-xs text-muted-foreground truncate">{{ user.email }}</span>
                     </div>
                   </CommandItem>
                 </CommandGroup>
@@ -60,7 +61,7 @@
               </Avatar>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium truncate">{{ selectedUser.displayName }}</p>
-                <p class="text-xs text-muted-foreground truncate">{{ selectedUser.email }}</p>
+                <p v-if="selectedUser.email" class="text-xs text-muted-foreground truncate">{{ selectedUser.email }}</p>
               </div>
               <Button size="sm" variant="ghost" @click="selectedUser = null">
                 {{ $t('addRetreatModal.cancel') }}
