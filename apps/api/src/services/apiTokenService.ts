@@ -3,7 +3,8 @@ import cron from 'node-cron';
 import { LessThan } from 'typeorm';
 import { AppDataSource } from '../data-source';
 import { ApiToken } from '../entities/apiToken.entity';
-import { authorizationService } from '../middleware/authorization';
+import { UserRole } from '../entities/userRole.entity';
+import { UserRetreat } from '../entities/userRetreat.entity';
 import { config } from '../config';
 
 export const READ_SCOPE = 'emaus:read';
@@ -36,13 +37,29 @@ export function scopesFor(write: boolean): string {
  * A1 (spec.md): only superadmin and retreat admins may connect Claude. A1 is
  * enforced at token CREATION and on EVERY USE (verifyToken) — losing the last
  * admin role disables the tokens without anyone revoking them (R25).
+ *
+ * Read from the tables, not from the permission service: that one caches for
+ * a minute, and a role removed outside the routes that invalidate the cache
+ * (a script, a direct fix in the database) would keep the token alive until
+ * the cache expired. Same rule as AuthorizationService.getUserPermissions:
+ * superadmin by global role, or admin of a retreat with an ACTIVE membership.
  */
 export async function isEligible(userId: string): Promise<boolean> {
-	const permissions = await authorizationService.getUserPermissions(userId);
-	return (
-		permissions.roles.includes('superadmin') ||
-		permissions.retreats.some((r) => r.role === 'admin')
-	);
+	const superadmin = await AppDataSource.getRepository(UserRole)
+		.createQueryBuilder('userRole')
+		.innerJoin('userRole.role', 'role')
+		.where('userRole.userId = :userId', { userId })
+		.andWhere('role.name = :role', { role: 'superadmin' })
+		.getCount();
+	if (superadmin > 0) return true;
+	const retreatAdmin = await AppDataSource.getRepository(UserRetreat)
+		.createQueryBuilder('userRetreat')
+		.innerJoin('userRetreat.role', 'role')
+		.where('userRetreat.userId = :userId', { userId })
+		.andWhere('userRetreat.status = :status', { status: 'active' })
+		.andWhere('role.name = :role', { role: 'admin' })
+		.getCount();
+	return retreatAdmin > 0;
 }
 
 function toDto(t: ApiToken): ApiTokenDTO {

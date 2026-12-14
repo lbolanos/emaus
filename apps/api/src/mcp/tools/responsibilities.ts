@@ -1,12 +1,12 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const listResponsibilities = defineTool({
 	name: 'list_responsibilities',
 	description:
 		'Responsabilidades del retiro con su asignado. Con onlyUnassigned lista solo las que no tienen responsable — útil para repartir las que faltan.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		onlyUnassigned: z.boolean().optional().describe('Solo sin responsable (default: todas)'),
 	}),
 	permission: 'responsability:list',

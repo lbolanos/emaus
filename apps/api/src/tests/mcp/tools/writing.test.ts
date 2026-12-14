@@ -5,6 +5,7 @@
  */
 import { allTools } from '../../../mcp/toolRegistry';
 import '../../../mcp/tools';
+import { todayIn } from '../../../mcp/tools/payments';
 import { fakeApiClient } from '../helpers/fakeApiClient';
 import { ApiError } from '../../../mcp/apiClient';
 import { messageFor } from '../../../mcp/errors';
@@ -151,19 +152,64 @@ describe('write tools', () => {
 		expect(result.bed.occupant).toBeNull();
 	});
 
-	it('record_payment posts with Idempotency-Key and the date as local noon', async () => {
+	// Not idempotent, on purpose: a key made up per call protected nothing (a
+	// resend got a new one), and a stateless server has no call id a key could
+	// be derived from without risking a replay of a legitimate second payment.
+	it('record_payment posts the date as local noon, with no idempotency key', async () => {
 		const api = fakeApiClient({
 			'/payments': { id: 'pay-9', amount: 500, paymentMethod: 'cash' },
 		});
 		const result = (await byName('record_payment').handler(
 			{ retreatId: 'r-1', participantId: 'p-1', amount: 500, paymentMethod: 'cash', paymentDate: '2026-11-01', notes: 'puntual' }, api,
 		)) as any;
-		expect(api.calls[0]).toMatchObject({
+		expect(api.calls[0]).toEqual({
 			method: 'POST', path: '/payments',
 			body: { participantId: 'p-1', retreatId: 'r-1', amount: 500, paymentMethod: 'cash', paymentDate: '2026-11-01T12:00:00', notes: 'puntual' },
 		});
-		expect(api.calls[0].opts.idempotencyKey).toBeTruthy();
 		expect(result).toMatchObject({ ok: true, payment: { id: 'pay-9', amount: 500 } });
+	});
+
+	// The API requires a date: sent without one the payment was never stored,
+	// and the tool only answered "Validation error".
+	it('record_payment without a date reads "today" in the zone of the retreat', async () => {
+		jest.useFakeTimers().setSystemTime(new Date('2026-12-15T03:30:00Z'));
+		try {
+			const api = fakeApiClient({
+				'/retreats/r-1': { timezone: 'America/Bogota', house: { timezone: 'America/Mexico_City' } },
+				'/payments': { id: 'pay-10', amount: 10, paymentMethod: 'cash' },
+			});
+			const result = (await byName('record_payment').handler(
+				{ retreatId: 'r-1', participantId: 'p-1', amount: 10, paymentMethod: 'cash' }, api,
+			)) as any;
+			expect(api.calls).toEqual([
+				{ method: 'GET', path: '/retreats/r-1' },
+				{
+					method: 'POST', path: '/payments',
+					body: { participantId: 'p-1', retreatId: 'r-1', amount: 10, paymentMethod: 'cash', paymentDate: '2026-12-14T12:00:00' },
+				},
+			]);
+			expect(result.payment.paymentDate).toBe('2026-12-14');
+		} finally {
+			jest.useRealTimers();
+		}
+		// With no zone of its own, the house's; with none there either, the default.
+		const zones = fakeApiClient({ '/retreats/r-1': { house: { timezone: 'America/Bogota' } }, '/retreats/r-2': {} });
+		await byName('record_payment').handler({ retreatId: 'r-1', participantId: 'p-1', amount: 1, paymentMethod: 'cash' }, zones);
+		await byName('record_payment').handler({ retreatId: 'r-2', participantId: 'p-1', amount: 1, paymentMethod: 'cash' }, zones);
+		expect(zones.calls.filter((c) => c.method === 'POST').map((c) => c.body.paymentDate)).toEqual([
+			`${todayIn('America/Bogota')}T12:00:00`,
+			`${todayIn('America/Mexico_City')}T12:00:00`,
+		]);
+	});
+
+	it('todayIn is the day a timezone means, whatever UTC says; an unknown zone falls back', () => {
+		const at = new Date('2026-12-15T03:30:00Z');
+		expect(todayIn('UTC', at)).toBe('2026-12-15');
+		expect(todayIn('America/Mexico_City', at)).toBe('2026-12-14');
+		expect(todayIn('America/Bogota', at)).toBe('2026-12-14');
+		expect(todayIn('Mars/Olympus', at)).toBe('2026-12-14');
+		// Noon in CDMX is the 15th in UTC: the zone keeps the 14th.
+		expect(todayIn('America/Mexico_City', new Date('2026-12-14T18:30:00Z'))).toBe('2026-12-14');
 	});
 
 	it('record_payment refuses anything but a calendar date', () => {

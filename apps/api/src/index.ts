@@ -180,7 +180,9 @@ async function main() {
 	app.use(skipForBearer(passport.session()));
 
 	// The bearer authenticates BEFORE the session ceiling and the audit context,
-	// so req.user and the MCP channel are ready downstream.
+	// so req.user and the MCP channel are ready downstream. It then runs ahead
+	// of the API's general limiter, which is why it bounds by itself what a
+	// flood of made-up tokens can cost (see middleware/tokenFlood.ts).
 	app.use('/api', bearerAuth);
 
 	// Techo absoluto de sesión: caduca a los N días del login pese al rolling.

@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 import {
 	buildWhatsAppSendLink,
 	convertHtmlToWhatsApp,
@@ -59,7 +59,7 @@ export const listMessageTemplates = defineTool({
 	description:
 		'Plantillas de mensajes propias del retiro, con su tipo (bienvenida, recordatorio de pago, …). Con una de ellas, prepare_whatsapp_message resuelve las variables.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 	}),
 	permission: 'messageTemplate:read',
 	write: false,
@@ -81,10 +81,10 @@ export const prepareWhatsAppMessage = defineTool({
 	description:
 		'Prepara un mensaje de WhatsApp para UN participante del retiro: resuelve las variables de una plantilla o usa texto libre, y arma el enlace de WhatsApp. NO envía nada — devuelve el enlace para que el usuario lo abra y mande desde su WhatsApp. Si una variable no se puede resolver, no arma el enlace y dice cuál.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
-		participantId: z.string().describe('ID del participante destinatario'),
+		retreatId: idSchema('ID del retiro'),
+		participantId: idSchema('ID del participante destinatario'),
 		text: z.string().optional().describe('Texto libre del mensaje (usa este o templateId)'),
-		templateId: z.string().optional().describe('ID de la plantilla (usa esta o text)'),
+		templateId: idSchema('ID de la plantilla (usa esta o text)').optional(),
 	}),
 	permission: 'participant:update',
 	write: true,

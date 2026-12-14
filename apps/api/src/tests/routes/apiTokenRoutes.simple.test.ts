@@ -66,15 +66,16 @@ jest.mock('../../middleware/authorization', () => {
 import apiTokenRoutes from '../../routes/apiTokenRoutes';
 import {
 	createToken,
+	isEligible,
 	revokeToken,
 	listTokens,
 } from '../../services/apiTokenService';
-import { authorizationService } from '../../middleware/authorization';
 import { ApiTokenError } from '../../services/apiTokenService';
 
 jest.mock('../../services/apiTokenService', () => ({
 	...jest.requireActual('../../services/apiTokenService'),
 	createToken: jest.fn(),
+	isEligible: jest.fn(),
 	listTokens: jest.fn().mockResolvedValue([]),
 	revokeToken: jest.fn(),
 }));
@@ -101,6 +102,7 @@ describe('api-tokens routes (M1.6)', () => {
 		jest.clearAllMocks();
 		(createToken as jest.Mock).mockReset();
 		(revokeToken as jest.Mock).mockReset();
+		(isEligible as jest.Mock).mockResolvedValue(true);
 	});
 
 	it('with MCP_ENABLED off only the status answers, and it says so', async () => {
@@ -182,6 +184,32 @@ describe('api-tokens routes (M1.6)', () => {
 		const res = await request(app).get('/api/api-tokens/status');
 		expect(res.status).toBe(200);
 		expect(res.body).toMatchObject({ enabled: true, eligible: true, mcpUrl: 'http://localhost:5173/api/mcp' });
-		expect(authorizationService.hasRole).toHaveBeenCalledWith('u-1', 'superadmin');
+		// A1 is asked of the roles tables (isEligible), not of the permission cache.
+		expect(isEligible).toHaveBeenCalledWith('u-1');
+		(isEligible as jest.Mock).mockResolvedValue(false);
+		expect((await request(app).get('/api/api-tokens/status')).body.eligible).toBe(false);
+	});
+
+	it('a token name is required, never blank, and bounded', async () => {
+		for (const name of [undefined, '', '   ', 5, {}]) {
+			const res = await request(app).post('/api/api-tokens').send({ name, write: false, days: 30 });
+			expect({ name, status: res.status, message: res.body.message }).toEqual({
+				name,
+				status: 400,
+				message: 'El nombre es requerido',
+			});
+		}
+		const long = await request(app).post('/api/api-tokens').send({ name: 'n'.repeat(101), write: false, days: 30 });
+		expect({ status: long.status, message: long.body.message }).toEqual({
+			status: 400,
+			message: 'El nombre no puede pasar de 100 caracteres',
+		});
+		expect(createToken).not.toHaveBeenCalled();
+
+		// A well-formed name reaches the service trimmed.
+		(createToken as jest.Mock).mockResolvedValue({ token: 'emaus_pat_x', record: { id: 't-1' } });
+		const ok = await request(app).post('/api/api-tokens').send({ name: '  Claude  ', write: false, days: 30 });
+		expect(ok.status).toBe(201);
+		expect(createToken).toHaveBeenCalledWith('u-1', { name: 'Claude', write: false, days: 30 });
 	});
 });

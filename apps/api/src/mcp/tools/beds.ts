@@ -1,12 +1,12 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const listBeds = defineTool({
 	name: 'list_beds',
 	description:
 		'Camas de un retiro por cuarto: tipo (normal/litera/colchón), ocupante y piso. Con onlyFree lista solo las libres — útil antes de asignar.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		onlyFree: z.boolean().optional().describe('Solo camas sin ocupante (default: todas)'),
 	}),
 	permission: 'house:read',
@@ -40,8 +40,8 @@ export const assignBed = defineTool({
 	description:
 		'Asigna un participante a una cama. Si ya tenía cama, lo mueve automáticamente. Devuelve la cama con su ocupante.',
 	input: z.object({
-		bedId: z.string().describe('ID de la cama'),
-		participantId: z.string().describe('ID del participante'),
+		bedId: idSchema('ID de la cama'),
+		participantId: idSchema('ID del participante'),
 	}),
 	permission: 'house:update',
 	write: true,
@@ -66,7 +66,7 @@ export const unassignBed = defineTool({
 	description:
 		'Desasigna la cama (queda libre). El participante no se borra — solo pierde la cama.',
 	input: z.object({
-		bedId: z.string().describe('ID de la cama'),
+		bedId: idSchema('ID de la cama'),
 	}),
 	permission: 'house:update',
 	write: true,

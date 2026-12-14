@@ -6,7 +6,6 @@ export interface RecordedCall {
 	path: string;
 	body?: unknown;
 	query?: Record<string, any>;
-	opts?: any;
 }
 
 export function fakeApiClient(responses: Record<string, any> = {}) {
@@ -21,26 +20,26 @@ export function fakeApiClient(responses: Record<string, any> = {}) {
 			if (fail) throw fail();
 			return responses[`${path}`] ?? [];
 		},
-		async post(path: string, body?: unknown, opts?: any) {
-			calls.push({ method: 'POST', path, body, opts });
+		async post(path: string, body?: unknown) {
+			calls.push({ method: 'POST', path, body });
 			const fail = failRoutes.get(path);
 			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
-		async put(path: string, body?: unknown, opts?: any) {
-			calls.push({ method: 'PUT', path, body, opts });
+		async put(path: string, body?: unknown) {
+			calls.push({ method: 'PUT', path, body });
 			const fail = failRoutes.get(path);
 			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
-		async patch(path: string, body?: unknown, opts?: any) {
-			calls.push({ method: 'PATCH', path, body, opts });
+		async patch(path: string, body?: unknown) {
+			calls.push({ method: 'PATCH', path, body });
 			const fail = failRoutes.get(path);
 			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };
 		},
-		async delete(path: string, opts?: any) {
-			calls.push({ method: 'DELETE', path, opts });
+		async delete(path: string) {
+			calls.push({ method: 'DELETE', path });
 			const fail = failRoutes.get(path);
 			if (fail) throw fail();
 			return responses[`${path}`] ?? { ok: true };

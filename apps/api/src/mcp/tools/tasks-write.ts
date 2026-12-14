@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 // Mirrors PreRetreatTaskStatusSchema in @repo/types.
 const TASK_STATUS = ['pending', 'in_progress', 'done', 'not_applicable'] as const;
@@ -25,7 +25,7 @@ export const setPreRetreatTaskStatus = defineTool({
 	description:
 		'Cambia el estado de una tarea pre-retiro: pendiente (pending), en curso (in_progress), hecha (done) o no aplica (not_applicable). Devuelve la tarea actualizada.',
 	input: z.object({
-		taskId: z.string().describe('ID de la tarea'),
+		taskId: idSchema('ID de la tarea'),
 		status: z.enum(TASK_STATUS).describe('Nuevo estado'),
 	}),
 	permission: 'preRetreatTask:manage',
@@ -41,16 +41,10 @@ export const createPreRetreatTask = defineTool({
 	description:
 		'Crea una tarea pre-retiro para el equipo: nombre, responsable opcional (un participante, no un usuario) y fecha límite opcional. Devuelve la tarea creada.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		name: z.string().min(1).describe('Nombre de la tarea'),
-		responsibleParticipantId: z
-			.string()
-			.optional()
-			.describe('ID del participante responsable (búscalo con search_participants)'),
-		responsibleText: z
-			.string()
-			.optional()
-			.describe('Responsable en texto libre, cuando no es un participante'),
+		responsibleParticipantId: idSchema('ID del participante responsable (búscalo con search_participants)').optional(),
+		responsibleText: idSchema('Responsable en texto libre, cuando no es un participante').optional(),
 		dueDate: z
 			.string()
 			.regex(DATE_ONLY, 'Debe ir como AAAA-MM-DD')

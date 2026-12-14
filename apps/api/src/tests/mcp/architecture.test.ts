@@ -1,14 +1,37 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { z } from 'zod4';
+import { ID_PATTERN, allTools } from '../../mcp/toolRegistry';
+// The catalog as the server loads it: tools register themselves on import.
+import '../../mcp/tools';
 
 /**
  * Architecture guard (plan §8): the MCP tool layer never imports domain
- * internals, tool names are unique snake_case, and write tools always
- * declare a permission.
+ * internals, tool names are unique snake_case, write tools always declare a
+ * permission, and every id a tool accepts is an idSchema.
  */
 const MCP_DIR = path.join(__dirname, '../../../src/mcp');
 
 describe('mcp architecture (M1.7)', () => {
+	it('every id a tool accepts is an idSchema: nothing that could reshape a route', () => {
+		// A tool puts its ids straight into the path it calls. Without the
+		// pattern a '%2e%2e' or a '\' inside one reached another route with the
+		// user's token (see mcp/boundary.setup.test.ts).
+		const offenders: string[] = [];
+		let ids = 0;
+		for (const tool of allTools()) {
+			const schema = z.toJSONSchema(tool.input as any) as { properties?: Record<string, { pattern?: string }> };
+			for (const [key, property] of Object.entries(schema.properties ?? {})) {
+				if (!/Id$/.test(key)) continue;
+				ids++;
+				if (property.pattern !== ID_PATTERN.source) offenders.push(`${tool.name}.${key}`);
+			}
+		}
+		expect(offenders).toEqual([]);
+		// The guard looked at ids at all: a renamed suffix would empty it silently.
+		expect(ids).toBeGreaterThanOrEqual(40);
+	});
+
 	it('tools and registry never import services/entities/data-source/middleware', () => {
 		const files = listTs(path.join(MCP_DIR, 'tools'))
 			.concat([path.join(MCP_DIR, 'toolRegistry.ts'), path.join(MCP_DIR, 'sanitize.ts')]);

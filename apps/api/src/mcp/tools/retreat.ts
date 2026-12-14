@@ -1,12 +1,12 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const getRetreat = defineTool({
 	name: 'get_retreat',
 	description:
 		'Detalle de un retiro: casa, fechas, comunidad vinculada y cupos. Úsala para contexto antes de operar.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro, tal como lo devuelve list_my_retreats'),
+		retreatId: idSchema('ID del retiro, tal como lo devuelve list_my_retreats'),
 	}),
 	permission: 'retreat:read',
 	write: false,

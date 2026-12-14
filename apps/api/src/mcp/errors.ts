@@ -30,6 +30,9 @@ export function messageFor(error: unknown): string {
 			case 422:
 			case 400:
 				return apiError.message;
+			case 504:
+				// A write may have been stored before the answer was lost: say so.
+				return 'El servidor tardó demasiado en responder. Revisa si el cambio ya se aplicó antes de repetirlo.';
 			default:
 				return 'Error del servidor.';
 		}

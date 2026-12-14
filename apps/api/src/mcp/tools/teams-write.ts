@@ -1,15 +1,15 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const addTeamMember = defineTool({
 	name: 'add_team_member',
 	description:
 		'Agrega un participante a un equipo de servicio, opcionalmente copiándolo desde otro equipo.',
 	input: z.object({
-		teamId: z.string().describe('ID del equipo'),
-		participantId: z.string().describe('ID del participante'),
+		teamId: idSchema('ID del equipo'),
+		participantId: idSchema('ID del participante'),
 		role: z.string().optional().describe('Rol dentro del equipo'),
-		sourceTeamId: z.string().optional().describe('ID de otro equipo si viene movido de ahí'),
+		sourceTeamId: idSchema('ID de otro equipo si viene movido de ahí').optional(),
 	}),
 	permission: 'retreat:update',
 	write: true,
@@ -31,8 +31,8 @@ export const removeTeamMember = defineTool({
 	description:
 		'Quita a un participante de un equipo de servicio.',
 	input: z.object({
-		teamId: z.string().describe('ID del equipo'),
-		participantId: z.string().describe('ID del participante a quitar'),
+		teamId: idSchema('ID del equipo'),
+		participantId: idSchema('ID del participante a quitar'),
 	}),
 	permission: 'retreat:update',
 	write: true,

@@ -316,3 +316,38 @@ export function readRow(dbFile: string, sql: string, ...params: unknown[]): any 
 		db.close();
 	}
 }
+
+/** Writes straight into the scratch database (a revocation, a role change). */
+export function execRow(dbFile: string, sql: string, ...params: unknown[]): void {
+	const db = new Database(dbFile);
+	try {
+		db.prepare(sql).run(...params);
+	} finally {
+		db.close();
+	}
+}
+
+/**
+ * A harness token stored for `user`. `days` may be negative: the row is then
+ * already expired, which no screen of the app ever hands out.
+ */
+export function storeHarnessToken(
+	dbFile: string,
+	userId: string,
+	options: { write: boolean; name?: string; days?: number },
+): string {
+	const raw = harnessToken();
+	execRow(
+		dbFile,
+		`INSERT INTO api_token (id, userId, name, tokenHash, tokenPrefix, scopes, expiresAt)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		randomUUID(),
+		userId,
+		options.name ?? 'extra',
+		hashToken(raw),
+		raw.slice(0, 14),
+		scopesFor(options.write),
+		new Date(Date.now() + (options.days ?? 30) * 24 * 60 * 60 * 1000).toISOString(),
+	);
+	return raw;
+}

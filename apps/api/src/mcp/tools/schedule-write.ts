@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 import { ApiError } from '../apiClient';
 
 const ISO_DATETIME_MESSAGE = 'Debe ir como fecha y hora ISO 8601 con zona, p. ej. 2027-02-05T21:00:00-06:00';
@@ -9,7 +9,7 @@ export const updateScheduleItem = defineTool({
 	description:
 		'Actualiza un item del Minuto a Minuto: nombre, hora de inicio, lugar o notas. Devuelve el item actualizado.',
 	input: z.object({
-		itemId: z.string().describe('ID del item del Minuto a Minuto'),
+		itemId: idSchema('ID del item del Minuto a Minuto'),
 		name: z.string().optional().describe('Nuevo nombre'),
 		// The API parses startTime as a date: a bare "HH:MM" is not one and is
 		// rejected with a 400, so a full ISO datetime with its offset is required.
@@ -36,8 +36,8 @@ export const shiftScheduleItem = defineTool({
 	description:
 		'Recorre un item del Minuto a Minuto N minutos (positivo = más tarde) y, por defecto, todo lo que viene después en ese día. Devuelve solo los items que se movieron, con su hora anterior y la nueva.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro (para comparar el horario antes y después)'),
-		itemId: z.string().describe('ID del item'),
+		retreatId: idSchema('ID del retiro (para comparar el horario antes y después)'),
+		itemId: idSchema('ID del item'),
 		minutesDelta: z.number().int().describe('Minutos a mover (positivo = más tarde, negativo = antes)'),
 		propagate: z.boolean().optional().describe('Arrastrar los items siguientes del mismo día (default: true)'),
 	}),

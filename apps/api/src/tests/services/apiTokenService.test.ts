@@ -1,13 +1,19 @@
 /**
- * M1.3 (specs/mcp-server): apiTokenService contract.
+ * M1.3 / M6.1 (specs/mcp-server): apiTokenService contract, on the real test
+ * database.
  *
- * A1 eligibility is mocked on the real singleton (the factory-mock variant
- * does not reach internal callers — see reference_jest_factory_mock_vs_singleton
- * in project memory).
+ * A1 eligibility is driven by REAL rows in the roles tables (user_roles,
+ * user_retreats), not by mocking the permission service: `isEligible` reads
+ * those tables on purpose, because the permission service caches for a minute
+ * and a demoted admin's token outlived its role until the cache expired.
  */
 import cron from 'node-cron';
+import { In } from 'typeorm';
 import { authorizationService } from '@/middleware/authorization';
 import { ApiToken } from '@/entities/apiToken.entity';
+import { Role } from '@/entities/role.entity';
+import { UserRole } from '@/entities/userRole.entity';
+import { UserRetreat } from '@/entities/userRetreat.entity';
 import { AppDataSource } from '@/data-source';
 import { config } from '@/config';
 import {
@@ -27,10 +33,27 @@ import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-
 import { TestDataFactory } from '../test-utils/testDataFactory';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const asSuperadmin = () =>
-	jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-		permissions: [], roles: ['superadmin'], retreats: [],
-	});
+
+/** The test database holds no seeded roles: the three A1 is about are made sure of before each test. */
+const A1_ROLES = ['superadmin', 'admin', 'regular_server'];
+
+const roleId = async (name: string) => (await AppDataSource.getRepository(Role).findOneByOrFail({ name })).id;
+const roleRepo = () => AppDataSource.getRepository(UserRole);
+const retreatRoleRepo = () => AppDataSource.getRepository(UserRetreat);
+
+/** The global role, as the roles tables say it. */
+const makeSuperadmin = async (userId: string) => {
+	await roleRepo().save({ userId, roleId: await roleId('superadmin') });
+};
+const takeGlobalRoles = async (userId: string) => {
+	await roleRepo().delete({ userId });
+};
+/** Admin of a fresh retreat, with the membership in the given state. */
+const makeRetreatAdmin = async (userId: string, role = 'admin', status = 'active') => {
+	const retreat = await TestDataFactory.createTestRetreat();
+	await retreatRoleRepo().save({ userId, retreatId: retreat.id, roleId: await roleId(role), status });
+};
+
 const expireTokensNamed = async (userId: string, names: string[], agoMs: number) => {
 	const repo = AppDataSource.getRepository(ApiToken);
 	for (const name of names) {
@@ -48,14 +71,28 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	beforeEach(async () => {
-		// The 10-token cap test leaves tokens behind: clear and recreate.
+		// The 10-token cap test leaves tokens behind: clear and recreate. The
+		// test database holds no seeded roles: the three A1 is about are made
+		// sure of here (the clear between tests does not always take them).
 		await clearTestData();
+		for (const name of A1_ROLES) {
+			if (!(await AppDataSource.getRepository(Role).findOneBy({ name }))) {
+				await TestDataFactory.createTestRole({ name });
+			}
+		}
 		eligibleUserId = (await TestDataFactory.createTestUser()).id;
 		ineligibleUserId = (await TestDataFactory.createTestUser()).id;
+		await makeSuperadmin(eligibleUserId);
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
 		jest.restoreAllMocks();
+		// The role tables are not in the clear list: undo what the test granted.
+		const mine = [eligibleUserId, ineligibleUserId].filter(Boolean);
+		if (mine.length) {
+			await retreatRoleRepo().delete({ userId: In(mine) });
+			await roleRepo().delete({ userId: In(mine) });
+		}
 	});
 
 	afterAll(async () => {
@@ -67,48 +104,37 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('createToken returns an emaus_pat_ token of 53 chars', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
-		const { token } = await createToken(eligibleUserId, { name: 'Claude', write: false, days: 30 });
-		expect(token.startsWith('emaus_pat_')).toBe(true);
+		const { token, record } = await createToken(eligibleUserId, { name: 'Claude', write: false, days: 30 });
+		expect(token).toMatch(/^emaus_pat_[A-Za-z0-9_-]{43}$/);
 		expect(token).toHaveLength(53);
+		expect(record.name).toBe('Claude');
+		expect(record.scopes).toEqual(['emaus:read']);
 	});
 
 	it('stores the hash, never the token; listTokens hides the hash', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
-		const { token } = await createToken(eligibleUserId, { name: 'Claude', write: false, days: 30 });
-		const ds = (TestDataFactory as any)['testDataSource'];
-		const row = (await ds.query(`SELECT tokenHash FROM api_token WHERE name = 'Claude' LIMIT 1`))[0];
+		const { token, record } = await createToken(eligibleUserId, { name: 'x', write: true, days: 90 });
+		const row = (await AppDataSource.getRepository(ApiToken).find({ where: { userId: eligibleUserId } }))[0];
 		expect(row.tokenHash).toBe(hashToken(token));
-		const list = await listTokens(eligibleUserId);
-		expect(JSON.stringify(list)).not.toContain('tokenHash');
-		expect(JSON.stringify(list)).not.toContain(token);
+		expect(row.tokenHash).not.toContain(token);
+		const listed = (await listTokens(eligibleUserId))[0];
+		expect(listed).toMatchObject({ id: record.id, name: 'x', scopes: ['emaus:read', 'emaus:write'] });
+		expect(JSON.stringify(listed)).not.toContain(token);
+		expect(JSON.stringify(listed)).not.toContain(row.tokenHash);
 	});
 
 	it('verifyToken accepts a fresh token and returns userId + scopes', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
-		const { token } = await createToken(eligibleUserId, { name: 'R1', write: false, days: 30 });
-		const verified = await verifyToken(token);
-		expect(verified).toMatchObject({ userId: eligibleUserId, scopes: ['emaus:read'] });
+		const { token } = await createToken(eligibleUserId, { name: 'v', write: false, days: 30 });
+		expect(await verifyToken(token)).toMatchObject({ userId: eligibleUserId, scopes: ['emaus:read'] });
 	});
 
 	it('verifyToken returns null for unknown, revoked and expired tokens', async () => {
-		expect(await verifyToken('emaus_pat_nope')).toBeNull();
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
-		const { token: t1 } = await createToken(eligibleUserId, { name: 'Rv', write: false, days: 30 });
-		await revokeToken(eligibleUserId, (await listTokens(eligibleUserId)).find((t) => t.name === 'Rv')!.id);
-		expect(await verifyToken(t1)).toBeNull();
-		// expired: insert directly with a past date
-		const ds = (TestDataFactory as any)['testDataSource'];
-		const raw = 'emaus_pat_expired0000000000000000000000000000000';
-		await ds.query(
+		expect(await verifyToken('emaus_pat_unknown')).toBeNull();
+		const { token, record } = await createToken(eligibleUserId, { name: 'rev', write: false, days: 30 });
+		await revokeToken(eligibleUserId, record.id);
+		expect(await verifyToken(token)).toBeNull();
+
+		const raw = 'emaus_pat_' + 'e'.repeat(43);
+		await AppDataSource.query(
 			`INSERT INTO api_token (id, userId, name, tokenHash, tokenPrefix, scopes, kind, expiresAt, createdAt)
 			 VALUES ('expired-1', ?, 'old', ?, 'emaus_pat_expi', 'emaus:read', 'pat', datetime('now','-1 day'), datetime('now'))`,
 			[eligibleUserId, hashToken(raw)],
@@ -117,14 +143,31 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('verifyToken returns null when the owner stopped being eligible (R25)', async () => {
-		// The token is created while superadmin and the user stops being one: R25 invalidates it.
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
+		// The token is created while superadmin and the user stops being one.
+		// The permission cache is warm and still says superadmin: that must not
+		// keep the token alive.
 		const { token } = await createToken(eligibleUserId, { name: 'pre', write: false, days: 30 });
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: [], retreats: [],
-		});
+		expect((await authorizationService.getUserPermissions(eligibleUserId)).roles).toContain('superadmin');
+		await takeGlobalRoles(eligibleUserId);
+		expect(await verifyToken(token)).toBeNull();
+	});
+
+	it('a retreat admin is eligible; a pending membership or a lesser role is not', async () => {
+		expect(await isEligible(ineligibleUserId)).toBe(false);
+		await makeRetreatAdmin(ineligibleUserId);
+		expect(await isEligible(ineligibleUserId)).toBe(true);
+		// Only an ACTIVE admin membership counts (a pending invitation grants nothing).
+		await retreatRoleRepo().delete({ userId: ineligibleUserId });
+		await makeRetreatAdmin(ineligibleUserId, 'admin', 'pending');
+		expect(await isEligible(ineligibleUserId)).toBe(false);
+		await retreatRoleRepo().delete({ userId: ineligibleUserId });
+		await makeRetreatAdmin(ineligibleUserId, 'regular_server');
+		expect(await isEligible(ineligibleUserId)).toBe(false);
+		// The token follows the same rule, on the very next use.
+		await retreatRoleRepo().delete({ userId: ineligibleUserId });
+		await makeRetreatAdmin(ineligibleUserId);
+		const { token } = await createToken(ineligibleUserId, { name: 'adm', write: false, days: 30 });
+		await retreatRoleRepo().delete({ userId: ineligibleUserId });
 		expect(await verifyToken(token)).toBeNull();
 	});
 
@@ -134,18 +177,15 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('createToken rejects a non-eligible user with 403', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: [], retreats: [],
-		});
+		await expect(
+			createToken(ineligibleUserId, { name: 'x', write: false, days: 30 }),
+		).rejects.toBeInstanceOf(ApiTokenError);
 		await expect(
 			createToken(ineligibleUserId, { name: 'x', write: false, days: 30 }),
 		).rejects.toMatchObject({ httpStatus: 403 });
 	});
 
 	it('caps active tokens at 10 with 409', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
 		for (let i = 0; i < 10; i++) {
 			await createToken(eligibleUserId, { name: `cap-${i}`, write: false, days: 30 });
 		}
@@ -156,7 +196,6 @@ describe('apiTokenService (M1.3)', () => {
 
 	it('a lapsed token does not count toward the cap', async () => {
 		// verifyToken already rejects it: it must not block the replacement either.
-		asSuperadmin();
 		for (let i = 0; i < 10; i++) {
 			await createToken(eligibleUserId, { name: `lapsed-${i}`, write: false, days: 30 });
 		}
@@ -167,7 +206,6 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('purgeExpired deletes the tokens lapsed beyond the retention, and only those', async () => {
-		asSuperadmin();
 		for (const name of ['ancient', 'recent', 'valid']) {
 			await createToken(eligibleUserId, { name, write: false, days: 30 });
 		}
@@ -200,9 +238,6 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('revokeToken of a foreign token returns false and leaves it active', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
 		const { record } = await createToken(eligibleUserId, { name: 'mine', write: false, days: 30 });
 		const revoked = await revokeToken(ineligibleUserId, record.id);
 		expect(revoked).toBe(false);
@@ -211,22 +246,19 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('revokeAllForUser revokes all of the user and none of another', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
 		await createToken(eligibleUserId, { name: 'bulk-1', write: false, days: 30 });
+		await makeSuperadmin(ineligibleUserId);
+		await createToken(ineligibleUserId, { name: 'theirs', write: false, days: 30 });
 		const n = await revokeAllForUser(eligibleUserId);
 		expect(n).toBeGreaterThan(0);
 		const mine = await listTokens(eligibleUserId);
 		expect(mine.every((t) => t.revokedAt !== null)).toBe(true);
 		const theirs = await listTokens(ineligibleUserId);
+		expect(theirs).toHaveLength(1);
 		expect(theirs.every((t) => t.revokedAt === null)).toBe(true);
 	});
 
 	it('lastUsedAt is set on first use and stable on immediate second use', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['superadmin'], retreats: [],
-		});
 		const { token } = await createToken(eligibleUserId, { name: 'lu', write: false, days: 30 });
 		expect(await verifyToken(token)).not.toBeNull();
 		const first = (await listTokens(eligibleUserId)).find((t) => t.name === 'lu')!.lastUsedAt;
@@ -234,16 +266,5 @@ describe('apiTokenService (M1.3)', () => {
 		await verifyToken(token);
 		const second = (await listTokens(eligibleUserId)).find((t) => t.name === 'lu')!.lastUsedAt;
 		expect(new Date(second!).getTime()).toBe(new Date(first!).getTime());
-	});
-
-	it('isEligible mirrors superadmin and retreat admin roles', async () => {
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['regular'], retreats: [{ retreatId: 'r', role: 'admin' }],
-		});
-		expect(await isEligible('u')).toBe(true);
-		jest.spyOn(authorizationService, 'getUserPermissions').mockResolvedValue({
-			permissions: [], roles: ['regular'], retreats: [{ retreatId: 'r', role: 'regular_server' }],
-		});
-		expect(await isEligible('u')).toBe(false);
 	});
 });

@@ -38,8 +38,20 @@ export interface HarnessApi {
 	base: string;
 	dbFile: string;
 	child: ChildProcess;
+	/** Everything the bundle wrote to stdout and stderr since it booted. */
+	logFile: string;
 	skippedMigrations: string[];
 	stop(): Promise<void>;
+}
+
+export interface HarnessOptions {
+	/** `MCP_ENABLED` for the bundle; on unless said otherwise. */
+	mcpEnabled?: boolean;
+	/**
+	 * Run with the rate limiters ACTIVE. Off by default: the suites would be
+	 * slow and would trip the ceilings; limits.setup.test.ts turns them on.
+	 */
+	rateLimits?: boolean;
 }
 
 /** Builds dist/ from the current source: a stale bundle would test stale code. */
@@ -87,10 +99,15 @@ function markApplied(dbFile: string, migration: MigrationFile): void {
 }
 
 /**
- * A free loopback port BELOW the ephemeral range, for the bundle to listen on.
- * The ephemeral allocator can hand out a port another process already listens
- * on (see test-utils/testServer.ts); the child would then fail to bind and
- * the harness would report a boot failure.
+ * A free port BELOW the ephemeral range, for the bundle to listen on. The
+ * ephemeral allocator can hand out a port another process already listens on
+ * (see test-utils/testServer.ts); the child would then fail to bind and the
+ * harness would report a boot failure.
+ *
+ * The probe binds the way the bundle does (any interface). Probing on
+ * 127.0.0.1 is not enough: on macOS a second harness server in the same
+ * process got the FIRST one's port — the probe bound, the child then failed,
+ * and the first server answered the health check for it.
  */
 const freePort = () =>
 	new Promise<number>((resolve, reject) => {
@@ -101,7 +118,7 @@ const freePort = () =>
 				if (error.code === 'EADDRINUSE' && offset < 40) return attempt(offset + 1);
 				reject(error);
 			});
-			probe.listen(firstPort + offset, '127.0.0.1', () => {
+			probe.listen(firstPort + offset, () => {
 				const { port } = probe.address() as net.AddressInfo;
 				probe.close(() => resolve(port));
 			});
@@ -125,7 +142,12 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<boolean>
 	const deadline = Date.now() + BOOT_TIMEOUT_MS;
 	while (Date.now() < deadline) {
 		if (child.exitCode !== null) return false;
-		if (await isHealthy(url)) return true;
+		if (await isHealthy(url)) {
+			// Whoever answered must be THIS child: a child that failed to bind
+			// exits within moments, while another server keeps answering.
+			await new Promise((resolve) => setTimeout(resolve, 750));
+			return child.exitCode === null && child.signalCode === null;
+		}
 		await new Promise((resolve) => setTimeout(resolve, 250));
 	}
 	return false;
@@ -136,7 +158,7 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<boolean>
  * does not exist: the developer's apps/api/.env (real keys) is never loaded,
  * so the harness proves the bundle boots on exactly these variables.
  */
-function harnessEnv(port: number, dbFile: string): NodeJS.ProcessEnv {
+function harnessEnv(port: number, dbFile: string, mcpEnabled: boolean, rateLimits = false): NodeJS.ProcessEnv {
 	return {
 		PATH: process.env.PATH ?? '',
 		HOME: process.env.HOME ?? '',
@@ -148,12 +170,12 @@ function harnessEnv(port: number, dbFile: string): NodeJS.ProcessEnv {
 		// Above the default of 10 the verifier logs "Too many pending" as an
 		// error BEFORE auto-running them, and shuts down after applying them.
 		MIGRATIONS_MAX_PENDING: '1000',
-		MCP_ENABLED: 'true',
-		MCP_PUBLIC_URL: `http://127.0.0.1:${port}/api/mcp`,
+		MCP_ENABLED: String(mcpEnabled),
+		MCP_PUBLIC_URL: mcpEnabled ? `http://127.0.0.1:${port}/api/mcp` : '',
 		// "development" is what makes SKIP_RATE_LIMIT effective: the limiters
 		// ignore it in every other environment. The MCP limit itself (60 calls
 		// per user a minute) has its own unit test.
-		NODE_ENV: 'development',
+		NODE_ENV: rateLimits ? 'test' : 'development',
 		SESSION_SECRET: randomBytes(48).toString('hex'),
 		// Nothing listens on the discard port: a write that triggers a
 		// sequence can only fail to send.
@@ -162,7 +184,7 @@ function harnessEnv(port: number, dbFile: string): NodeJS.ProcessEnv {
 		SMTP_SECURE: 'false',
 		SMTP_USER: '',
 		SMTP_PASS: '',
-		SKIP_RATE_LIMIT: 'true',
+		SKIP_RATE_LIMIT: rateLimits ? 'false' : 'true',
 		FRONTEND_URL: `http://127.0.0.1:${port}`,
 		AUDIT_FILE_ENABLED: 'false',
 	};
@@ -178,11 +200,14 @@ const settlesWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
 		});
 	});
 
-export async function startHarnessApi(): Promise<HarnessApi> {
+export async function startHarnessApi(options: HarnessOptions = {}): Promise<HarnessApi> {
+	const mcpEnabled = options.mcpEnabled ?? true;
+	const rateLimits = options.rateLimits ?? false;
 	buildApi();
 	const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emaus-mcp-harness-'));
 	const dbFile = path.join(scratchDir, 'harness.sqlite');
-	const logFd = fs.openSync(path.join(scratchDir, 'api.log'), 'a');
+	const logFile = path.join(scratchDir, 'api.log');
+	const logFd = fs.openSync(logFile, 'a');
 	const port = await freePort();
 	const base = `http://127.0.0.1:${port}`;
 	const migrations = listMigrations();
@@ -191,7 +216,7 @@ export async function startHarnessApi(): Promise<HarnessApi> {
 		[
 			reason,
 			'--- api.log tail ---',
-			fs.readFileSync(path.join(scratchDir, 'api.log'), 'utf8').trim().split('\n').slice(-60).join('\n'),
+			fs.readFileSync(logFile, 'utf8').trim().split('\n').slice(-60).join('\n'),
 		].join('\n');
 	const cleanup = async (child?: ChildProcess) => {
 		if (child && child.exitCode === null && child.signalCode === null) {
@@ -216,12 +241,12 @@ export async function startHarnessApi(): Promise<HarnessApi> {
 	for (let idleRetries = 0; ; ) {
 		const child = spawn(process.execPath, [path.join(API_ROOT, 'dist', 'index.js')], {
 			cwd: API_ROOT,
-			env: harnessEnv(port, dbFile),
+			env: harnessEnv(port, dbFile, mcpEnabled, rateLimits),
 			stdio: ['ignore', logFd, logFd],
 		});
 		const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
 		if (await waitForHealth(`${base}/api/health`, child)) {
-			return { base, dbFile, child, skippedMigrations, stop: () => cleanup(child) };
+			return { base, dbFile, child, logFile, skippedMigrations, stop: () => cleanup(child) };
 		}
 		// It is not serving: make sure it is gone before the database is read.
 		if ((await settlesWithin(exited, 10_000)) === null) {

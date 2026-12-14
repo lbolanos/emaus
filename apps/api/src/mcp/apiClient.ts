@@ -1,4 +1,5 @@
 import { config } from '../config';
+import { LOOPBACK_HEADER, loopbackProof } from './loopback';
 
 /**
  * Loopback HTTP client for MCP tools (plan §4.3). Tools never import domain
@@ -16,27 +17,29 @@ export class ApiError extends Error {
 	}
 }
 
-export interface WriteOpts {
-	/** Sent as Idempotency-Key when the target route supports it. */
-	idempotencyKey?: string;
-}
-
 export interface ApiClient {
 	get<T = any>(path: string, query?: Record<string, string | number | boolean | undefined>): Promise<T>;
-	post<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-	put<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-	patch<T = any>(path: string, body?: unknown, opts?: WriteOpts): Promise<T>;
-	delete<T = any>(path: string, opts?: WriteOpts): Promise<T>;
+	post<T = any>(path: string, body?: unknown): Promise<T>;
+	put<T = any>(path: string, body?: unknown): Promise<T>;
+	patch<T = any>(path: string, body?: unknown): Promise<T>;
+	delete<T = any>(path: string): Promise<T>;
 }
+
+/** What a route is made of: the segments the tools write and the ids `idSchema` lets through. */
+const SEGMENT = /^[A-Za-z0-9_-]*$/;
+
+/** Past this the tool gives up instead of holding the call open (plan §4.3). */
+const TIMEOUT_MS = 15_000;
 
 export function createApiClient(rawToken: string, opts?: { baseUrl?: string; forwardedFor?: string }): ApiClient {
 	const base = opts?.baseUrl ?? `http://127.0.0.1:${process.env.PORT || 3084}/api`;
-	const build = (path: string, query?: Record<string, any>, extra?: Record<string, string>) => {
-		// Path guard (specs/mcp-server): tool ids come from LLM arguments — an
-		// id containing '/', '..' or an absolute path would rewrite the target
-		// endpoint (path traversal into other API routes with the user's token).
-		// Require a plain relative route.
-		if (!path.startsWith('/') || path.includes('..') || /https?:/i.test(path)) {
+
+	const build = (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, query?: Record<string, any>) => {
+		// Path guard. Ids come from LLM arguments, and a '.', a '%', a '\' or a
+		// '?' inside one would reach another route with the user's token: the
+		// URL parser unfolds `%2e` and reads '\' as '/'. The tool schemas refuse
+		// such ids; this is the second lock, so a new tool cannot forget it.
+		if (!path.startsWith('/') || path.length > 512 || !path.split('/').every((segment) => SEGMENT.test(segment))) {
 			throw new ApiError(400, 'Ruta de API inválida');
 		}
 		const url = new URL(base + path);
@@ -45,17 +48,27 @@ export function createApiClient(rawToken: string, opts?: { baseUrl?: string; for
 				if (v !== undefined) url.searchParams.set(k, String(v));
 			}
 		}
+		// What the REST sees as `req.originalUrl`: the proof is bound to it.
+		const address = `${url.pathname}${url.search}`;
 		const headers: Record<string, string> = {
 			Authorization: `Bearer ${rawToken}`,
 			'Content-Type': 'application/json',
 			Accept: 'application/json',
+			[LOOPBACK_HEADER]: loopbackProof(`${method} ${address}`),
 		};
 		if (opts?.forwardedFor) headers['X-Forwarded-For'] = opts.forwardedFor;
-		if (extra) Object.assign(headers, extra);
 		return { url: url.toString(), headers };
 	};
 	const run = async (url: string, headers: Record<string, string>, init?: RequestInit) => {
-		const response = await fetch(url, { ...init, headers });
+		let response: Response;
+		try {
+			response = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
+		} catch (error) {
+			if ((error as Error)?.name === 'TimeoutError') {
+				throw new ApiError(504, 'El API tardó demasiado en responder');
+			}
+			throw error;
+		}
 		const text = await response.text();
 		let body: any = undefined;
 		try {
@@ -76,23 +89,23 @@ export function createApiClient(rawToken: string, opts?: { baseUrl?: string; for
 	};
 	return {
 		get: async (path, query) => {
-			const { url, headers } = build(path, query);
+			const { url, headers } = build('GET', path, query);
 			return run(url, headers);
 		},
-		post: async (path, requestBody, wOpts) => {
-			const { url, headers } = build(path, undefined, wOpts?.idempotencyKey ? { 'Idempotency-Key': wOpts.idempotencyKey } : undefined);
+		post: async (path, requestBody) => {
+			const { url, headers } = build('POST', path);
 			return run(url, headers, { method: 'POST', body: JSON.stringify(requestBody ?? {}) });
 		},
-		put: async (path, requestBody, wOpts) => {
-			const { url, headers } = build(path, undefined, wOpts?.idempotencyKey ? { 'Idempotency-Key': wOpts.idempotencyKey } : undefined);
+		put: async (path, requestBody) => {
+			const { url, headers } = build('PUT', path);
 			return run(url, headers, { method: 'PUT', body: JSON.stringify(requestBody ?? {}) });
 		},
-		patch: async (path, requestBody, wOpts) => {
-			const { url, headers } = build(path, undefined, wOpts?.idempotencyKey ? { 'Idempotency-Key': wOpts.idempotencyKey } : undefined);
+		patch: async (path, requestBody) => {
+			const { url, headers } = build('PATCH', path);
 			return run(url, headers, { method: 'PATCH', body: JSON.stringify(requestBody ?? {}) });
 		},
-		delete: async (path, wOpts) => {
-			const { url, headers } = build(path, undefined, wOpts?.idempotencyKey ? { 'Idempotency-Key': wOpts.idempotencyKey } : undefined);
+		delete: async (path) => {
+			const { url, headers } = build('DELETE', path);
 			return run(url, headers, { method: 'DELETE' });
 		},
 	};

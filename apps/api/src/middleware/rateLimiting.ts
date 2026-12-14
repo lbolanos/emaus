@@ -97,20 +97,32 @@ export const registerLimiter = rateLimit({
 });
 
 /**
- * General API rate limiter
+ * General API rate limiter.
+ *
+ * Requests that come with an MCP token are counted per user, not per address:
+ * the tools call the REST from the server itself, so every user's tool calls
+ * arrive from the loopback address. Keyed by IP they would all share ONE
+ * budget, and a single user could spend it for everybody (specs/mcp-server
+ * R17). They get room for the several REST calls one tool call makes.
  */
-export const apiLimiter = rateLimit({
-	windowMs: 1 * 60 * 1000, // 1 minute
-	max: 300, // 300 requests per minute per IP
-	message: {
-		message: 'Demasiadas solicitudes. Reduce la velocidad.',
-		error: 'API_RATE_LIMIT_EXCEEDED',
-	},
-	skip: (req: Request) => {
-		// Skip rate limiting in development if needed
-		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
-	},
-});
+export function createApiLimiter(webLimit = 300, mcpLimit = 600) {
+	return rateLimit({
+		windowMs: 1 * 60 * 1000, // 1 minute
+		limit: (req: Request) => ((req as any).mcpAuth ? mcpLimit : webLimit),
+		keyGenerator: (req: Request) =>
+			(req as any).mcpAuth && (req.user as any)?.id ? `mcp:${(req.user as any).id}` : req.ip || 'unknown',
+		message: {
+			message: 'Demasiadas solicitudes. Reduce la velocidad.',
+			error: 'API_RATE_LIMIT_EXCEEDED',
+		},
+		skip: (req: Request) => {
+			// Skip rate limiting in development if needed
+			return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+		},
+	});
+}
+
+export const apiLimiter = createApiLimiter();
 
 /**
  * Public participant registration rate limiter

@@ -1,12 +1,12 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const listServiceTeams = defineTool({
 	name: 'list_service_teams',
 	description:
 		'Equipos de servicio del retiro con su líder y miembros. Úsala para ver quién acompaña cada área.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 	}),
 	permission: null,
 	write: false,

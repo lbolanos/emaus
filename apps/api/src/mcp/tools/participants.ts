@@ -1,8 +1,8 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 const listInput = {
-	retreatId: z.string().describe('ID del retiro'),
+	retreatId: idSchema('ID del retiro'),
 	type: z
 		.enum(['walker', 'server', 'waiting'])
 		.optional()
@@ -52,7 +52,7 @@ export const searchParticipants = defineTool({
 	description:
 		'Busca participantes de un retiro por nombre, apellido, apodo, teléfono o correo (parcial, sin mayúsculas). Devuelve todos los candidatos — no elige por ti.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		query: z.string().describe('Texto a buscar: nombre, apellido, teléfono o correo'),
 	}),
 	permission: 'participant:list',
@@ -76,11 +76,8 @@ export const getParticipant = defineTool({
 	description:
 		'Ficha de un participante: datos personales, contacto, pagos resumidos y mesa/cama. No incluye salud ni contactos de emergencia — esos datos no salen por aquí.',
 	input: z.object({
-		participantId: z.string().describe('ID del participante'),
-		retreatId: z
-			.string()
-			.optional()
-			.describe('Retiro desde el que se mira (obligatorio si la persona asiste a varios)'),
+		participantId: idSchema('ID del participante'),
+		retreatId: idSchema('Retiro desde el que se mira (obligatorio si la persona asiste a varios)').optional(),
 	}),
 	permission: 'participant:read',
 	write: false,
@@ -119,7 +116,7 @@ export const getShirtReport = defineTool({
 	description:
 		'Reporte de prendas del retiro: tipos con tallas y precio, tallas de caminantes para el pedido, carga por participante y total.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 	}),
 	permission: 'participant:read',
 	write: false,
@@ -174,11 +171,8 @@ export const updateParticipant = defineTool({
 	description:
 		'Actualiza campos de la ficha de un participante. También cambia el tipo (walker/server/waiting) o cancela la participación (isCancelled). El correo NO se cambia aquí — tiene su propio flujo con verificación. No incluye datos de salud. Si la persona asiste a varios retiros, manda retreatId.',
 	input: z.object({
-		participantId: z.string().describe('ID del participante'),
-		retreatId: z
-			.string()
-			.optional()
-			.describe('Retiro desde el que se edita (obligatorio si la persona asiste a varios)'),
+		participantId: idSchema('ID del participante'),
+		retreatId: idSchema('Retiro desde el que se edita (obligatorio si la persona asiste a varios)').optional(),
 		...UPDATE_FIELDS,
 	}),
 	permission: 'participant:update',
@@ -208,8 +202,8 @@ export const checkInParticipant = defineTool({
 	description:
 		'Registra la llegada (check-in) de un participante al retiro en recepción. Con checkOut en true deshace el check-in. Devuelve el estado real que guardó el sistema.',
 	input: z.object({
-		participantId: z.string().describe('ID del participante'),
-		retreatId: z.string().describe('ID del retiro'),
+		participantId: idSchema('ID del participante'),
+		retreatId: idSchema('ID del retiro'),
 		checkOut: z.boolean().optional().describe('True para deshacer el check-in (default: false)'),
 		occurredAt: z.string().optional().describe('Hora real de la llegada, ISO 8601 (default: ahora)'),
 	}),

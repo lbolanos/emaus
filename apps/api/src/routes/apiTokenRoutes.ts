@@ -4,10 +4,13 @@ import { config } from '../config';
 import {
 	ApiTokenError,
 	createToken,
+	isEligible,
 	listTokens,
 	revokeToken,
 } from '../services/apiTokenService';
 import { authorizationService } from '../middleware/authorization';
+
+export const MAX_TOKEN_NAME = 100;
 
 /**
  * Personal access tokens for the MCP server (specs/mcp-server, D3-a).
@@ -15,17 +18,18 @@ import { authorizationService } from '../middleware/authorization';
  * The whole router answers 404 when MCP_ENABLED is off, except `GET /status`:
  * the settings view is listed for every admin whatever the flag says, and it
  * needs the status to say "not enabled yet" instead of failing to load. Bearer
- * tokens reach ONLY `GET /whoami` (bearerAuth vetoes the rest by prefix); that
- * endpoint has its own gate: an authenticated session OR a verified bearer
- * token.
+ * tokens reach ONLY `GET /whoami` (bearerAuth refuses them everywhere else
+ * and on every other route of this router); that endpoint has its own gate:
+ * an authenticated session OR a verified bearer token.
  */
 export const apiTokenController = {
 	status: async (_req: Request, res: Response) => {
 		const userId = (_req.user as any)?.id;
 		res.json({
 			enabled: config.mcp.enabled,
-			eligible: userId ? await authorizationService.hasRole(userId, 'superadmin') ||
-				(await authorizationService.getUserPermissions(userId)).retreats.some((r) => r.role === 'admin') : false,
+			// A1, read from the tables on purpose: a token is only as valid as
+			// this says on the same request (see isEligible).
+			eligible: userId ? await isEligible(userId) : false,
 			mcpUrl: config.mcp.publicUrl,
 		});
 	},
@@ -41,12 +45,17 @@ export const apiTokenController = {
 	create: async (req: Request, res: Response, next: NextFunction) => {
 		try {
 			const { name, write, days } = req.body ?? {};
-			if (!name || typeof name !== 'string') {
+			// Shown in the list and in prompts: bounded, and never blank.
+			const label = typeof name === 'string' ? name.trim() : '';
+			if (!label) {
 				return res.status(400).json({ message: 'El nombre es requerido' });
+			}
+			if (label.length > MAX_TOKEN_NAME) {
+				return res.status(400).json({ message: `El nombre no puede pasar de ${MAX_TOKEN_NAME} caracteres` });
 			}
 			const validDays = days === 90 ? 90 : 30;
 			const { token, record } = await createToken((req.user as any).id, {
-				name,
+				name: label,
 				write: write === true,
 				days: validDays as 30 | 90,
 			});
@@ -98,9 +107,9 @@ router.use((req: Request, res: Response, next: NextFunction) => {
 	if (!config.mcp.enabled && !isStatus) {
 		return res.status(404).json({ message: 'Not found' });
 	}
-	// Bearer reaches only /whoami (bearerAuth vetoes the other prefixes); the
-	// rest demands a session. POST/DELETE/GET-list are CSRF-protected by the
-	// normal mount for cookie callers.
+	// Bearer reaches only /whoami (bearerAuth refuses it everywhere else);
+	// the rest demands a session. POST/DELETE/GET-list are CSRF-protected by
+	// the normal mount for cookie callers.
 	const isWhoami = req.method === 'GET' && req.path === '/whoami';
 	if (isWhoami && (req as any).mcpAuth) {
 		return next();

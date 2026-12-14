@@ -1,12 +1,12 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const getInventory = defineTool({
 	name: 'get_inventory',
 	description:
 		'Inventario del retiro: item, cantidad requerida vs actual, categoría y caja. Con onlyAlerts solo devuelve los faltantes.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		onlyAlerts: z.boolean().optional().describe('Solo items con faltante (default: todo)'),
 	}),
 	permission: 'retreatInventory:read',
@@ -48,8 +48,8 @@ export const updateInventoryQuantity = defineTool({
 	description:
 		'Actualiza la cantidad actual de un item del inventario del retiro. Con notes registra por qué cambió.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
-		itemId: z.string().describe('ID del item en el inventario del retiro (el id que devuelve get_inventory)'),
+		retreatId: idSchema('ID del retiro'),
+		itemId: idSchema('ID del item en el inventario del retiro (el id que devuelve get_inventory)'),
 		currentQuantity: z.number().int().min(0).describe('Cantidad actual'),
 		notes: z.string().optional().describe('Nota del cambio'),
 	}),

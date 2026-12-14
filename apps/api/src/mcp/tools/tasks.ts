@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 const taskRow = (t: any, parentName: string | null) => ({
 	id: t.id,
@@ -16,7 +16,8 @@ const taskRow = (t: any, parentName: string | null) => ({
 		: t.responsibleText
 			? { id: null, name: t.responsibleText }
 			: null,
-	notes: t.notes ?? null,
+	// Not `notes`: that key is a health field of the participant, and the sanitizer strips it wherever it finds it.
+	taskNotes: t.notes ?? null,
 	parent: parentName,
 });
 
@@ -25,7 +26,7 @@ export const listPreRetreatTasks = defineTool({
 	description:
 		'Tareas pre-retiro con estado y responsable (incluye las subtareas). Con onlyPending lista solo las pendientes.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		onlyPending: z.boolean().optional().describe('Solo pendientes (default: todas)'),
 	}),
 	permission: 'preRetreatTask:read',

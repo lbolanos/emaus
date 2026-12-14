@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 import { ApiError } from '../apiClient';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -43,7 +43,7 @@ export const getTableAssignments = defineTool({
 	description:
 		'Mesas de un retiro con sus líderes y caminantes. Úsala para ver cómo están armadas las mesas o antes de mover a alguien.',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 	}),
 	permission: 'table:list',
 	write: false,
@@ -78,8 +78,8 @@ export const assignWalkerToTable = defineTool({
 	description:
 		'Asigna un caminante a una mesa. Falla si no es caminante del retiro o está cancelado. Devuelve la mesa resultante.',
 	input: z.object({
-		tableId: z.string().describe('ID de la mesa destino'),
-		participantId: z.string().describe('ID del participante (caminante)'),
+		tableId: idSchema('ID de la mesa destino'),
+		participantId: idSchema('ID del participante (caminante)'),
 	}),
 	permission: 'table:update',
 	write: true,
@@ -95,8 +95,8 @@ export const unassignWalkerFromTable = defineTool({
 	description:
 		'Quita a un caminante de su mesa. Devuelve la mesa resultante.',
 	input: z.object({
-		tableId: z.string().describe('ID de la mesa'),
-		walkerId: z.string().describe('ID del caminante a quitar'),
+		tableId: idSchema('ID de la mesa'),
+		walkerId: idSchema('ID del caminante a quitar'),
 	}),
 	permission: 'table:update',
 	write: true,
@@ -114,8 +114,8 @@ export const moveWalkerToTable = defineTool({
 	description:
 		'Mueve un caminante a otra mesa del mismo retiro: la mesa anterior queda libre. Si la nueva asignación falla, el caminante no se mueve. Devuelve la mesa de origen y la de destino.',
 	input: z.object({
-		participantId: z.string().describe('ID del caminante'),
-		toTableId: z.string().describe('ID de la mesa destino'),
+		participantId: idSchema('ID del caminante'),
+		toTableId: idSchema('ID de la mesa destino'),
 	}),
 	permission: 'table:update',
 	write: true,
@@ -132,9 +132,9 @@ export const setTableLeader = defineTool({
 	description:
 		'Asigna un servidor como líder, colíder 1 o colíder 2 de una mesa.',
 	input: z.object({
-		tableId: z.string().describe('ID de la mesa'),
+		tableId: idSchema('ID de la mesa'),
 		role: z.enum(['lider', 'colider1', 'colider2']).describe('Puesto a asignar'),
-		participantId: z.string().describe('ID del servidor'),
+		participantId: idSchema('ID del servidor'),
 	}),
 	permission: 'table:update',
 	write: true,
@@ -155,7 +155,7 @@ export const removeTableLeader = defineTool({
 	description:
 		'Desasigna el líder, colíder 1 o colíder 2 de una mesa.',
 	input: z.object({
-		tableId: z.string().describe('ID de la mesa'),
+		tableId: idSchema('ID de la mesa'),
 		role: z.enum(['lider', 'colider1', 'colider2']).describe('Puesto a desasignar'),
 	}),
 	permission: 'table:update',

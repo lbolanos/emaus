@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 const nameOf = (p: any) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');
 
@@ -8,7 +8,7 @@ export const getSchedule = defineTool({
 	description:
 		'Minuto a Minuto del retiro: items con día, hora, lugar, estado, la responsabilidad de la que salen y sus responsables. Con day filtra un día (1, 2, 3…).',
 	input: z.object({
-		retreatId: z.string().describe('ID del retiro'),
+		retreatId: idSchema('ID del retiro'),
 		day: z.number().int().optional().describe('Día del retiro (1 = primer día)'),
 	}),
 	permission: 'schedule:read',
@@ -32,7 +32,8 @@ export const getSchedule = defineTool({
 				responsables: (it.responsables ?? [])
 					.filter((r: any) => r.participant)
 					.map((r: any) => ({ id: r.participant.id, name: nameOf(r.participant), role: r.role ?? null })),
-				notes: it.notes ?? null,
+				// Not `notes`: that key is a health field of the participant, and the sanitizer strips it wherever it finds it.
+				itemNotes: it.notes ?? null,
 			}));
 	},
 });

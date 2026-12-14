@@ -1,5 +1,5 @@
 import { z } from 'zod4';
-import { defineTool, registerTool } from '../toolRegistry';
+import { defineTool, idSchema, registerTool } from '../toolRegistry';
 import { ApiError } from '../apiClient';
 
 const nameOf = (p: any) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');
@@ -21,8 +21,8 @@ export const assignResponsibility = defineTool({
 	description:
 		'Asigna una responsabilidad a un participante del retiro. Devuelve la responsabilidad con su asignado.',
 	input: z.object({
-		responsabilityId: z.string().describe('ID de la responsabilidad'),
-		participantId: z.string().describe('ID del participante (caminante o servidor del retiro)'),
+		responsabilityId: idSchema('ID de la responsabilidad'),
+		participantId: idSchema('ID del participante (caminante o servidor del retiro)'),
 	}),
 	permission: 'responsability:update',
 	write: true,
@@ -41,7 +41,7 @@ export const unassignResponsibility = defineTool({
 	description:
 		'Desasigna una responsabilidad (queda sin responsable, no se borra). Devuelve la responsabilidad.',
 	input: z.object({
-		responsabilityId: z.string().describe('ID de la responsabilidad'),
+		responsabilityId: idSchema('ID de la responsabilidad'),
 	}),
 	permission: 'responsability:update',
 	write: true,
