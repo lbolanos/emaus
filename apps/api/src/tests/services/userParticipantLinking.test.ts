@@ -160,11 +160,37 @@ async function seedRetreatParticipant(
 }
 
 /**
+ * Sign up and then complete the verification link.
+ *
+ * The backfill does not run at signup any more: at that point the account has
+ * not proved it owns the inbox, and the link came with the self-service of
+ * every record sharing the email. Completing the link is what triggers it.
+ */
+async function registerAndVerify(body: { email: string; displayName: string }) {
+	const res = mockRes();
+	await authController.register(
+		mockReq({ body: { ...body, password: 'a password for the test', recaptchaToken: 'valid' } }),
+		res,
+		mockNext,
+	);
+	expect(res.status).toHaveBeenCalledWith(201);
+	const userRepo = getDS().getRepository(User);
+	const newUser = await userRepo
+		.createQueryBuilder('u')
+		.where('LOWER(u.email) = :email', { email: body.email.toLowerCase() })
+		.getOne();
+	const verifyRes = mockRes();
+	await authController.verifyEmail(mockReq({ body: { token: newUser!.emailVerificationToken } }), verifyRes, mockNext);
+	expect(verifyRes.json).toHaveBeenCalledWith({ message: 'Correo verificado correctamente.' });
+}
+
+/**
  * Tests for the user ↔ participant linking logic.
  *
  * These cover the regression where a registered user could not see their
  * historical retreats because the participants/retreat_participants rows
- * predated the user account and were never linked.
+ * predated the user account and were never linked. The backfill runs when the
+ * account verifies its email (round 5), not at signup.
  */
 describe('User ↔ Participant linking', () => {
 	beforeAll(async () => {
@@ -192,7 +218,7 @@ describe('User ↔ Participant linking', () => {
 		jest.clearAllMocks();
 	});
 
-	describe('register controller — backfill on signup', () => {
+	describe('backfill once the account owns the inbox', () => {
 		test('links a brand-new user to all pre-existing participants with the same email', async () => {
 			const { retreatA, retreatB } = await seedHouseAndRetreat();
 			const email = 'leonardo@example.com';
@@ -203,19 +229,7 @@ describe('User ↔ Participant linking', () => {
 			const rpA = await seedRetreatParticipant(pA.id, retreatA.id);
 			const rpB = await seedRetreatParticipant(pB.id, retreatB.id);
 
-			const req = mockReq({
-				body: {
-					email,
-					password: 'password123',
-					displayName: 'Leonardo',
-					recaptchaToken: 'valid',
-				},
-			});
-			const res = mockRes();
-
-			await authController.register(req, res, mockNext);
-
-			expect(res.status).toHaveBeenCalledWith(201);
+			await registerAndVerify({ email: email, displayName: 'Leonardo' });
 
 			const userRepo = getDS().getRepository(User);
 			const newUser = await userRepo
@@ -261,19 +275,7 @@ describe('User ↔ Participant linking', () => {
 			const p = await seedParticipant(email, retreatA.id, { userId: (otherUser as any).id } as any);
 
 			// Now a different user registers with the same email
-			const req = mockReq({
-				body: {
-					email,
-					password: 'password123',
-					displayName: 'New Person',
-					recaptchaToken: 'valid',
-				},
-			});
-			const res = mockRes();
-
-			await authController.register(req, res, mockNext);
-
-			expect(res.status).toHaveBeenCalledWith(201);
+			await registerAndVerify({ email: email, displayName: 'New Person' });
 
 			// The participant.userId should NOT have been overwritten
 			const partRepo = getDS().getRepository(Participant);
@@ -313,18 +315,7 @@ describe('User ↔ Participant linking', () => {
 			const rp = await seedRetreatParticipant(p.id, retreatA.id);
 
 			// User registers with a different casing
-			const req = mockReq({
-				body: {
-					email: 'mixed@case.com',
-					password: 'password123',
-					displayName: 'Mixed',
-					recaptchaToken: 'valid',
-				},
-			});
-			const res = mockRes();
-
-			await authController.register(req, res, mockNext);
-			expect(res.status).toHaveBeenCalledWith(201);
+			await registerAndVerify({ email: 'mixed@case.com', displayName: 'Mixed' });
 
 			const userRepo = getDS().getRepository(User);
 			const newUser = await userRepo

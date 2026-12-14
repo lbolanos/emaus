@@ -51,22 +51,49 @@ export const emailBasedLimiter = rateLimit({
 });
 
 /**
- * Login rate limiter (prevent credential stuffing)
+ * The account a login attempt targets, spelled the way the local strategy looks
+ * it up (lower-cased, trimmed). Keying the limiter by the raw string gave one
+ * account a fresh budget for every casing or spacing variant of its own email.
+ */
+export const loginAccountKey = (req: Request): string => {
+	const email = req.body?.email;
+	return typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : 'unknown';
+};
+
+const LOGIN_LIMITED = {
+	message: 'Demasiados intentos de inicio de sesión. Inténtalo en 15 minutos.',
+	error: 'LOGIN_RATE_LIMIT_EXCEEDED',
+};
+
+/**
+ * Login rate limiter per address and account (prevent credential stuffing)
  */
 export const loginLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
 	max: 10, // Max 10 attempts
 	skipSuccessfulRequests: true,
-	message: {
-		message: 'Demasiados intentos de inicio de sesión. Inténtalo en 15 minutos.',
-		error: 'LOGIN_RATE_LIMIT_EXCEEDED',
-	},
-	keyGenerator: (req: Request) => {
-		const email = req.body.email || 'unknown';
-		return `${req.ip}-${email}`;
-	},
+	message: LOGIN_LIMITED,
+	keyGenerator: (req: Request) => `${req.ip}-${loginAccountKey(req)}`,
 	skip: (req: Request) => {
 		// Skip rate limiting in development if needed
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
+ * Ceiling on failed attempts per address, across accounts. The limiter above
+ * is keyed by address AND account, so on its own it leaves password spraying
+ * — one guess per account, thousands of accounts — bounded only by the global
+ * API limiter. Only failures count: a team arriving at a retreat house behind
+ * one address and signing in at once is not caught by it.
+ */
+export const loginIpLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 50,
+	skipSuccessfulRequests: true,
+	message: LOGIN_LIMITED,
+	keyGenerator: (req: Request) => req.ip || 'unknown',
+	skip: (req: Request) => {
 		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
 	},
 });
@@ -364,6 +391,41 @@ export const emailCheckLimiter = rateLimit({
 	message: {
 		message: 'Demasiadas consultas. Inténtalo en 15 minutos.',
 		error: 'EMAIL_CHECK_RATE_LIMIT_EXCEEDED',
+	},
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
+ * Text-to-speech: every call renders audio through an outside service. Per
+ * signed-in user, so one account cannot turn the endpoint into a generator.
+ */
+export const ttsLimiter = rateLimit({
+	windowMs: 1 * 60 * 1000, // 1 minuto
+	max: 30, // 30 reproducciones por minuto por usuario
+	keyGenerator: (req: Request) => `tts:${(req as any).user?.id || req.ip || 'unknown'}`,
+	message: {
+		message: 'Demasiadas solicitudes de audio. Espera un momento.',
+		error: 'TTS_RATE_LIMIT_EXCEEDED',
+	},
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
+ * Solicitud pública para unirse a una comunidad (sin sesión). Sin techo propio
+ * solo la frenaba el limitador global; además el 409 «ya eres miembro» sirve de
+ * oráculo de membresía si se puede probar un correo tras otro.
+ */
+export const publicJoinLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000, // 1 hora
+	max: 10, // 10 solicitudes por IP por hora
+	keyGenerator: (req: Request) => req.ip || 'unknown',
+	message: {
+		message: 'Demasiadas solicitudes. Inténtalo más tarde.',
+		error: 'COMMUNITY_JOIN_RATE_LIMIT_EXCEEDED',
 	},
 	skip: (req: Request) => {
 		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';

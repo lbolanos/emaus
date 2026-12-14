@@ -1269,10 +1269,10 @@ export class CommunityController {
 				}
 				throw err;
 			}
-		} catch (error: any) {
-			res.status(500).json({
-				message: error.message || 'Failed to submit join request',
-			});
+		} catch (error) {
+			// Public route: the reason stays in the server log.
+			console.error('[communityService] public join request failed:', error);
+			res.status(500).json({ message: 'No se pudo enviar la solicitud. Inténtalo más tarde.' });
 		}
 	}
 

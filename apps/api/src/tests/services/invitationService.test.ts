@@ -224,7 +224,12 @@ describe('InvitationService', () => {
 				testRole.id,
 			);
 
-			const result = await service.acceptInvitation(pendingUser.id, 'John Doe', 'newPassword123');
+			const result = await service.acceptInvitation(
+				pendingUser.id,
+				'John Doe',
+				'newPassword123',
+				pendingUser.invitationToken!,
+			);
 
 			expect(result.success).toBe(true);
 			expect(result.message).toContain('Account created');
@@ -244,16 +249,22 @@ describe('InvitationService', () => {
 
 			// Create a pending UserRetreat record
 			const userRetreatRepo = TestDataFactory.getDataSource().getRepository(UserRetreat);
+			const invitationToken = uuidv4();
 			await userRetreatRepo.save({
 				userId: activeUser.id,
 				retreatId: testRetreat.id,
 				roleId: testRole.id,
 				status: 'pending',
-				invitationToken: uuidv4(),
+				invitationToken,
 				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
 			});
 
-			const result = await service.acceptInvitation(activeUser.id, 'Jane Doe', 'password123');
+			const result = await service.acceptInvitation(
+				activeUser.id,
+				'Jane Doe',
+				'password123',
+				invitationToken,
+			);
 
 			expect(result.success).toBe(true);
 			expect(result.message).toContain('Invitation accepted');
@@ -271,17 +282,25 @@ describe('InvitationService', () => {
 
 			const pendingUser = await TestDataFactory.createTestUser({
 				isPending: true,
+				invitationToken: 'legacy-token-of-an-expired-invitation',
 				invitationExpiresAt: expiredDate,
 			});
 
-			const result = await service.acceptInvitation(pendingUser.id, 'Test User', 'password123');
+			const result = await service.acceptInvitation(
+				pendingUser.id,
+				'Test User',
+				'password123',
+				'legacy-token-of-an-expired-invitation',
+			);
 
 			expect(result.success).toBe(false);
 			expect(result.message).toContain('expired');
+			const userRepo = TestDataFactory.getDataSource().getRepository(User);
+			expect((await userRepo.findOne({ where: { id: pendingUser.id } }))?.isPending).toBe(true);
 		});
 
 		it('should reject invalid user id', async () => {
-			const result = await service.acceptInvitation(uuidv4(), 'Test User', 'password123');
+			const result = await service.acceptInvitation(uuidv4(), 'Test User', 'password123', uuidv4());
 
 			expect(result.success).toBe(false);
 			expect(result.message).toContain('not found');
@@ -305,12 +324,13 @@ describe('InvitationService', () => {
 			const invitee = await TestDataFactory.createTestUser({
 				isPending: true,
 			});
+			const invitationToken = uuidv4();
 			await userRetreatRepo.save({
 				userId: invitee.id,
 				retreatId: testRetreat.id,
 				roleId: testRole.id,
 				status: 'pending',
-				invitationToken: uuidv4(),
+				invitationToken,
 				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
 			});
 
@@ -319,6 +339,7 @@ describe('InvitationService', () => {
 				invitee.id,
 				'Invitee Name',
 				'password123',
+				invitationToken,
 				inviter.id,
 			);
 
@@ -332,7 +353,7 @@ describe('InvitationService', () => {
 				testRole.id,
 			);
 
-			await service.acceptInvitation(pendingUser.id, 'John', 'password123');
+			await service.acceptInvitation(pendingUser.id, 'John', 'password123', pendingUser.invitationToken!);
 
 			const userRetreatRepo = TestDataFactory.getDataSource().getRepository(UserRetreat);
 			const userRetreat = await userRetreatRepo.findOne({

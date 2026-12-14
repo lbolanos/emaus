@@ -6,6 +6,14 @@ import { Role } from '@/entities/role.entity';
 import { passport, configurePassportStrategies, resolveGoogleUser } from '@/services/authService';
 import * as bcrypt from 'bcrypt';
 
+// `compare` is counted by the "no timing oracle" cases below. The real module
+// exposes it as a non-configurable property, so it is wrapped once here with a
+// mock that still delegates to the real implementation.
+jest.mock('bcrypt', () => {
+	const actual = jest.requireActual('bcrypt');
+	return { ...actual, compare: jest.fn((...args: unknown[]) => (actual.compare as any)(...args)) };
+});
+
 // Helper to get testDataSource - defined at module level for all tests to use
 const getTestDataSource = () => TestDataFactory['testDataSource'];
 
@@ -117,6 +125,45 @@ describe('Auth Service - Local Strategy', () => {
 					done();
 				})({ body: { email: 'googleuser@example.com', password: 'anypassword' } });
 			});
+		});
+		test('spends a password comparison on an unknown account too (no timing oracle)', async () => {
+			const compare = bcrypt.compare as jest.Mock;
+			compare.mockClear();
+			const { err, user, info }: any = await new Promise((resolve) => {
+				passport.authenticate('local', { session: false }, (e, u, i) => resolve({ err: e, user: u, info: i }))(
+					{ body: { email: 'nobody-here@example.com', password: 'some wrong password' } },
+				);
+			});
+
+			expect(err).toBeNull();
+			expect(user).toBe(false);
+			expect(info?.message).toBe('Incorrect email or password.');
+			expect(compare).toHaveBeenCalledTimes(1);
+		});
+
+		test('spends a password comparison on an account that has no password either', async () => {
+			const userRepository = getTestDataSource().getRepository(User);
+			await userRepository.save(
+				userRepository.create({
+					id: `google-only-${Date.now()}`,
+					email: 'google-only@example.com',
+					displayName: 'Google Only',
+					googleId: `google-${Date.now()}`,
+					isPending: false,
+				}),
+			);
+			const compare = bcrypt.compare as jest.Mock;
+			compare.mockClear();
+
+			const { user, info }: any = await new Promise((resolve) => {
+				passport.authenticate('local', { session: false }, (e, u, i) => resolve({ err: e, user: u, info: i }))(
+					{ body: { email: 'google-only@example.com', password: 'some password' } },
+				);
+			});
+
+			expect(user).toBe(false);
+			expect(info?.message).toBe('Please log in with Google.');
+			expect(compare).toHaveBeenCalledTimes(1);
 		});
 	});
 

@@ -38,7 +38,7 @@ import {
 } from './services/waBridge';
 import { PerformanceMiddleware, PerformanceRequest } from './middleware/performanceMiddleware';
 import { performanceOptimizationService } from './services/performanceOptimizationService';
-import { csrfMiddleware } from './middleware/csrfAlternative';
+import { csrfMiddleware, ensureCsrfToken } from './middleware/csrfAlternative';
 import { apiLimiter } from './middleware/rateLimiting';
 import { requestContextMiddleware } from './middleware/requestContext';
 import { enforceAbsoluteSessionExpiry } from './middleware/sessionExpiry';
@@ -225,8 +225,11 @@ async function main() {
 	// Apply global API rate limiter (covers csrf-token and all /api routes)
 	app.use('/api', apiLimiter);
 
+	// The one anonymous route that mints a CSRF token (and with it a session).
 	app.get('/api/csrf-token', (req, res) => {
-		res.json({ csrfToken: req.session.csrfToken });
+		const csrfToken = ensureCsrfToken(req);
+		res.setHeader('X-CSRF-Token', csrfToken);
+		res.json({ csrfToken });
 	});
 
 	// MCP endpoint (specs/mcp-server): BEFORE mainRouter, behind its own gate.

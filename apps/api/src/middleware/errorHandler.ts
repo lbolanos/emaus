@@ -12,14 +12,13 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
 		return res.status(413).json({ message: 'El contenido enviado es demasiado grande' });
 	}
 
-	// JSON mal formado (body-parser lanza con type 'entity.parse.failed'): es un
-	// error del cliente. Antes caía en el 500 genérico, con su traza en el log.
+	// A body that is not valid JSON is the client's mistake, not a server error.
 	if (anyErr?.type === 'entity.parse.failed') {
-		console.warn(`[BAD JSON] ${req.method} ${req.originalUrl}`);
+		console.warn(`[MALFORMED JSON] ${req.method} ${req.originalUrl}`);
 		if (res.headersSent) {
 			return next(err);
 		}
-		return res.status(400).json({ message: 'JSON inválido' });
+		return res.status(400).json({ message: 'El cuerpo de la petición no es JSON válido' });
 	}
 
 	// Check for validation errors (these should return 400 with the actual message)

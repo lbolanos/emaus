@@ -67,7 +67,7 @@ export class InvitationController {
 	async acceptInvitation(req: Request, res: Response) {
 		try {
 			const { id: userId } = req.params;
-			const { displayName, password, inviterId, recaptchaToken } = req.body;
+			const { displayName, password, inviterId, recaptchaToken, token } = req.body;
 
 			// Verify reCAPTCHA token
 			const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
@@ -86,9 +86,18 @@ export class InvitationController {
 				});
 			}
 
-			if (password.length < 6) {
+			// Same floor as registration, password reset and password change.
+			if (typeof password !== 'string' || password.length < 8) {
 				return res.status(400).json({
-					error: 'Password must be at least 6 characters long',
+					error: 'Password must be at least 8 characters long',
+				});
+			}
+
+			// The invitation token from the emailed link is the credential; a
+			// user id alone must not activate an account or its roles.
+			if (typeof token !== 'string' || !token.trim()) {
+				return res.status(400).json({
+					error: 'Invitation token is required',
 				});
 			}
 
@@ -96,6 +105,7 @@ export class InvitationController {
 				userId,
 				displayName,
 				password,
+				token,
 				inviterId,
 			);
 
@@ -105,9 +115,10 @@ export class InvitationController {
 				});
 			}
 
-			// Issue authentication token (you'll need to implement this based on your auth system)
-			// For now, we'll just return success
+			// `success` is what the acceptance page checks to redirect to the login:
+			// without it the page showed this very message inside its error box.
 			return res.json({
+				success: true,
 				message: 'Invitation accepted successfully',
 				user: result.user,
 			});

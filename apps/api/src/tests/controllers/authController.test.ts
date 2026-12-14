@@ -76,7 +76,9 @@ describe('Auth Controller', () => {
 		user: null,
 		headers: {},
 		protocol: 'http',
-		logIn: jest.fn((user: any, callback: any) => callback(null)),
+		logIn: jest.fn((user: any, options: any, callback: any) =>
+			typeof options === 'function' ? options(null) : callback(null),
+	),
 		logout: jest.fn((callback: any) => callback(null)),
 		session: {
 			destroy: jest.fn((callback: any) => callback(null)),
@@ -306,6 +308,47 @@ describe('Auth Controller', () => {
 			expect(res.json).toHaveBeenCalled();
 		});
 
+		test('keeps the session CSRF token and stamps the sign-in through the sign-in', async () => {
+			// A faithful double of passport 0.7 + express-session: both logIn and
+			// regenerate start a new session, empty unless its info is kept.
+			const TOKEN = 'c'.repeat(64);
+			const req = createMockRequest({
+				body: { email: testUser.email, password: 'the right password for the test', recaptchaToken: 'token' },
+				user: testUser,
+			});
+			const regenerate = jest.fn((done: (err: null) => void) =>
+				startSession(false, () => done(null)),
+			);
+			const startSession = (keepInfo: boolean, done: () => void) => {
+				const previous = req.session;
+				req.session = keepInfo ? { ...previous } : { regenerate };
+				done();
+			};
+			req.session = { csrfToken: TOKEN, regenerate };
+			req.logIn = jest.fn((user: any, options: any, done: (err: null) => void) => {
+				const keepInfo = typeof options === 'object' && options?.keepSessionInfo === true;
+				startSession(keepInfo, () => {
+					req.session.passport = { user: user.id };
+					done(null);
+				});
+			});
+			(passport.authenticate as jest.Mock).mockImplementation((_strategy: string, callback: any) => {
+				return () => callback(null, testUser, { message: 'Success' });
+			});
+			const res = createMockResponse();
+
+			await authController.login(req, res, mockNext);
+
+			expect(res.json).toHaveBeenCalled();
+			// The token the client already holds is still the session's: no
+			// rejected first write after signing in.
+			expect(req.session.csrfToken).toBe(TOKEN);
+			expect(typeof req.session.loginAt).toBe('number');
+			expect(req.session.passport).toEqual({ user: testUser.id });
+			// The session id is still renewed (session fixation guard).
+			expect(regenerate).toHaveBeenCalled();
+		});
+
 		test('should return 401 on failed login', async () => {
 			const req = createMockRequest({
 				body: {
@@ -418,6 +461,19 @@ describe('Auth Controller', () => {
 			await authController.googleCallback(req, res, next);
 
 			expect(res.redirect).toHaveBeenCalledWith('http://localhost:5173/app');
+		});
+
+		test('outside development, a tunnel or local host is not a redirect target', async () => {
+			// The test environment is not "development": only the configured frontend is accepted.
+			for (const host of ['attacker.ngrok-free.dev', 'someone.ngrok.io', 'localhost:5173', '127.0.0.1:5173']) {
+				const res = createMockResponse();
+				await authController.googleCallback(
+					createMockRequest({ headers: { host, 'x-forwarded-proto': 'https' } }),
+					res,
+					mockNext,
+				);
+				expect(res.redirect).toHaveBeenCalledWith('http://localhost:5173/app');
+			}
 		});
 	});
 

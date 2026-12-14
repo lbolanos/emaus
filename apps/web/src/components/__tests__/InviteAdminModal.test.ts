@@ -198,6 +198,27 @@ describe('InviteAdminModal Component', () => {
 			]);
 		});
 
+		it('lists and selects a person who does not share their email (the API omits it)', async () => {
+			// Round 5: /social/search only returns the email when its owner shows it.
+			mockSearchUsers.mockResolvedValue([{ user: { id: 'u1', displayName: 'Ana' } }]);
+			wrapper.vm.searchQuery = 'an';
+			await nextTick();
+			await new Promise((r) => setTimeout(r, 350));
+
+			const items = wrapper.findAllComponents('.command-item-mock');
+			// The item still has a value of its own: the list key cannot be the email.
+			expect(items).toHaveLength(1);
+			expect(items[0].props('value')).toBe('u1');
+			expect(wrapper.text()).toContain('Ana');
+			expect(wrapper.text()).not.toContain('undefined');
+
+			wrapper.vm.selectUser(wrapper.vm.searchResults[0]);
+			mockAddAdmin.mockResolvedValue({ id: 'a1', userId: 'u1', status: 'active' });
+			await wrapper.vm.handleAddAccess();
+			await nextTick();
+			expect(mockAddAdmin).toHaveBeenCalledWith('test-community-id', 'u1');
+		});
+
 		it('selectUser should set the selected user and clear the search', () => {
 			wrapper.vm.searchResults = [{ id: 'u1', displayName: 'Ana', email: 'ana@example.com' }];
 			wrapper.vm.searchQuery = 'an';

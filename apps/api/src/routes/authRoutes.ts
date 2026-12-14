@@ -14,6 +14,7 @@ import {
 	resendVerification,
 } from '../controllers/authController';
 import {
+	loginIpLimiter,
 	loginLimiter,
 	registerLimiter,
 	passwordResetLimiter,
@@ -25,7 +26,7 @@ const router = Router();
 
 // Local Auth
 router.post('/register', registerLimiter, register);
-router.post('/login', loginLimiter, login);
+router.post('/login', loginIpLimiter, loginLimiter, login);
 
 // Google OAuth
 router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));

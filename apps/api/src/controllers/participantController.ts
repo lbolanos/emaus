@@ -118,6 +118,80 @@ export function stripSensitiveHealthFields<T>(data: T): T {
 }
 
 /**
+ * Fields the public registration forms may set. Everything else in the
+ * participant schema is decided by staff or derived by the system: cancellation,
+ * scholarship, table/retreat assignment, per-retreat marks, audit timestamps.
+ * The endpoint has no session, so the body is the only thing between a stranger
+ * and those columns — anything not listed here is dropped before it is stored.
+ */
+const PUBLIC_REGISTRATION_FIELDS: ReadonlySet<string> = new Set([
+	"type",
+	"retreatId",
+	"firstName",
+	"lastName",
+	"nickname",
+	"birthDate",
+	"maritalStatus",
+	"parish",
+	"street",
+	"houseNumber",
+	"postalCode",
+	"neighborhood",
+	"city",
+	"state",
+	"country",
+	"homePhone",
+	"workPhone",
+	"cellPhone",
+	"email",
+	"occupation",
+	"snores",
+	"hasMedication",
+	"medicationDetails",
+	"medicationSchedule",
+	"hasDietaryRestrictions",
+	"dietaryRestrictionsDetails",
+	"disabilitySupport",
+	"sacraments",
+	"emergencyContact1Name",
+	"emergencyContact1Relation",
+	"emergencyContact1HomePhone",
+	"emergencyContact1WorkPhone",
+	"emergencyContact1CellPhone",
+	"emergencyContact1Email",
+	"emergencyContact2Name",
+	"emergencyContact2Relation",
+	"emergencyContact2HomePhone",
+	"emergencyContact2WorkPhone",
+	"emergencyContact2CellPhone",
+	"emergencyContact2Email",
+	"tshirtSize",
+	"needsWhiteShirt",
+	"needsBlueShirt",
+	"needsJacket",
+	"shirtSizes",
+	"mealCount",
+	"takesFridayMeal",
+	"invitedBy",
+	"isInvitedByEmausMember",
+	"inviterHomePhone",
+	"inviterWorkPhone",
+	"inviterCellPhone",
+	"inviterEmail",
+	"pickupLocation",
+	"arrivesOnOwn",
+	"acceptedPrivacyNotice",
+	"acceptedSensitiveDataConsent",
+]);
+
+const keepPublicRegistrationFields = <T extends object>(data: T): T =>
+	Object.fromEntries(
+		Object.entries(data as Record<string, unknown>).filter(([key]) =>
+			PUBLIC_REGISTRATION_FIELDS.has(key),
+		),
+	) as T;
+
+/**
  * DTO mínimo para la respuesta de un alta pública de participante.
  *
  * `createParticipant` identifica a la persona por correo y, si ya existía una
@@ -431,7 +505,7 @@ export const createParticipant = async (
       );
       return res.status(400).json({ message: "Validation failed", errors });
     }
-    let validatedData = zodResult.data;
+    let validatedData = keepPublicRegistrationFields(zodResult.data);
 
     // Validar teléfonos según el país del retiro (solo dígitos + longitud por país,
     // tolerando lada/prefijos). Tras validar, canonizar a número nacional para
@@ -557,7 +631,11 @@ export const createCoupleParticipant = async (
       );
       return res.status(400).json({ message: "Validation failed", errors });
     }
-    const validatedData = zodResult.data;
+    const validatedData = {
+      ...zodResult.data,
+      husband: keepPublicRegistrationFields(zodResult.data.husband),
+      wife: keepPublicRegistrationFields(zodResult.data.wife),
+    };
 
     // Teléfonos de ambos cónyuges según el país de la casa del retiro.
     const { findById } = await import("../services/retreatService");

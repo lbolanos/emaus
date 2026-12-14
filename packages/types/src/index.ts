@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpUrlSchema, optionalHttpUrlSchema } from './url';
 import { normalizeEmail } from './text';
 import {
 	FLYER_LAYOUT_VERSION,
@@ -53,7 +54,7 @@ export const houseSchema = z.object({
 	capacity: z.number().int().positive(),
 	latitude: z.number().optional(),
 	longitude: z.number().optional(),
-	googleMapsUrl: z.string().url().optional(),
+	googleMapsUrl: optionalHttpUrlSchema,
 	notes: z.string().optional(),
 	timezone: z.string().min(1).default('America/Mexico_City'),
 	floorLabels: z.record(z.string(), z.string()).optional(),
@@ -299,15 +300,9 @@ export const createRetreatMemoryPhotoSchema = z.object({
 });
 export type CreateRetreatMemoryPhoto = z.infer<typeof createRetreatMemoryPhotoSchema>;
 
-// SECURITY: `z.string().url()` acepta `javascript:`/`data:`; esas URLs se
-// renderizan luego en `:href` (RetreatMemoryCard) → XSS almacenado. Restringir a
-// http(s) para todo lo que termine en un enlace clickeable.
-export const httpUrlSchema = z
-	.string()
-	.url()
-	.refine((u) => /^https?:\/\//i.test(u), {
-		message: 'La URL debe iniciar con http:// o https://',
-	});
+// httpUrlSchema lives in './url' so the split schema files (community, user,
+// house) can use it without a cycle through this barrel.
+export { httpUrlSchema, optionalHttpUrlSchema, nullableHttpUrlSchema } from './url';
 
 export const createRetreatMemorySongSchema = z.object({
 	url: httpUrlSchema,
