@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response, NextFunction } from 'express';
 import { NewsletterService } from '../services/newsletterService';
 import { RecaptchaService } from '../services/recaptchaService';
@@ -12,6 +13,7 @@ export class NewsletterController {
 
 			// Verify reCAPTCHA token
 			const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+				action: RECAPTCHA_ACTIONS.NEWSLETTER_SUBSCRIBE,
 				minScore: 0.5,
 			});
 

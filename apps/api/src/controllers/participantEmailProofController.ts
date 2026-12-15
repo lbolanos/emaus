@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response, NextFunction } from 'express';
 import { RecaptchaService } from '../services/recaptchaService';
 import {
@@ -21,7 +22,7 @@ const answer = (error: unknown, res: Response, next: NextFunction) => {
 
 export const requestEmailProof = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		const captcha = await recaptchaService.verifyToken(req.body?.recaptchaToken, { minScore: 0.5 });
+		const captcha = await recaptchaService.verifyToken(req.body?.recaptchaToken, { action: RECAPTCHA_ACTIONS.PARTICIPANT_EMAIL_PROOF_REQUEST, minScore: 0.5 });
 		if (!captcha.valid) {
 			return res.status(400).json({ message: captcha.error || 'reCAPTCHA verification failed' });
 		}
@@ -33,7 +34,7 @@ export const requestEmailProof = async (req: Request, res: Response, next: NextF
 
 export const verifyEmailProof = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		const captcha = await recaptchaService.verifyToken(req.body?.recaptchaToken, { minScore: 0.5 });
+		const captcha = await recaptchaService.verifyToken(req.body?.recaptchaToken, { action: RECAPTCHA_ACTIONS.PARTICIPANT_EMAIL_PROOF_VERIFY, minScore: 0.5 });
 		if (!captcha.valid) {
 			return res.status(400).json({ message: captcha.error || 'reCAPTCHA verification failed' });
 		}

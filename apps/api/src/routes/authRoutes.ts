@@ -15,6 +15,7 @@ import {
 } from '../controllers/authController';
 import {
 	loginIpLimiter,
+	loginAccountLimiter,
 	loginLimiter,
 	registerLimiter,
 	passwordResetLimiter,
@@ -26,7 +27,8 @@ const router = Router();
 
 // Local Auth
 router.post('/register', registerLimiter, register);
-router.post('/login', loginIpLimiter, loginLimiter, login);
+// Per address, per account from any address (round 5, M1), and per address+account.
+router.post('/login', loginIpLimiter, loginAccountLimiter, loginLimiter, login);
 
 // Google OAuth
 router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }));

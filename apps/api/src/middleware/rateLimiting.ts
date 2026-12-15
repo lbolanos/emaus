@@ -99,6 +99,25 @@ export const loginIpLimiter = rateLimit({
 });
 
 /**
+ * Ceiling on failed attempts per ACCOUNT, from any address (round 5, M1). The
+ * two limiters above count per address, so guesses at one account spread over
+ * many addresses met no ceiling at all. The price, accepted on purpose: anyone
+ * who fails an account's password this many times locks its password sign-in
+ * for the window; its owner still gets in by resetting the password or with
+ * Google, which this limiter does not touch.
+ */
+export const loginAccountLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 20,
+	skipSuccessfulRequests: true,
+	message: LOGIN_LIMITED,
+	keyGenerator: (req: Request) => `login-account:${loginAccountKey(req)}`,
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
  * Registration rate limiter (prevent mass account creation)
  * Stricter than login: IP-only key, lower cap
  */

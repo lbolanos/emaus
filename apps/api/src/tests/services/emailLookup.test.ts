@@ -162,6 +162,8 @@ describe("Email Lookup Feature - Server Registration", () => {
       await checkParticipantEmail(req, res, mockNext);
 
       expect(mockVerifyToken).toHaveBeenCalledWith("bad-token", {
+        // Round 5 (M2): the token must have been minted for this form.
+        action: "participant_email_check",
         minScore: 0.5,
       });
       expect(res.status).toHaveBeenCalledWith(400);

@@ -10,6 +10,7 @@ interface RecaptchaVerificationResponse {
 	challenge_ts?: string;
 	hostname?: string;
 	score?: number;
+	action?: string;
 	'error-codes'?: string[];
 }
 
@@ -20,16 +21,46 @@ interface RecaptchaVerifyOptions {
 	 */
 	minScore?: number;
 	/**
-	 * Expected hostname for the request
-	 * If provided, validates that the request came from this domain
+	 * Expected hostname, always enforced. Without it, the token's hostname is
+	 * checked against `allowedRecaptchaHostnames()`, observed until enforcing.
 	 */
 	hostname?: string;
 	/**
-	 * Action name that was used when generating the token
-	 * If provided, validates that the action matches
+	 * The action the web minted the token for (`RECAPTCHA_ACTIONS` in
+	 * `@repo/types`). A token minted for another form does not count here.
 	 */
 	action?: string;
 }
+
+/**
+ * The sites a token may come from: `RECAPTCHA_ALLOWED_HOSTNAMES` (comma list)
+ * when set, else the host of `FRONTEND_URL` and its `www.` twin. Empty when
+ * neither is set, and then the hostname is not checked.
+ */
+export function allowedRecaptchaHostnames(): string[] {
+	const explicit = (process.env.RECAPTCHA_ALLOWED_HOSTNAMES || '')
+		.split(',')
+		.map((host) => host.trim().toLowerCase())
+		.filter(Boolean);
+	if (explicit.length) return explicit;
+	try {
+		const host = new URL(process.env.FRONTEND_URL || '').hostname.toLowerCase();
+		if (!host) return [];
+		const bare = host.startsWith('www.') ? host.slice(4) : host;
+		return [bare, `www.${bare}`];
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * Round 5 (M2): a token is only good for the form and the site it was minted
+ * on. The first deploy observes — it logs a mismatch and accepts the token —
+ * because a wrong pairing would refuse every public registration at once;
+ * `RECAPTCHA_ENFORCE_CONTEXT=true` turns the check into a refusal once the
+ * production logs show no mismatch.
+ */
+const enforcesContext = (): boolean => process.env.RECAPTCHA_ENFORCE_CONTEXT === 'true';
 
 /**
  * Resolve a reCAPTCHA minimum-score threshold from an environment variable so
@@ -86,6 +117,12 @@ export class RecaptchaService {
 		// IMPORTANT: Do NOT blindly bypass for keys starting with '6Lf_' — that prefix
 		// matches real Google test keys AND could match production keys.
 		if (!secretKey || secretKey === 'YOUR_RECAPTCHA_V3_SECRET_KEY_HERE') {
+			// Round 5 (M2): in production a missing key used to switch the check off
+			// for every public form without a sound. It now refuses instead.
+			if (process.env.NODE_ENV === 'production') {
+				console.error('reCAPTCHA secret key not configured in production — refusing the request');
+				return { valid: false, error: 'reCAPTCHA configuration error' };
+			}
 			console.warn('⚠️  reCAPTCHA secret key not configured — skipping verification');
 			return { valid: true };
 		}
@@ -140,12 +177,29 @@ export class RecaptchaService {
 				};
 			}
 
-			// Check hostname if specified
+			// A hostname the caller names is always enforced.
 			if (options.hostname && data.hostname !== options.hostname) {
 				return {
 					valid: false,
 					error: `reCAPTCHA hostname mismatch`,
 				};
+			}
+
+			// The form and the site the token was minted for (round 5, M2).
+			const mismatches: string[] = [];
+			if (options.action && data.action !== options.action) {
+				mismatches.push(`action "${data.action ?? ''}" instead of "${options.action}"`);
+			}
+			const hosts = options.hostname ? [] : allowedRecaptchaHostnames();
+			const tokenHost = (data.hostname || '').toLowerCase();
+			if (hosts.length && !hosts.includes(tokenHost)) {
+				mismatches.push(`hostname "${tokenHost}" not in ${hosts.join(', ')}`);
+			}
+			if (mismatches.length) {
+				if (enforcesContext()) {
+					return { valid: false, error: 'reCAPTCHA token was not issued for this form' };
+				}
+				console.warn(`[recaptcha] token context mismatch (observed, not enforced): ${mismatches.join('; ')}`);
 			}
 
 			// Return success with score if available

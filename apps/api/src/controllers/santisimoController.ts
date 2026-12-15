@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response } from 'express';
 import {
 	santisimoService,
@@ -190,7 +191,7 @@ export const publicCreateSignup = async (req: Request, res: Response) => {
 	}
 
 	const { recaptchaToken, slotIds, name, phone, email } = req.body ?? {};
-	const captcha = await recaptcha.verifyToken(recaptchaToken, { minScore: 0.5 });
+	const captcha = await recaptcha.verifyToken(recaptchaToken, { action: RECAPTCHA_ACTIONS.SANTISIMO_SIGNUP, minScore: 0.5 });
 	if (!captcha.valid) {
 		return res.status(400).json({ message: captcha.error || 'reCAPTCHA failed' });
 	}

@@ -11,10 +11,34 @@ Service: `apps/api/src/services/recaptchaService.ts`.
 `verifyToken` returns `{ valid: true }` **without calling Google** when:
 
 1. `NODE_ENV === 'development'`, or
-2. `RECAPTCHA_SECRET_KEY` is unset or the placeholder `YOUR_RECAPTCHA_V3_SECRET_KEY_HERE`.
+2. `RECAPTCHA_SECRET_KEY` is unset or the placeholder `YOUR_RECAPTCHA_V3_SECRET_KEY_HERE`
+   — **except in production**: there a missing key refuses the request (`reCAPTCHA
+   configuration error`) instead of switching the check off for every public form
+   (round 5 of security, M2).
 
 So in local dev the score check never runs. The threshold only matters in
 production (real secret key + real token).
+
+## The form and the site a token was minted for
+
+Each check passes the action its form mints the token for (`RECAPTCHA_ACTIONS`,
+in `packages/types/src/recaptcha.ts`, shared by the web and the API), and the
+token's hostname is compared with the allowed sites. A token minted on the
+newsletter form does not pass for login; one minted on a copy of the site does
+not pass at all. The pairing handler → action is pinned by
+`apps/api/src/tests/security/recaptchaContext.test.ts`.
+
+| Env var                       | Default                                | Effect                                                                 |
+| ----------------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| `RECAPTCHA_ENFORCE_CONTEXT`   | unset (observe)                        | `true` refuses a mismatch; otherwise it is logged and the token accepted |
+| `RECAPTCHA_ALLOWED_HOSTNAMES` | host of `FRONTEND_URL` and its `www.` | Comma list of sites a token may come from                              |
+
+The first deploy only observes, because a wrong pairing would refuse every
+public registration at once. A mismatch logs `[recaptcha] token context mismatch
+(observed, not enforced): action "…" instead of "…"` (no token, no PII). When the
+production logs show none, set `RECAPTCHA_ENFORCE_CONTEXT=true` and restart.
+A new public form needs its action in `RECAPTCHA_ACTIONS`, the web minting it,
+and the check naming it — the test above fails until all three agree.
 
 ## Thresholds (env-configurable, no redeploy)
 
