@@ -67,4 +67,16 @@ describe('nginx: strict CSP in Report-Only (round 5, M3)', () => {
 		expect(api).toContain('proxy_hide_header Content-Security-Policy;');
 		expect(api).toContain('proxy_hide_header Strict-Transport-Security;');
 	});
+
+	it("gives API responses nginx's headers in place of helmet's: inherited from the server level", () => {
+		// /api hides helmet's copies. It must set no add_header of its own (that would cut the
+		// inheritance) and the HTTPS server must set them before its first location.
+		const api = nginxConf.slice(nginxConf.indexOf('location /api {'), nginxConf.indexOf('}', nginxConf.indexOf('location /api {')));
+		expect(api).not.toContain('add_header');
+		const https = nginxConf.slice(nginxConf.indexOf('listen 443'));
+		const serverLevel = https.slice(0, https.search(/\n {4}location /));
+		for (const header of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Content-Security-Policy', 'Referrer-Policy']) {
+			expect(serverLevel).toContain(`add_header ${header} `);
+		}
+	});
 });
