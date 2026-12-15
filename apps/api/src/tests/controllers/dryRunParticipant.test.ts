@@ -60,6 +60,18 @@ jest.mock('../../services/participantService', () => ({
 	validateParticipant: mockValidateParticipant,
 }));
 
+// Round 5, B1: these suites drive the controller with every service replaced.
+// The check that asks for the mailed code reads the real tables to see whether
+// the email has a record; with no database behind it, it is told there is none.
+jest.mock('../../services/participantEmailProofService', () => {
+	const actual = jest.requireActual('../../services/participantEmailProofService');
+	return {
+		...actual,
+		assertEmailProof: async () => undefined,
+		emailsNeedingProof: async () => [],
+	};
+});
+
 import { Request, Response, NextFunction } from 'express';
 import { createParticipant } from '../../controllers/participantController';
 
@@ -140,6 +152,8 @@ describe('Dry-Run Mode - createParticipant controller', () => {
 			expect(res.json).toHaveBeenCalledWith({
 				valid: true,
 				warnings: [],
+				// Round 5, B1: whether the real submission will ask for the mailed code.
+				emailProofRequired: false,
 			});
 			// Must NOT call the real create
 			expect(mockCreateParticipant).not.toHaveBeenCalled();

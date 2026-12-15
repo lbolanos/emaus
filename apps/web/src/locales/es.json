@@ -2509,6 +2509,26 @@
       "alreadyRegisteredAsWalker": "Este correo ya está registrado en este retiro como caminante.",
       "alreadyRegisteredAsServer": "Este correo ya está registrado en este retiro como servidor."
     },
+    "emailProof": {
+      "title": "Confirma tu correo",
+      "description": "Ya existe un registro con este correo. Para usarlo, escribe el código de 6 dígitos que enviamos a {email}.",
+      "sending": "Enviando el código…",
+      "codeLabel": "Código de 6 dígitos",
+      "verify": "Confirmar código",
+      "verifying": "Confirmando…",
+      "resend": "Reenviar código",
+      "resendIn": "Reenviar en {seconds} s",
+      "back": "Volver",
+      "hint": "El código llega en unos minutos y vence a los 15 minutos. Si no tienes acceso a este correo, vuelve y regístrate con uno tuyo.",
+      "dryRunNotice": "Este correo ya tiene un registro: al enviar de verdad te pediremos un código que llegará a {email}.",
+      "errors": {
+        "invalidCode": "El código no coincide. Revísalo y escríbelo de nuevo.",
+        "expiredCode": "El código venció o se agotaron los intentos. Pide uno nuevo con «Reenviar código».",
+        "sendFailed": "No pudimos enviar el correo. Espera unos minutos y vuelve a intentarlo.",
+        "recaptcha": "No pudimos verificar que no eres un robot. Recarga la página y vuelve a intentarlo.",
+        "serverError": "No pudimos confirmar tu correo en este momento. Vuelve a intentarlo en unos minutos."
+      }
+    },
     "shirtConfirm": {
       "title": "¿No necesitas playera?",
       "description": "No registraste talla de ninguna playera. Si necesitas alguna, vuelve y elige tu talla antes de continuar.",
@@ -3065,7 +3085,9 @@
       "groupActive": "Activos",
       "groupActiveHint": "Confirmados como participantes",
       "groupPending": "Por contactar",
-      "groupPendingHint": "Aún no confirmados — invitar a la próxima reunión"
+      "groupPendingHint": "Aún no confirmados — invitar a la próxima reunión",
+      "linkExpired": "Este enlace ya no abre la hoja de asistencia. Pide uno nuevo a tu coordinador.",
+      "linkError": "No se pudo abrir la hoja de asistencia. Inténtalo de nuevo."
     },
     "templates": {
       "title": "Plantillas de Mensajes",

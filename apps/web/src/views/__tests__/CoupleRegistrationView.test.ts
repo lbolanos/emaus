@@ -106,6 +106,17 @@ vi.mock('@/components/registration/Step5ServerInfo.vue', () => ({
 	},
 }));
 
+// El diálogo del código tiene su propia prueba; aquí basta con saber a qué
+// correo se abrió y responderle como lo haría la persona.
+vi.mock('@/components/registration/EmailProofDialog.vue', () => ({
+	default: {
+		name: 'EmailProofDialog',
+		props: ['email'],
+		emits: ['verified', 'cancel'],
+		template: '<div class="email-proof" :data-email="email" />',
+	},
+}));
+
 const validSpouse = (overrides: Record<string, unknown> = {}) => ({
 	firstName: 'Juan',
 	lastName: 'Pérez',
@@ -301,5 +312,143 @@ describe('CoupleRegistrationView', () => {
 		const serverSteps = wrapper.findAllComponents({ name: 'Step5ServerInfo' });
 		expect(serverSteps.length).toBe(2);
 		expect(serverSteps[0].props('allowAngelito')).toBe(false);
+	});
+
+	// Round 5, B1: el registro de pareja identifica a cada cónyuge por el correo
+	// y, si ya tiene ficha, la reutiliza y la sobrescribe. El API ya no aplica
+	// nada sin prueba de que ese correo es propio: responde 403
+	// `EMAIL_PROOF_REQUIRED` con los correos que la necesitan. Esta vista pide un
+	// código por correo y reenvía lo mismo con los comprobantes.
+	describe('inscribirse sobre una ficha que ya existe', () => {
+		/** Un error de axios con respuesta del servidor. */
+		const responseError = (status: number, data: unknown) =>
+			Object.assign(new Error(`Request failed with status code ${status}`), {
+				isAxiosError: true,
+				response: { status, data },
+			});
+
+		/** Lo que responde el API sin aplicar nada; los correos, como los guarda. */
+		const proofRequired = (...emails: string[]) =>
+			responseError(403, {
+				message: 'Para inscribirte sobre un registro que ya existe, confirma tu correo.',
+				error: 'EMAIL_PROOF_REQUIRED',
+				emails,
+			});
+
+		const HUSBAND_EMAIL = 'juan@example.com';
+		const WIFE_EMAIL = 'maria@example.com';
+		const registered = {
+			husband: { id: 'h1', type: 'walker' },
+			wife: { id: 'w1', type: 'walker' },
+		};
+
+		const proofDialog = (wrapper: any) => wrapper.findComponent({ name: 'EmailProofDialog' });
+		const dialogEmail = (wrapper: any) => proofDialog(wrapper).props('email');
+		const sentBodies = () => createCoupleParticipantMock.mock.calls.map(([body]) => body);
+		const answerProof = async (wrapper: any, event: 'verified' | 'cancel', ticket?: string) => {
+			proofDialog(wrapper).vm.$emit(event, ...(ticket === undefined ? [] : [ticket]));
+			await flushPromises();
+		};
+
+		/** Llena todos los pasos y deja el formulario en el resumen. */
+		const fillToSummary = async (wrapper: any, emails: { husband: string; wife: string }) => {
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse({ email: emails.husband }));
+			await clickNext(wrapper);
+			await emitModel(
+				wrapper,
+				'Step1PersonalInfo',
+				validSpouse({ firstName: 'María', tshirtSize: 'S', email: emails.wife }),
+			);
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step2AddressInfo', validAddress);
+			await clickNext(wrapper);
+			await clickNext(wrapper);
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step4EmergencyContact', validEmergency);
+			await clickNext(wrapper);
+			await clickNext(wrapper);
+			expect(wrapper.find('[data-testid="couple-submit"]').exists()).toBe(true);
+		};
+
+		/** Envía y deja llegar la negación del API: el primer código está en pantalla. */
+		const submitUntilProof = async (emails: { husband: string; wife: string }) => {
+			const wrapper = await mountView();
+			await fillToSummary(wrapper, emails);
+			await wrapper.find('[data-testid="couple-submit"]').trigger('click');
+			await flushPromises();
+			return wrapper;
+		};
+
+		it('pide el código del correo que ya tiene ficha y reenvía con el comprobante en su lugar', async () => {
+			createCoupleParticipantMock
+				.mockRejectedValueOnce(proofRequired(WIFE_EMAIL))
+				.mockResolvedValueOnce(registered);
+			const wrapper = await submitUntilProof({ husband: HUSBAND_EMAIL, wife: WIFE_EMAIL });
+
+			// La primera vez viajó sin comprobantes, y nada quedó registrado.
+			expect(sentBodies()[0]).not.toHaveProperty('emailProofTickets');
+			expect(dialogEmail(wrapper)).toBe(WIFE_EMAIL);
+			expect(wrapper.find('[data-testid="couple-success"]').exists()).toBe(false);
+
+			await answerProof(wrapper, 'verified', 'ticket-wife');
+
+			expect(createCoupleParticipantMock).toHaveBeenCalledTimes(2);
+			expect(sentBodies()[1].emailProofTickets).toEqual({ wife: 'ticket-wife' });
+			expect(wrapper.find('[data-testid="couple-success"]').exists()).toBe(true);
+			expect(proofDialog(wrapper).exists()).toBe(false);
+		});
+
+		it('si los dos ya tienen ficha, pide un código para cada correo, uno detrás de otro', async () => {
+			createCoupleParticipantMock
+				.mockRejectedValueOnce(proofRequired(HUSBAND_EMAIL, WIFE_EMAIL))
+				.mockResolvedValueOnce(registered);
+			const wrapper = await submitUntilProof({ husband: HUSBAND_EMAIL, wife: WIFE_EMAIL });
+
+			expect(dialogEmail(wrapper)).toBe(HUSBAND_EMAIL);
+			await answerProof(wrapper, 'verified', 'ticket-husband');
+
+			// El segundo aparece cuando el primero ya se respondió, y todavía no
+			// se reenvía nada.
+			expect(createCoupleParticipantMock).toHaveBeenCalledTimes(1);
+			expect(dialogEmail(wrapper)).toBe(WIFE_EMAIL);
+			await answerProof(wrapper, 'verified', 'ticket-wife');
+
+			expect(createCoupleParticipantMock).toHaveBeenCalledTimes(2);
+			expect(sentBodies()[1].emailProofTickets).toEqual({
+				husband: 'ticket-husband',
+				wife: 'ticket-wife',
+			});
+			expect(wrapper.find('[data-testid="couple-success"]').exists()).toBe(true);
+		});
+
+		it('el mismo correo en los dos cónyuges se confirma una sola vez', async () => {
+			createCoupleParticipantMock
+				.mockRejectedValueOnce(proofRequired(HUSBAND_EMAIL))
+				.mockResolvedValueOnce(registered);
+			const wrapper = await submitUntilProof({ husband: HUSBAND_EMAIL, wife: `${HUSBAND_EMAIL.toUpperCase()} ` });
+
+			expect(dialogEmail(wrapper)).toBe(HUSBAND_EMAIL);
+			await answerProof(wrapper, 'verified', 'ticket-shared');
+
+			expect(sentBodies()[1].emailProofTickets).toEqual({ husband: 'ticket-shared', wife: 'ticket-shared' });
+		});
+
+		it('volver atrás en el segundo código no reenvía nada ni anuncia registro', async () => {
+			createCoupleParticipantMock.mockRejectedValueOnce(
+				proofRequired(HUSBAND_EMAIL, WIFE_EMAIL),
+			);
+			const wrapper = await submitUntilProof({ husband: HUSBAND_EMAIL, wife: WIFE_EMAIL });
+
+			await answerProof(wrapper, 'verified', 'ticket-husband');
+			expect(dialogEmail(wrapper)).toBe(WIFE_EMAIL);
+			await answerProof(wrapper, 'cancel');
+
+			expect(createCoupleParticipantMock).toHaveBeenCalledTimes(1);
+			expect(wrapper.find('[data-testid="couple-success"]').exists()).toBe(false);
+			expect(proofDialog(wrapper).exists()).toBe(false);
+			expect(wrapper.find('[data-testid="couple-submit"]').attributes('disabled')).toBeUndefined();
+			// El borrador sigue ahí: lo que escribió no se perdió.
+			expect(localStorage.getItem('registration-draft:couple:walker:retreat-1')).not.toBeNull();
+		});
 	});
 });

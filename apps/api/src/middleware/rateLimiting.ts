@@ -382,6 +382,48 @@ export const emailCheckLimiter = rateLimit({
 	},
 });
 
+const EMAIL_PROOF_LIMITED = {
+	message: 'Demasiadas solicitudes de código. Inténtalo más tarde.',
+	error: 'EMAIL_PROOF_RATE_LIMIT_EXCEEDED',
+};
+
+const skipInDevelopment = (req: Request) =>
+	process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+
+/**
+ * Round 5, B1: mailing the code that proves an email is one's own. Two budgets.
+ *
+ * Per mailbox: the code is only ever mailed to the address of an existing
+ * record, which anyone can type, so without this the endpoint is a pipe into
+ * that mailbox. Per connection: the answer tells whether an address has a
+ * record, so a script walking addresses is an enumeration attack. It is loose
+ * on purpose — a family or a parish office registering several people behind
+ * one address must not run out.
+ */
+export const emailProofRequestLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000, // 1 hora
+	max: 20, // 20 códigos por conexión y hora
+	keyGenerator: (req: Request) => `email-proof-request:${req.ip || 'unknown'}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
+export const emailProofEmailLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutos: lo que vive un código
+	max: 6, // 6 códigos por correo
+	keyGenerator: (req: Request) => `email-proof-email:${loginAccountKey(req)}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
+export const emailProofVerifyLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutos
+	max: 30, // 30 intentos por IP (el código admite 5 intentos por código)
+	keyGenerator: (req: Request) => `email-proof-verify:${req.ip || 'unknown'}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
 /**
  * Text-to-speech: every call renders audio through an outside service. Per
  * signed-in user, so one account cannot turn the endpoint into a generator.

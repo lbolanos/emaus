@@ -21,7 +21,17 @@ import {
 	deleteParticipantByDeleteToken,
 	logHealthDataExport,
 } from '../controllers/participantController';
+import {
+	requestEmailProof,
+	verifyEmailProof,
+} from '../controllers/participantEmailProofController';
+import {
+	emailProofEmailLimiter,
+	emailProofRequestLimiter,
+	emailProofVerifyLimiter,
+} from '../middleware/rateLimiting';
 import { validateRequest } from '../middleware/validateRequest';
+import { emailProofRequestSchema, emailProofVerifySchema } from '@repo/types';
 import {
 	createParticipantSchema,
 	createCoupleParticipantSchema,
@@ -53,6 +63,22 @@ router.get('/check-email/:email', emailCheckLimiter, checkParticipantEmail);
 
 // Public confirm-registration: auto-register existing participant for a retreat
 router.post('/confirm-registration', publicParticipantLimiter, confirmExistingParticipantEmail);
+
+// Round 5, B1: proof that the email of an existing record is the person's own.
+// Public (the registration is), rate-limited, reCAPTCHA-checked in the controller.
+router.post(
+	'/email-proof/request',
+	emailProofEmailLimiter,
+	emailProofRequestLimiter,
+	validateRequest(emailProofRequestSchema),
+	requestEmailProof,
+);
+router.post(
+	'/email-proof/verify',
+	emailProofVerifyLimiter,
+	validateRequest(emailProofVerifySchema),
+	verifyEmailProof,
+);
 
 // Public self-service data deletion (LFPDPPP/GDPR) — token-based, rate-limited
 router.get('/delete-data/:token', publicParticipantLimiter, getParticipantByDeleteToken);

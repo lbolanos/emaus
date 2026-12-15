@@ -1261,6 +1261,7 @@ export const confirmExistingRegistration = async (
   shirtSizes?: { shirtTypeId: string; size: string }[],
   availability?: { startTime: string; endTime: string }[],
   meals?: { mealCount?: number | null; takesFridayMeal?: boolean | null },
+  emailProofTicket?: string,
 ): Promise<{
   success: boolean;
   firstName: string;
@@ -1276,6 +1277,37 @@ export const confirmExistingRegistration = async (
     availability,
     mealCount: meals?.mealCount ?? null,
     takesFridayMeal: meals?.takesFridayMeal ?? null,
+    ...(emailProofTicket ? { emailProofTicket } : {}),
+  });
+  return response.data;
+};
+
+/**
+ * Round 5, B1: registering over a record that already carries the email takes
+ * proof that the email is one's own. Asks the API to mail a one-time code to
+ * the address; `required` is false when the email has no record to protect.
+ */
+export const requestEmailProofCode = async (
+  email: string,
+  recaptchaToken?: string,
+): Promise<{ required: boolean; expiresInSeconds: number }> => {
+  const response = await api.post('/participants/email-proof/request', {
+    email,
+    ...(recaptchaToken ? { recaptchaToken } : {}),
+  });
+  return response.data;
+};
+
+/** Exchanges the mailed code for the ticket the registration endpoints accept. */
+export const verifyEmailProofCode = async (
+  email: string,
+  code: string,
+  recaptchaToken?: string,
+): Promise<{ ticket: string; expiresInSeconds: number }> => {
+  const response = await api.post('/participants/email-proof/verify', {
+    email,
+    code,
+    ...(recaptchaToken ? { recaptchaToken } : {}),
   });
   return response.data;
 };
@@ -3105,9 +3137,19 @@ export async function ttsVoices(): Promise<
 
 // ==================== PUBLIC ATTENDANCE API ====================
 
+// The public sheet's link (round 5, B2): the URL carries a per-meeting token that
+// only someone with access to the meeting gets from the API.
+export async function getAttendanceLink(communityId: string, meetingId: string): Promise<string> {
+  const response = await api.get<{ url: string }>(
+    `/communities/${communityId}/meetings/${meetingId}/attendance-link`,
+  );
+  return response.data.url;
+}
+
 export async function getPublicAttendance(
   communityId: string,
   meetingId: string,
+  sheetToken: string,
 ): Promise<{
   members: any[];
   communityName: string;
@@ -3116,6 +3158,7 @@ export async function getPublicAttendance(
 }> {
   const response = await api.get(
     `/communities/public/attendance/${communityId}/${meetingId}`,
+    { params: { t: sheetToken } },
   );
   return response.data;
 }
@@ -3123,11 +3166,13 @@ export async function getPublicAttendance(
 export async function togglePublicAttendance(
   communityId: string,
   meetingId: string,
+  sheetToken: string,
   data: { memberId: string; attended: boolean; recaptchaToken?: string },
 ): Promise<void> {
   await api.post(
     `/communities/public/attendance/${communityId}/${meetingId}`,
     data,
+    { params: { t: sheetToken } },
   );
 }
 

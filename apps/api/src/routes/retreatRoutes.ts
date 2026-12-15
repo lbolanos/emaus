@@ -38,7 +38,10 @@ import {
 	updateRetreatMemorySongSchema,
 	cloneRetreatFromSchema,
 } from '@repo/types';
-import { requirePermission, requireRetreatAccess } from '../middleware/authorization';
+import {
+	requirePermission,
+	requireRetreatAccess,
+} from '../middleware/authorization';
 
 const router = Router();
 
@@ -58,8 +61,17 @@ router.use(isAuthenticated);
 router.get('/', requirePermission('retreat:read'), (req: any, res: any, next: any) =>
 	getAllRetreats(req, res, next),
 );
-router.post('/', validateRequest(createRetreatSchema), (req: any, res: any, next: any) =>
-	createRetreat(req, res, next),
+// Round 5 (H7): until now any signed-in account could create one — public, and
+// listed on the landing. `retreat:create` is exactly what the "new retreat"
+// button asks for in the UI. It must be this permission and no neighbour: the
+// default `regular` role every self-registered account gets carries
+// `house:create` (2026-04-08), so a guard that also accepted that one let
+// every account through.
+router.post(
+	'/',
+	requirePermission('retreat:create'),
+	validateRequest(createRetreatSchema),
+	(req: any, res: any, next: any) => createRetreat(req, res, next),
 );
 
 // Get retreats attended by the current user (must be before /:id route)

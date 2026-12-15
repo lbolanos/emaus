@@ -123,3 +123,16 @@ export async function retryOnceOnNetworkError<T>(
 export function wasRetriedAfterNoResponse(err: any): boolean {
   return err?.[RETRIED_FLAG] === true;
 }
+
+/**
+ * Correos que el API exigió confirmar antes de aplicar un registro: la persona
+ * está inscribiéndose sobre una ficha que ya existe y tiene que probar que el
+ * correo es suyo (un código que se le envía). Vacío ante cualquier otro error,
+ * así que sirve para saber si hay que pedir el código.
+ */
+export function emailsNeedingProof(err: any): string[] {
+  const data = err?.response?.data;
+  if (err?.response?.status !== 403 || data?.error !== "EMAIL_PROOF_REQUIRED") return [];
+  if (!Array.isArray(data.emails)) return [];
+  return data.emails.filter((email: unknown): email is string => typeof email === "string");
+}

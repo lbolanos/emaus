@@ -474,6 +474,7 @@ import {
 	getSmtpConfig,
 	sendEmailViaBackend,
 	sendCommunityEmailViaBackend,
+	getAttendanceLink,
 	getParticipantNextMeeting,
 	getParticipantShirtOrder,
 	santisimoApi,
@@ -577,6 +578,9 @@ const hasSavedSendMethodPref = ref(false);
 const nextMeetingFormatted = ref<string | null>(null);
 const nextMeetingTitle = ref<string | null>(null);
 const nextMeetingId = ref<string | null>(null);
+// Round 5, B2: the sheet's link carries a token only the API issues, so it is
+// fetched with the meeting instead of being built here.
+const attendanceLink = ref('');
 // Resumen del pedido de prendas (servidores/angelitos), para resolver
 // {participant.shirtOrderSummary}/{participant.shirtCharge}. Solo aplica en
 // contexto retreat (las prendas son por retiro). Null = not loaded yet.
@@ -910,12 +914,7 @@ const updateMessagePreview = () => {
 	// reunión (title/date/attendanceLink) para que plantillas como
 	// COMMUNITY_MEETING_INVITATION resuelvan los placeholders en vez de
 	// dispararlo como "variable vacía".
-	const buildAttendanceLink = (): string => {
-		const cid = currentCommunity.value?.id;
-		const mid = nextMeetingId.value;
-		if (!cid || !mid) return '';
-		return `${window.location.origin}/public/attendance/${cid}/${mid}`;
-	};
+	const buildAttendanceLink = (): string => attendanceLink.value;
 	const communityData: CommunityData | undefined = isCommunityCtx
 		? {
 				name: currentCommunity.value?.name || '',
@@ -1551,6 +1550,7 @@ const loadNextMeeting = async () => {
 		nextMeetingFormatted.value = '';
 		nextMeetingTitle.value = '';
 		nextMeetingId.value = '';
+		attendanceLink.value = '';
 		return;
 	}
 	// Resolve the underlying participantId regardless of community/retreat ctx.
@@ -1562,6 +1562,7 @@ const loadNextMeeting = async () => {
 		nextMeetingFormatted.value = '';
 		nextMeetingTitle.value = '';
 		nextMeetingId.value = '';
+		attendanceLink.value = '';
 		return;
 	}
 	try {
@@ -1576,11 +1577,18 @@ const loadNextMeeting = async () => {
 		nextMeetingFormatted.value = result?.formattedDate || '';
 		nextMeetingTitle.value = result?.title || '';
 		nextMeetingId.value = result?.meetingId || '';
+		attendanceLink.value = '';
+		const sheetCommunityId =
+			props.context === 'community' ? (props.communityId || currentCommunity.value?.id) : undefined;
+		if (result?.meetingId && sheetCommunityId) {
+			attendanceLink.value = await getAttendanceLink(sheetCommunityId, result.meetingId).catch(() => '');
+		}
 	} catch {
 		// Silent fail — placeholders resolverán a empty.
 		nextMeetingFormatted.value = '';
 		nextMeetingTitle.value = '';
 		nextMeetingId.value = '';
+		attendanceLink.value = '';
 	}
 	// Re-render preview if a template was already selected so the new date
 	// shows up immediately.
@@ -1691,6 +1699,7 @@ watch(() => props.open, (newValue: boolean) => {
 		nextMeetingFormatted.value = null;
 		nextMeetingTitle.value = null;
 		nextMeetingId.value = null;
+		attendanceLink.value = '';
 		loadNextMeeting();
 		shirtOrderSummary.value = null;
 		shirtCharge.value = null;

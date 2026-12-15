@@ -89,6 +89,7 @@ import { GlobalSequenceStep } from '../entities/globalSequenceStep.entity';
 import { Letter } from '../entities/letter.entity';
 import { LetterAttachment } from '../entities/letterAttachment.entity';
 import { PaymentReceiptClaim } from '../entities/paymentReceiptClaim.entity';
+import { ParticipantEmailProof } from '../entities/participantEmailProof.entity';
 
 export function createDatabaseConfig() {
 	const dbType = process.env.DB_TYPE || 'sqlite';
@@ -202,6 +203,7 @@ export function createDatabaseConfig() {
 		LetterAttachment,
 		// Comprobantes de pago enviados por las familias (link de capacidad)
 		PaymentReceiptClaim,
+	ParticipantEmailProof,
 		// Temporarily excluding entities with enum issues
 		// PermissionOverride,
 		// RoleRequest,

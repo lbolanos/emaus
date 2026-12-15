@@ -10,6 +10,7 @@ import { getApiUrl } from '@/config/runtimeConfig'
 import { getRecaptchaToken, RECAPTCHA_ACTIONS } from '@/services/recaptcha'
 import { checkParticipantExists, confirmExistingRegistration } from '@/services/api'
 import {
+  emailsNeedingProof,
   isNetworkError,
   retryOnceOnNetworkError,
   serverErrorMessage,
@@ -34,6 +35,7 @@ import Step4EmergencyContact from '@/components/registration/Step4EmergencyConta
 import Step5OtherInfo from '@/components/registration/Step5OtherInfo.vue'
 import Step5ServerInfo from '@/components/registration/Step5ServerInfo.vue'
 import AngelitoAvailabilityEditor from '@/components/AngelitoAvailabilityEditor.vue'
+import EmailProofDialog from '@/components/registration/EmailProofDialog.vue'
 import { shirtSizeLabel } from '@/utils/shirtPrice'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui'
 
@@ -249,6 +251,28 @@ const registerAnotherFromSuccess = () => {
   resetWizardForNewRegistration()
 }
 const lookupShirtSizes = ref<Record<string, string>>({})
+
+// Round 5, B1: an email that already has a record is someone's data. The API
+// answers 403 `EMAIL_PROOF_REQUIRED` instead of applying the registration, and
+// only a code mailed to that address —exchanged for a ticket— unlocks it. The
+// request that was refused is sent again with the ticket; if the person goes
+// back from the prompt, nothing was sent and nothing changed.
+const emailProof = ref<{ email: string } | null>(null)
+let settleEmailProof: ((ticket: string | null) => void) | null = null
+
+const closeEmailProof = (ticket: string | null) => {
+  emailProof.value = null
+  const settle = settleEmailProof
+  settleEmailProof = null
+  settle?.(ticket)
+}
+
+/** Resolves with the ticket, with '' when no proof was needed after all, or with null if the person goes back. */
+const proveEmail = (email: string) =>
+  new Promise<string | null>((resolve) => {
+    settleEmailProof = resolve
+    emailProof.value = { email }
+  })
 
 // Shirt types a server may request for this retreat. Same criteria as Step5ServerInfo:
 // used by step 5 / the summary and by the email-lookup confirm flow.
@@ -729,17 +753,28 @@ const handleConfirmIdentity = async () => {
       : { takesFridayMeal: (formData.value as any).takesFridayMeal ?? false }
     // Cada intento pide su propio token: el de reCAPTCHA v3 es de un solo uso
     // y vive dos minutos.
+    let emailProofTicket: string | undefined
     const sendConfirmation = async () => {
       const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
-      return confirmExistingRegistration(
-        emailLookup.value,
-        validRetreatId.value,
-        effectiveType,
-        recaptchaToken,
-        shirtSizes,
-        availability,
-        meals,
-      )
+      try {
+        return await confirmExistingRegistration(
+          emailLookup.value,
+          validRetreatId.value,
+          effectiveType,
+          recaptchaToken,
+          shirtSizes,
+          availability,
+          meals,
+          emailProofTicket,
+        )
+      } catch (error: any) {
+        const emails = emailsNeedingProof(error)
+        if (emails.length === 0) throw error
+        const ticket = await proveEmail(emails[0])
+        if (ticket === null) return null
+        emailProofTicket = ticket
+        return sendConfirmation()
+      }
     }
 
     // Repetir la confirmación no duplica nada: el servidor la rechaza con 409
@@ -747,6 +782,7 @@ const handleConfirmIdentity = async () => {
     const confirmed = await retryOnceOnNetworkError(sendConfirmation, {
       onRetry: (err) => console.warn('Confirm registration: sin respuesta, reintentando una vez', err),
     })
+    if (confirmed === null) return
     successScreen.value = {
       mode: 'success',
       titleKey: 'serverRegistration.successScreen.title',
@@ -880,6 +916,8 @@ watch(
 watch(isDialogOpen, (open) => {
   // A half-answered shirt banner does not survive the dialog closing.
   shirtConfirmSource.value = null
+  // Nor an open code prompt: whoever was waiting for it gets its answer.
+  if (!open && emailProof.value) closeEmailProof(null)
   if (open && isServerType.value) {
     showEmailLookup.value = true
     emailLookup.value = ''
@@ -1034,7 +1072,13 @@ const submitRegistration = async () => {
       if (dryRunResult?.valid) {
         toast({
           title: 'Validación exitosa',
-          description: warnings || 'Todos los datos son válidos. No se guardó nada en la base de datos.',
+          // The dry run cannot ask for the mailed code: it says it will be needed.
+          description: [
+            warnings || 'Todos los datos son válidos. No se guardó nada en la base de datos.',
+            dryRunResult?.emailProofRequired
+              ? t('serverRegistration.emailProof.dryRunNotice', { email: result.data.email })
+              : '',
+          ].filter(Boolean).join('\n'),
         })
       } else {
         toast({
@@ -1055,13 +1099,28 @@ const submitRegistration = async () => {
     // intento llegó al servidor y solo se perdió la respuesta, el token ya se
     // consumió y el segundo muere con "timeout-or-duplicate" en vez de dar el
     // 409 que se lee como "ya estabas registrado".
-    const created = await retryOnceOnNetworkError(
-      async () => {
-        const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
-        return participantStore.createParticipant(result.data, recaptchaToken)
-      },
-      { onRetry: (err) => console.warn('Registro: sin respuesta, reintentando una vez', err) },
-    )
+    let emailProofTicket: string | undefined
+    const createWithProof = async () => {
+      const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
+      try {
+        return await participantStore.createParticipant(
+          emailProofTicket ? { ...result.data, emailProofTicket } : result.data,
+          recaptchaToken,
+        )
+      } catch (error: any) {
+        const emails = emailsNeedingProof(error)
+        if (emails.length === 0) throw error
+        const ticket = await proveEmail(emails[0])
+        if (ticket === null) return null
+        emailProofTicket = ticket
+        return createWithProof()
+      }
+    }
+    const created = await retryOnceOnNetworkError(createWithProof, {
+      onRetry: (err) => console.warn('Registro: sin respuesta, reintentando una vez', err),
+    })
+    // The person went back from the code prompt: the form stays as it was.
+    if (created === null) return
     successScreen.value = {
       mode: 'success',
       titleKey: 'serverRegistration.successScreen.title',
@@ -1733,6 +1792,12 @@ defineExpose({ validateStep, formData, formErrors, retreatData, retreatCountry, 
       </div>
     </div>
     </div>
+    <EmailProofDialog
+      v-if="emailProof"
+      :email="emailProof.email"
+      @verified="closeEmailProof($event)"
+      @cancel="closeEmailProof(null)"
+    />
   </div>
 </template>
 

@@ -75,6 +75,7 @@ applyCsrfProtectionExcept(router, [
 	'/landing/testimonials',
 	'/participants/new',
 	'/participants/confirm-registration',
+	'/participants/email-proof',
 	'/santisimo/public',
 	'/schedule/public',
 	'/retreat-preparations/public',

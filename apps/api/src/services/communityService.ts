@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { AppDataSource } from '../data-source';
 import { Community } from '../entities/community.entity';
 import { CommunityMember } from '../entities/communityMember.entity';
@@ -2536,7 +2537,68 @@ export class CommunityService {
 			.map(({ exceptionType: _cancelledOnly, ...meeting }) => meeting);
 	}
 
-	async getPublicAttendanceData(communityId: string, meetingId: string) {
+	// --- Public attendance sheet (round 5, B2) ----------------------------------------------
+
+	/**
+	 * The sheet's credential for one meeting, created on first use. Asking for
+	 * it again returns the same one, so a link people already shared keeps
+	 * working.
+	 */
+	async ensureAttendanceToken(communityId: string, meetingId: string): Promise<string> {
+		// Resolved per call: a repository captured at import time carries a query
+		// builder without the entity metadata once the test harness swaps the source.
+		const meetingRepo = AppDataSource.getRepository(CommunityMeeting);
+		const meeting = await meetingRepo.findOne({
+			where: { id: meetingId, communityId },
+			select: ['id', 'attendanceToken'],
+		});
+		if (!meeting) {
+			throw new Error('Meeting not found');
+		}
+		if (meeting.attendanceToken) {
+			return meeting.attendanceToken;
+		}
+		const attendanceToken = crypto.randomBytes(16).toString('hex');
+		await meetingRepo.update({ id: meeting.id }, { attendanceToken });
+		return attendanceToken;
+	}
+
+	/** Absolute URL of the public sheet, token included. */
+	buildAttendanceSheetUrl(communityId: string, meetingId: string, attendanceToken: string): string {
+		const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+		return `${frontendUrl}/public/attendance/${communityId}/${meetingId}?t=${attendanceToken}`;
+	}
+
+	/** For whoever can open the meeting: the link to hand out. */
+	async getAttendanceSheetLink(communityId: string, meetingId: string) {
+		const attendanceToken = await this.ensureAttendanceToken(communityId, meetingId);
+		return {
+			attendanceToken,
+			url: this.buildAttendanceSheetUrl(communityId, meetingId, attendanceToken),
+		};
+	}
+
+	/**
+	 * Whether a presented token opens this meeting's sheet. An unknown meeting
+	 * and a wrong token answer the same `false`: the caller gives one identical
+	 * 404, so the response never says whether a meeting exists.
+	 */
+	async isAttendanceSheetTokenValid(
+		communityId: string,
+		meetingId: string,
+		token: unknown,
+	): Promise<boolean> {
+		if (typeof token !== 'string' || !/^[a-f0-9]{32}$/.test(token)) return false;
+		const meeting = await this.meetingRepo.findOne({
+			where: { id: meetingId, communityId },
+			select: ['id', 'attendanceToken'],
+		});
+		if (!meeting?.attendanceToken) return false;
+		if (meeting.attendanceToken.length !== token.length) return false;
+		return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(meeting.attendanceToken));
+	}
+
+	async getPublicAttendanceData(communityId: string, meetingId: string, token: unknown) {
 		// Verify community and meeting exist
 		const community = await this.communityRepo.findOne({ where: { id: communityId } });
 		const meeting = await this.meetingRepo.findOne({ where: { id: meetingId, communityId } });
@@ -2544,6 +2606,11 @@ export class CommunityService {
 		if (!community || !meeting) {
 			return null;
 		}
+		if (!(await this.isAttendanceSheetTokenValid(communityId, meetingId, token))) {
+			return null;
+		}
+
+		// The sheet is public only for whoever holds the link (round 5, B2).
 
 		// Si la ocurrencia fue cancelada, no exponer el flujo público de asistencia.
 		// Caller mapea null → 404.
@@ -4089,8 +4156,8 @@ export class CommunityService {
 
 		if (members.length === 0) return;
 
-		const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-		const attendanceLink = `${frontendUrl}/public/attendance/${community.id}/${meeting.id}`;
+		const attendanceToken = await this.ensureAttendanceToken(community.id, meeting.id);
+		const attendanceLink = this.buildAttendanceSheetUrl(community.id, meeting.id, attendanceToken);
 		const meetingDate = new Date(meeting.startDate).toLocaleString('es-MX', {
 			dateStyle: 'full',
 			timeStyle: 'short',

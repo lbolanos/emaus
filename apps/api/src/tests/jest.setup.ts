@@ -1,6 +1,34 @@
 // Global test setup for Jest
 import { expect, jest } from '@jest/globals';
 import { DataSource } from 'typeorm';
+
+// Ninguna prueba puede mandar correo real, tenga o no el entorno un SMTP
+// configurado (así queda un `.env` de desarrollo copiado a un worktree). Hay
+// dos mailers y solo uno se niega fuera de producción: con SMTP presente,
+// `authController` y `userParticipantLinking` intentaban diez correos por
+// corrida. Un buzón fijo en local fue la única forma de verlo — los errores
+// de envío se tragaban sin dejar rastro en la consola.
+jest.mock('nodemailer', () => ({
+	...jest.requireActual('nodemailer'),
+	createTransport: () => ({
+		sendMail: async () => ({ messageId: '<discarded-by-the-test-run@emaus.test>', response: '250 discarded' }),
+		verify: async () => undefined,
+	}),
+}));
+
+// Los secretos del `.env` local no entran en las pruebas: CI no tiene ese
+// archivo, y una corrida local tiene que dar lo mismo que CI. Se fijan vacíos
+// y no se borran — dotenv no pisa una variable que ya existe, aunque esté
+// vacía, así que el `config.ts` que importe la primera suite no los devuelve.
+// Con la clave de reCAPTCHA presente, cualquier suite que construyera el
+// servicio después de que otra hubiera cargado `config.ts` verificaba de
+// verdad contra Google: los 400 dependían del orden del shard (ronda 5:
+// `participantPhoneValidation`, `publicRegistrationFields` y
+// `registrationEmailProof` en un shard, en verde por separado).
+process.env.RECAPTCHA_SECRET_KEY = '';
+process.env.SMTP_HOST = '';
+process.env.SMTP_USER = '';
+process.env.SMTP_PASS = '';
 import { House } from '../entities/house.entity';
 import { Bed } from '../entities/bed.entity';
 import { Retreat } from '../entities/retreat.entity';

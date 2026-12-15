@@ -833,9 +833,34 @@ export class CommunityController {
 		res.json(meetings);
 	}
 
+	// The public sheet is opened through a link that carries the meeting's
+	// token (round 5, B2): `?t=`. Without it, or with a wrong one, the answer is
+	// the same 404 as for an unknown meeting.
+	private static sheetToken(req: Request): string {
+		const token = (req.query as { t?: unknown }).t;
+		return typeof token === 'string' ? token : '';
+	}
+
+	static async getAttendanceSheetLink(req: Request, res: Response) {
+		const { id: communityId, meetingId } = req.params;
+		try {
+			res.json(await communityService.getAttendanceSheetLink(communityId, meetingId));
+		} catch (error) {
+			if ((error as Error)?.message === 'Meeting not found') {
+				return res.status(404).json({ message: 'Meeting not found' });
+			}
+			console.error('[communityController] getAttendanceSheetLink failed:', error);
+			return res.status(500).json({ message: 'No se pudo generar el enlace' });
+		}
+	}
+
 	static async getPublicAttendanceData(req: Request, res: Response) {
 		const { communityId, meetingId } = req.params;
-		const data = await communityService.getPublicAttendanceData(communityId, meetingId);
+		const data = await communityService.getPublicAttendanceData(
+			communityId,
+			meetingId,
+			CommunityController.sheetToken(req),
+		);
 
 		if (!data) {
 			return res.status(404).json({ message: 'Community or meeting not found' });
@@ -860,6 +885,15 @@ export class CommunityController {
 		}
 
 		try {
+			if (
+				!(await communityService.isAttendanceSheetTokenValid(
+					communityId,
+					meetingId,
+					CommunityController.sheetToken(req),
+				))
+			) {
+				return res.status(404).json({ message: 'Community or meeting not found' });
+			}
 			await communityService.recordSingleAttendance(communityId, meetingId, memberId, attended);
 			res.json({ success: true, memberId, attended });
 		} catch (error: any) {

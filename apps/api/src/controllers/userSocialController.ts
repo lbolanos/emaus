@@ -16,6 +16,7 @@ import {
 	getBlockedUsers,
 } from '../services/userSocialService';
 import { getUserFromRequest } from '../utils/auth';
+import { toPublicSocialUsers } from '../services/userProfileService';
 
 // ==================== FRIEND REQUESTS ====================
 
@@ -116,7 +117,7 @@ export const getFriendsController = async (req: Request, res: Response): Promise
 		}
 
 		const friends = await getFriends(user.id);
-		res.json(friends);
+		res.json(await toPublicSocialUsers(friends));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -131,7 +132,7 @@ export const getPendingRequestsController = async (req: Request, res: Response):
 		}
 
 		const requests = await getPendingRequests(user.id);
-		res.json(requests);
+		res.json(await toPublicSocialUsers(requests));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -146,7 +147,7 @@ export const getSentRequestsController = async (req: Request, res: Response): Pr
 		}
 
 		const requests = await getSentRequests(user.id);
-		res.json(requests);
+		res.json(await toPublicSocialUsers(requests));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -207,7 +208,7 @@ export const getFollowersController = async (req: Request, res: Response): Promi
 		}
 
 		const followers = await getFollowers(user.id);
-		res.json(followers);
+		res.json(await toPublicSocialUsers(followers));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -222,7 +223,7 @@ export const getFollowingController = async (req: Request, res: Response): Promi
 		}
 
 		const following = await getFollowing(user.id);
-		res.json(following);
+		res.json(await toPublicSocialUsers(following));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}
@@ -283,7 +284,7 @@ export const getBlockedUsersController = async (req: Request, res: Response): Pr
 		}
 
 		const blocked = await getBlockedUsers(user.id);
-		res.json(blocked);
+		res.json(await toPublicSocialUsers(blocked));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
 	}

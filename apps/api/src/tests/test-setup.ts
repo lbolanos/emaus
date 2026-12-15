@@ -72,6 +72,7 @@ import { GlobalMessageSequence } from '../entities/globalMessageSequence.entity'
 import { GlobalSequenceStep } from '../entities/globalSequenceStep.entity';
 import { Letter } from '../entities/letter.entity';
 import { PaymentReceiptClaim } from '../entities/paymentReceiptClaim.entity';
+import { ParticipantEmailProof } from '../entities/participantEmailProof.entity';
 import { LetterAttachment } from '../entities/letterAttachment.entity';
 import { ScheduleTemplate } from '../entities/scheduleTemplate.entity';
 import { ScheduleTemplateSet } from '../entities/scheduleTemplateSet.entity';
@@ -175,6 +176,7 @@ const entities = [
 	Letter,
 	LetterAttachment,
 	PaymentReceiptClaim,
+	ParticipantEmailProof,
 	// WhatsApp inbox bridge (specs/whatsapp-inbox)
 	WhatsappBridgeLink,
 	WhatsappInboxMessage,
@@ -370,6 +372,7 @@ export async function clearTestData() {
 		'letters',
 		// Receipt claims point at retreat, participant, payment and user.
 		'payment_receipt_claims',
+		'participant_email_proof',
 		'community_attendance',
 		'community_meeting_photo_tag',
 		'community_meeting',

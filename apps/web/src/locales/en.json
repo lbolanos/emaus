@@ -2418,6 +2418,26 @@
       "alreadyRegisteredAsWalker": "This email is already registered for this retreat as a walker.",
       "alreadyRegisteredAsServer": "This email is already registered for this retreat as a server."
     },
+    "emailProof": {
+      "title": "Confirm your email",
+      "description": "A registration already exists with this email. To use it, enter the 6-digit code we sent to {email}.",
+      "sending": "Sending the code…",
+      "codeLabel": "6-digit code",
+      "verify": "Confirm code",
+      "verifying": "Confirming…",
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "back": "Go back",
+      "hint": "The code arrives within a few minutes and expires after 15 minutes. If you cannot access this email, go back and register with one of your own.",
+      "dryRunNotice": "This email already has a registration: when you submit for real, you will be asked for a code sent to {email}.",
+      "errors": {
+        "invalidCode": "The code does not match. Check it and enter it again.",
+        "expiredCode": "The code expired or ran out of attempts. Ask for a new one with “Resend code”.",
+        "sendFailed": "We could not send the email. Wait a few minutes and try again.",
+        "recaptcha": "We could not verify that you are not a robot. Reload the page and try again.",
+        "serverError": "We could not confirm your email right now. Try again in a few minutes."
+      }
+    },
     "shirtConfirm": {
       "title": "Don't you need a shirt?",
       "description": "You did not pick a size for any shirt. If you need one, go back and choose your size before continuing.",
@@ -2954,7 +2974,9 @@
       "groupActive": "Active",
       "groupActiveHint": "Confirmed participants",
       "groupPending": "To contact",
-      "groupPendingHint": "Not yet confirmed — invite to the next meeting"
+      "groupPendingHint": "Not yet confirmed — invite to the next meeting",
+      "linkExpired": "This link no longer opens the attendance sheet. Ask your coordinator for a new one.",
+      "linkError": "The attendance sheet could not be opened. Try again."
     },
     "templates": {
       "title": "Message Templates",

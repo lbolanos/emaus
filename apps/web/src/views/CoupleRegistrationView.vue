@@ -26,8 +26,10 @@ import Step2AddressInfo from '@/components/registration/Step2AddressInfo.vue'
 import Step3ServiceInfo from '@/components/registration/Step3ServiceInfo.vue'
 import Step4EmergencyContact from '@/components/registration/Step4EmergencyContact.vue'
 import Step5ServerInfo from '@/components/registration/Step5ServerInfo.vue'
+import EmailProofDialog from '@/components/registration/EmailProofDialog.vue'
 import ShirtConfirmBanner from '@/components/registration/ShirtConfirmBanner.vue'
 import { Input } from '@repo/ui'
+import { emailsNeedingProof } from '@/services/apiError'
 
 const props = defineProps<{ retreatId?: string; slug?: string; type: string }>()
 
@@ -47,6 +49,32 @@ const retreatData = ref<any>(null)
 const validRetreatId = ref(props.retreatId || '')
 const showSuccessScreen = ref(false)
 const isSubmitting = ref(false)
+
+// Round 5, B1: a spouse whose email already has a record may only register over
+// it with proof that the email is theirs. The API answers 403
+// `EMAIL_PROOF_REQUIRED` with the addresses that need it, instead of applying
+// anything; each one gets the prompt for the code mailed to it, and the request
+// is sent again with the tickets. Going back from the prompt leaves things as they were.
+const emailProof = ref<{ email: string } | null>(null)
+let settleEmailProof: ((ticket: string | null) => void) | null = null
+
+const closeEmailProof = (ticket: string | null) => {
+	emailProof.value = null
+	const settle = settleEmailProof
+	settleEmailProof = null
+	settle?.(ticket)
+}
+
+/** Resolves with the ticket, with '' when no proof was needed after all, or with null if the person goes back. */
+const proveEmail = (email: string) =>
+	new Promise<string | null>((resolve) => {
+		settleEmailProof = resolve
+		emailProof.value = { email }
+	})
+
+/** The API names the addresses the way it stores them: trimmed and lower-cased. */
+const emailKey = (value: unknown) =>
+	normalizeEmail(typeof value === 'string' ? value : '').toLowerCase()
 
 const retreatCountry = computed<string | undefined>(() => retreatData.value?.country || undefined)
 const mealChargesEnabled = computed(() => Number(retreatData.value?.mealCost) > 0)
@@ -588,27 +616,65 @@ const handleSubmit = async () => {
 
 	isSubmitting.value = true
 	try {
-		const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
-
 		if (isTestMode.value) {
 			const dryRunResult = await participantStore.createCoupleParticipant(
 				body,
-				recaptchaToken,
+				await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER),
 				true,
 			)
+			// The dry run cannot ask for the mailed code: it says it will be needed.
+			const proofNotice = dryRunResult?.emailProofRequired
+				? t('serverRegistration.emailProof.dryRunNotice', {
+						email: [body.husband.email, body.wife.email]
+							.map(emailKey)
+							.filter((email, index, all) => email && all.indexOf(email) === index)
+							.join(', '),
+					})
+				: ''
 			toast({
 				title: dryRunResult?.valid
 					? t('coupleRegistration.dryRunOk')
 					: t('coupleRegistration.validationError'),
-				description: dryRunResult?.valid
-					? dryRunResult?.warnings?.join('\n') || ''
-					: dryRunResult?.error || '',
+				description: [
+					dryRunResult?.valid ? dryRunResult?.warnings?.join('\n') || '' : dryRunResult?.error || '',
+					proofNotice,
+				]
+					.filter(Boolean)
+					.join('\n'),
 				variant: dryRunResult?.valid ? 'default' : 'destructive',
 			})
 			return
 		}
 
-		const result = await participantStore.createCoupleParticipant(body, recaptchaToken)
+		let emailProofTickets: Record<string, string> | undefined
+		const submit = async (): Promise<any> => {
+			const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER)
+			try {
+				return await participantStore.createCoupleParticipant(
+					emailProofTickets ? { ...body, emailProofTickets } : body,
+					recaptchaToken,
+				)
+			} catch (error) {
+				const emails = emailsNeedingProof(error)
+				if (emails.length === 0) throw error
+				// One code per address: spouses who share one prove it once.
+				const tickets = new Map<string, string>()
+				for (const email of new Set(emails)) {
+					const ticket = await proveEmail(email)
+					if (ticket === null) return null
+					tickets.set(email, ticket)
+				}
+				emailProofTickets = {}
+				for (const slot of ['husband', 'wife'] as const) {
+					const ticket = tickets.get(emailKey(body[slot].email))
+					if (ticket) emailProofTickets[slot] = ticket
+				}
+				return submit()
+			}
+		}
+		const result = await submit()
+		// The person went back from the code prompt: nothing was sent.
+		if (result === null) return
 		clearDraft()
 		showSuccessScreen.value = true
 		if (result?.husband?.type === 'waiting') {
@@ -1021,5 +1087,12 @@ onMounted(async () => {
 				</div>
 			</template>
 		</div>
+
+		<EmailProofDialog
+			v-if="emailProof"
+			:email="emailProof.email"
+			@verified="closeEmailProof($event)"
+			@cancel="closeEmailProof(null)"
+		/>
 	</div>
 </template>
