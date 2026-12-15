@@ -32,6 +32,12 @@ import { presignPaymentReceipts } from "./paymentController";
 // module after jest's resetModules, which hands back a fresh AppDataSource the
 // integration tests never swapped to the test database.
 import { findById as findRetreatById } from "../services/retreatService";
+import {
+	assertEmailProof,
+	EmailProofRequiredError,
+	emailProofRequiredResponse,
+	emailsNeedingProof,
+} from "../services/participantEmailProofService";
 
 const recaptchaService = new RecaptchaService();
 
@@ -462,6 +468,19 @@ export const getParticipantShirtOrder = async (
   }
 };
 
+/**
+ * What the email-proof check (round 5, B1) needs to know about the caller: a
+ * session whose own verified address is the one being registered over has
+ * already proved it.
+ */
+function emailProofSelf(req: Request) {
+  return {
+    authenticated: typeof req.isAuthenticated === "function" && req.isAuthenticated(),
+    email: (req.user as any)?.email,
+    emailVerified: (req.user as any)?.emailVerified,
+  };
+}
+
 export const createParticipant = async (
   req: Request,
   res: Response,
@@ -547,11 +566,32 @@ export const createParticipant = async (
       }
     }
 
+    // Round 5, B1: an email that already has a record is someone's data. The
+    // person registering may only reuse —overwrite— it after proving the email
+    // is theirs: a code mailed to it, exchanged for a ticket.
+    const proofTicket = (participantData as { emailProofTicket?: unknown }).emailProofTicket;
+    let dryRunNeedsProof = false;
+    if (validatedData.email) {
+      if (dryRun === true) {
+        dryRunNeedsProof =
+          (await emailsNeedingProof([validatedData.email], { p: proofTicket }, ["p"], emailProofSelf(req))).length > 0;
+      } else {
+        try {
+          await assertEmailProof(validatedData.email, proofTicket, emailProofSelf(req));
+        } catch (error) {
+          if (error instanceof EmailProofRequiredError) {
+            return res.status(403).json(emailProofRequiredResponse(error));
+          }
+          return next(error);
+        }
+      }
+    }
+
     // Dry-run mode: validate only, no DB writes
     if (dryRun === true) {
       const result =
         await participantService.validateParticipant(validatedData);
-      return res.status(200).json(result);
+      return res.status(200).json({ ...result, emailProofRequired: dryRunNeedsProof });
     }
 
     const newParticipant =
@@ -625,6 +665,7 @@ export const createCoupleParticipant = async (
 
     const zodResult =
       createCoupleParticipantSchema.shape.body.safeParse(coupleData);
+
     if (!zodResult.success) {
       const errors = zodResult.error.errors.map(
         (e) => `${e.path.join(".")}: ${e.message}`,
@@ -636,6 +677,28 @@ export const createCoupleParticipant = async (
       husband: keepPublicRegistrationFields(zodResult.data.husband),
       wife: keepPublicRegistrationFields(zodResult.data.wife),
     };
+    // Round 5, B1: a spouse whose email already has a record may only register
+    // over it with proof that the email is theirs. The ticket travels under
+    // their slot; the dry run only reports what a real submit would need.
+    const slots = ["husband", "wife"] as const;
+    const proofTickets = validatedData.emailProofTickets;
+    let dryRunNeedsProof = false;
+    const needsProof = await emailsNeedingProof(
+      slots.map((slot) => validatedData[slot].email),
+      proofTickets,
+      slots,
+      emailProofSelf(req),
+    );
+    if (needsProof.length > 0) {
+      if (dryRun !== true) {
+        return res.status(403).json(
+          emailProofRequiredResponse(new EmailProofRequiredError(needsProof)),
+        );
+      }
+      dryRunNeedsProof = true;
+    }
+    // The service takes the registration only; the tickets were checked above.
+    delete (validatedData as { emailProofTickets?: unknown }).emailProofTickets;
 
     // Teléfonos de ambos cónyuges según el país de la casa del retiro.
     const { findById } = await import("../services/retreatService");
@@ -660,7 +723,7 @@ export const createCoupleParticipant = async (
     if (dryRun === true) {
       const result =
         await participantService.validateCoupleParticipants(validatedData);
-      return res.status(200).json(result);
+      return res.status(200).json({ ...result, emailProofRequired: dryRunNeedsProof });
     }
 
     const couple =
@@ -1000,6 +1063,16 @@ export const confirmExistingParticipantEmail = async (
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+    // Round 5, B1: enrolling an existing record is registering over someone's
+    // data. It takes proof that the email is the person's own.
+    try {
+      await assertEmailProof(normalizedEmail, req.body?.emailProofTicket, emailProofSelf(req));
+    } catch (error) {
+      if (error instanceof EmailProofRequiredError) {
+        return res.status(403).json(emailProofRequiredResponse(error));
+      }
+      return next(error);
+    }
     const result = await participantService.confirmExistingParticipant(
       normalizedEmail,
       retreatId,

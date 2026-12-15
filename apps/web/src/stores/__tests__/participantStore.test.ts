@@ -250,6 +250,48 @@ describe('ParticipantStore', () => {
 		});
 	});
 
+	// Round 5, B1: el 403 que pide confirmar el correo no es un fallo — la vista
+	// de registro abre el diálogo del código y vuelve a enviar. Avisarlo aquí
+	// sería anunciar un error que la propia vista está atendiendo.
+	describe('Create Couple Participant — el 403 del código de correo', () => {
+		const toastOfStore = async () => {
+			const { useToast } = await import('@repo/ui');
+			return (useToast as any).mock.results.at(-1)?.value.toast as ReturnType<typeof vi.fn>;
+		};
+
+		it('no avisa del 403 que pide el código, y lo deja llegar a la vista', async () => {
+			const proofRequired = {
+				response: {
+					status: 403,
+					data: {
+						message: 'Para inscribirte sobre un registro que ya existe, confirma tu correo.',
+						error: 'EMAIL_PROOF_REQUIRED',
+						emails: ['ana@example.com'],
+					},
+				},
+			};
+			mockApi.post.mockRejectedValue(proofRequired);
+
+			await expect(store.createCoupleParticipant({ retreatId: 'retreat-1' })).rejects.toBe(proofRequired);
+
+			expect(await toastOfStore()).not.toHaveBeenCalled();
+			expect(store.loading).toBe(false);
+		});
+
+		it('cualquier otro error se avisa como siempre', async () => {
+			const forbidden = { response: { status: 403, data: { message: 'No tienes acceso a este retiro' } } };
+			mockApi.post.mockRejectedValue(forbidden);
+
+			await expect(store.createCoupleParticipant({ retreatId: 'retreat-1' })).rejects.toBe(forbidden);
+
+			const toast = await toastOfStore();
+			expect(toast).toHaveBeenCalledTimes(1);
+			expect(toast).toHaveBeenCalledWith(
+				expect.objectContaining({ description: 'No tienes acceso a este retiro', variant: 'destructive' }),
+			);
+		});
+	});
+
 	describe('Update Participant', () => {
 		it('should update participant successfully', async () => {
 			const existingParticipant = {

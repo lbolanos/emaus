@@ -58,6 +58,7 @@ import { ServiceTeamMember } from '../entities/serviceTeamMember.entity';
 
 import { Session } from '../entities/session.entity';
 import { ChatConversation } from '../entities/chatConversation.entity';
+import { ApiToken } from '../entities/apiToken.entity';
 import { SantisimoSlot } from '../entities/santisimoSlot.entity';
 import { SantisimoSignup } from '../entities/santisimoSignup.entity';
 import { ParticipantAvailability } from '../entities/participantAvailability.entity';
@@ -89,6 +90,7 @@ import { GlobalSequenceStep } from '../entities/globalSequenceStep.entity';
 import { Letter } from '../entities/letter.entity';
 import { LetterAttachment } from '../entities/letterAttachment.entity';
 import { PaymentReceiptClaim } from '../entities/paymentReceiptClaim.entity';
+import { ParticipantEmailProof } from '../entities/participantEmailProof.entity';
 
 export function createDatabaseConfig() {
 	const dbType = process.env.DB_TYPE || 'sqlite';
@@ -155,6 +157,8 @@ export function createDatabaseConfig() {
 		ServiceTeamMember,
 		// Chat
 		ChatConversation,
+		// MCP: personal access tokens (specs/mcp-server)
+		ApiToken,
 		// Santisimo
 		SantisimoSlot,
 		SantisimoSignup,
@@ -202,6 +206,7 @@ export function createDatabaseConfig() {
 		LetterAttachment,
 		// Comprobantes de pago enviados por las familias (link de capacidad)
 		PaymentReceiptClaim,
+	ParticipantEmailProof,
 		// Temporarily excluding entities with enum issues
 		// PermissionOverride,
 		// RoleRequest,

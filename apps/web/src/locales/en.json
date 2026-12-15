@@ -792,6 +792,47 @@
     "weeksAgo": "weeks ago",
     "monthsAgo": "months ago"
   },
+  "mcpAccess": {
+    "title": "Claude access",
+    "description": "Connect your Emaús account to your Claude to consult and operate the retreats where you are admin.",
+    "notEligible": "Claude access is available to superadmins and retreat admins.",
+    "notEnabled": "Claude access is not enabled on this site yet. Once it is, you will be able to create your token here.",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "connect": {
+      "title": "Connect",
+      "how": "In Claude Code run: claude mcp add --transport http emaus-dev «the URL» with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
+    },
+    "create": {
+      "title": "Create token",
+      "name": "Token name",
+      "namePlaceholder": "Claude on my laptop",
+      "readOnly": "Read only",
+      "readWrite": "Read and write",
+      "30days": "30 days",
+      "90days": "90 days",
+      "submit": "Create token",
+      "creating": "Creating…",
+      "shownOnce": "Copy your token now — it will not be shown again.",
+      "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another.",
+      "warning": "The token gives Claude access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token."
+    },
+    "list": {
+      "title": "Your tokens",
+      "empty": "You have no tokens yet.",
+      "expires": "Expires:",
+      "lastUsed": "Last used:",
+      "revoked": "Revoked",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke this token? Claude will lose access immediately.",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "create": "Could not create the token.",
+      "load": "The access settings could not be loaded. Try again.",
+      "revoke": "The token could not be revoked. Try again."
+    }
+  },
   "sidebar": {
     "walkers": "Walkers",
     "servers": "Servers",
@@ -846,6 +887,7 @@
       "globalMessageTemplates": "Global Templates",
       "inventoryItems": "Inventory Items",
       "changePassword": "Change Password",
+      "claudeAccess": "Claude Access (MCP)",
       "messageSequences": "Automated Sequences",
       "communicationDashboard": "Communication Dashboard",
       "followUp": "Walker follow-up",
@@ -2418,6 +2460,26 @@
       "alreadyRegisteredAsWalker": "This email is already registered for this retreat as a walker.",
       "alreadyRegisteredAsServer": "This email is already registered for this retreat as a server."
     },
+    "emailProof": {
+      "title": "Confirm your email",
+      "description": "A registration already exists with this email. To use it, enter the 6-digit code we sent to {email}.",
+      "sending": "Sending the code…",
+      "codeLabel": "6-digit code",
+      "verify": "Confirm code",
+      "verifying": "Confirming…",
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "back": "Go back",
+      "hint": "The code arrives within a few minutes and expires after 15 minutes. If you cannot access this email, go back and register with one of your own.",
+      "dryRunNotice": "This email already has a registration: when you submit for real, you will be asked for a code sent to {email}.",
+      "errors": {
+        "invalidCode": "The code does not match. Check it and enter it again.",
+        "expiredCode": "The code expired or ran out of attempts. Ask for a new one with “Resend code”.",
+        "sendFailed": "We could not send the email. Wait a few minutes and try again.",
+        "recaptcha": "We could not verify that you are not a robot. Reload the page and try again.",
+        "serverError": "We could not confirm your email right now. Try again in a few minutes."
+      }
+    },
     "shirtConfirm": {
       "title": "Don't you need a shirt?",
       "description": "You did not pick a size for any shirt. If you need one, go back and choose your size before continuing.",
@@ -2954,7 +3016,9 @@
       "groupActive": "Active",
       "groupActiveHint": "Confirmed participants",
       "groupPending": "To contact",
-      "groupPendingHint": "Not yet confirmed — invite to the next meeting"
+      "groupPendingHint": "Not yet confirmed — invite to the next meeting",
+      "linkExpired": "This link no longer opens the attendance sheet. Ask your coordinator for a new one.",
+      "linkError": "The attendance sheet could not be opened. Try again."
     },
     "templates": {
       "title": "Message Templates",

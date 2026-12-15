@@ -27,6 +27,7 @@ const PRIVATE = {
 	rejectionReason: 'feed canary rejection reason',
 	albumToken: 'feed-canary-album-token',
 	photoS3Key: 'private/feed-canary/photo.jpg',
+	attendanceToken: 'c'.repeat(32),
 } as const;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -87,6 +88,8 @@ describe('public community feed (round 5)', () => {
 		await mkMeeting(community.id, {
 			albumToken: PRIVATE.albumToken,
 			photoS3Key: PRIVATE.photoS3Key,
+			// Round 5, B2: the public sheet's credential.
+			attendanceToken: PRIVATE.attendanceToken,
 			recurrenceFrequency: 'weekly',
 			createdAt: new Date('2026-01-01T00:00:00Z'),
 		});

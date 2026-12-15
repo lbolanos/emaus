@@ -13,7 +13,10 @@ export const passwordResetLimiter = rateLimit({
 	},
 	standardHeaders: true,
 	legacyHeaders: false,
-	keyGenerator: (req: Request) => req.ip || 'unknown',
+	// MCP (fix specs/mcp-server): loopback callers share one IP — key by user
+	// for bearer requests, by IP for everything else.
+	keyGenerator: (req: Request) =>
+		(req as any).mcpAuth ? `u:${(req.user as any)?.id}` : req.ip || 'unknown',
 	handler: (req: Request, res: Response) => {
 		console.warn(`⚠️  Rate limit - Password reset: IP=${req.ip}, Email=${req.body.email}`);
 		res.status(429).json({
@@ -121,20 +124,32 @@ export const registerLimiter = rateLimit({
 });
 
 /**
- * General API rate limiter
+ * General API rate limiter.
+ *
+ * Requests that come with an MCP token are counted per user, not per address:
+ * the tools call the REST from the server itself, so every user's tool calls
+ * arrive from the loopback address. Keyed by IP they would all share ONE
+ * budget, and a single user could spend it for everybody (specs/mcp-server
+ * R17). They get room for the several REST calls one tool call makes.
  */
-export const apiLimiter = rateLimit({
-	windowMs: 1 * 60 * 1000, // 1 minute
-	max: 300, // 300 requests per minute per IP
-	message: {
-		message: 'Demasiadas solicitudes. Reduce la velocidad.',
-		error: 'API_RATE_LIMIT_EXCEEDED',
-	},
-	skip: (req: Request) => {
-		// Skip rate limiting in development if needed
-		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
-	},
-});
+export function createApiLimiter(webLimit = 300, mcpLimit = 600) {
+	return rateLimit({
+		windowMs: 1 * 60 * 1000, // 1 minute
+		limit: (req: Request) => ((req as any).mcpAuth ? mcpLimit : webLimit),
+		keyGenerator: (req: Request) =>
+			(req as any).mcpAuth && (req.user as any)?.id ? `mcp:${(req.user as any).id}` : req.ip || 'unknown',
+		message: {
+			message: 'Demasiadas solicitudes. Reduce la velocidad.',
+			error: 'API_RATE_LIMIT_EXCEEDED',
+		},
+		skip: (req: Request) => {
+			// Skip rate limiting in development if needed
+			return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+		},
+	});
+}
+
+export const apiLimiter = createApiLimiter();
 
 /**
  * Public participant registration rate limiter
@@ -382,6 +397,48 @@ export const emailCheckLimiter = rateLimit({
 	},
 });
 
+const EMAIL_PROOF_LIMITED = {
+	message: 'Demasiadas solicitudes de código. Inténtalo más tarde.',
+	error: 'EMAIL_PROOF_RATE_LIMIT_EXCEEDED',
+};
+
+const skipInDevelopment = (req: Request) =>
+	process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+
+/**
+ * Round 5, B1: mailing the code that proves an email is one's own. Two budgets.
+ *
+ * Per mailbox: the code is only ever mailed to the address of an existing
+ * record, which anyone can type, so without this the endpoint is a pipe into
+ * that mailbox. Per connection: the answer tells whether an address has a
+ * record, so a script walking addresses is an enumeration attack. It is loose
+ * on purpose — a family or a parish office registering several people behind
+ * one address must not run out.
+ */
+export const emailProofRequestLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000, // 1 hora
+	max: 20, // 20 códigos por conexión y hora
+	keyGenerator: (req: Request) => `email-proof-request:${req.ip || 'unknown'}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
+export const emailProofEmailLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutos: lo que vive un código
+	max: 6, // 6 códigos por correo
+	keyGenerator: (req: Request) => `email-proof-email:${loginAccountKey(req)}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
+export const emailProofVerifyLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutos
+	max: 30, // 30 intentos por IP (el código admite 5 intentos por código)
+	keyGenerator: (req: Request) => `email-proof-verify:${req.ip || 'unknown'}`,
+	message: EMAIL_PROOF_LIMITED,
+	skip: skipInDevelopment,
+});
+
 /**
  * Text-to-speech: every call renders audio through an outside service. Per
  * signed-in user, so one account cannot turn the endpoint into a generator.
@@ -429,6 +486,24 @@ export const aiChatLimiter = rateLimit({
 	message: {
 		message: 'Demasiadas solicitudes al asistente. Espera un momento.',
 		error: 'AI_CHAT_RATE_LIMIT_EXCEEDED',
+	},
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
+ * MCP transport (specs/mcp-server R17): 60 tool calls per user per minute.
+ * Bearer requests share the loopback IP, so the limiter keys on the
+ * authenticated user.
+ */
+export const mcpLimiter = rateLimit({
+	windowMs: 1 * 60 * 1000,
+	max: 60,
+	keyGenerator: (req: Request) => (req.user as any)?.id || req.ip || 'unknown',
+	message: {
+		message: 'Demasiadas llamadas al MCP. Espera un momento.',
+		error: 'MCP_RATE_LIMIT_EXCEEDED',
 	},
 	skip: (req: Request) => {
 		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';

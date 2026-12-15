@@ -9,7 +9,9 @@
  * tiene que seguir estándolo.
  */
 import express from 'express';
+import http from 'http';
 import request from 'supertest';
+import { listenForTests } from '../test-utils/testServer';
 
 const getRepository = jest.fn();
 jest.mock('../../data-source', () => ({ AppDataSource: { getRepository } }));
@@ -32,6 +34,8 @@ const app = express();
 app.use(express.json());
 app.use('/telemetry', telemetryRoutes);
 
+let server: http.Server;
+
 const VALID_REPORT = {
 	context: 'confirm-registration',
 	message: 'Network Error',
@@ -40,6 +44,16 @@ const VALID_REPORT = {
 };
 
 describe('telemetry client error report (public)', () => {
+	// One listener for the whole suite: `request(app)` opens an ephemeral port per
+	// request, and on this machine another application answers on some of them.
+	beforeAll(async () => {
+		server = await listenForTests(app);
+	});
+
+	afterAll(async () => {
+		await new Promise((done) => server.close(done));
+	});
+
 	let warn: jest.SpyInstance;
 
 	beforeEach(() => {
@@ -52,13 +66,13 @@ describe('telemetry client error report (public)', () => {
 	});
 
 	it('accepts a report without a session', async () => {
-		const response = await request(app).post('/telemetry/public/client-error').send(VALID_REPORT);
+		const response = await request(server).post('/telemetry/public/client-error').send(VALID_REPORT);
 
 		expect(response.status).toBe(204);
 	});
 
 	it('leaves the report in the API log', async () => {
-		await request(app).post('/telemetry/public/client-error').send(VALID_REPORT);
+		await request(server).post('/telemetry/public/client-error').send(VALID_REPORT);
 
 		expect(warn).toHaveBeenCalledTimes(1);
 		const line = warn.mock.calls[0][0] as string;
@@ -70,7 +84,7 @@ describe('telemetry client error report (public)', () => {
 	});
 
 	it('keeps the log entry on a single line', async () => {
-		await request(app)
+		await request(server)
 			.post('/telemetry/public/client-error')
 			.send({ context: 'confirm-registration', message: 'line one\nline two\r\n[CLIENT ERROR] fake' });
 
@@ -79,7 +93,7 @@ describe('telemetry client error report (public)', () => {
 	});
 
 	it('stores nothing in the database', async () => {
-		await request(app).post('/telemetry/public/client-error').send(VALID_REPORT);
+		await request(server).post('/telemetry/public/client-error').send(VALID_REPORT);
 
 		expect(getRepository).not.toHaveBeenCalled();
 	});
@@ -92,14 +106,14 @@ describe('telemetry client error report (public)', () => {
 		['a status outside the HTTP range', { context: 'c', message: 'm', status: 42 }],
 		['a non-numeric status', { context: 'c', message: 'm', status: '502' }],
 	])('rejects %s', async (_name, body) => {
-		const response = await request(app).post('/telemetry/public/client-error').send(body);
+		const response = await request(server).post('/telemetry/public/client-error').send(body);
 
 		expect(response.status).toBe(400);
 		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it('still requires a session for the authenticated telemetry routes', async () => {
-		const response = await request(app)
+		const response = await request(server)
 			.post('/telemetry/events')
 			.send({ eventType: 'system_error', severity: 'error', description: 'x' });
 

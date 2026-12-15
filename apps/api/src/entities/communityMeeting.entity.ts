@@ -48,6 +48,12 @@ export class CommunityMeeting {
 	@Column({ type: 'datetime', nullable: true, transformer: new DateTimeTransformer() })
 	albumPublishedAt?: Date | null;
 
+	// Credential of the public attendance sheet (round 5, B2): its URL carries
+	// it. NULL until someone with access first asks for the link. Never part of
+	// an unauthenticated answer.
+	@Column({ type: 'varchar', length: 32, nullable: true })
+	attendanceToken?: string | null;
+
 	@Column({ type: 'datetime', transformer: new DateTimeTransformer() })
 	startDate!: Date;
 

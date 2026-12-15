@@ -29,6 +29,17 @@ export interface DelegationRule {
 	requiresApproval?: boolean;
 }
 
+/**
+ * How many rows a raw statement changed. On this driver the answer is the count
+ * itself; read as `result.affected`, every revocation looked like "not found"
+ * — after it had revoked.
+ */
+const rowsChanged = (result: unknown): number => {
+	if (typeof result === 'number') return result;
+	const counted = (result as { affected?: unknown; changes?: unknown } | null | undefined);
+	return Number(counted?.affected ?? counted?.changes ?? 0);
+};
+
 export class PermissionInheritanceService {
 	private static instance: PermissionInheritanceService;
 	private inheritanceRules: PermissionInheritanceRule[] = [];
@@ -382,6 +393,32 @@ export class PermissionInheritanceService {
 		}));
 	}
 
+	/** Who granted the delegation and who received it, whoever is asking. */
+	public async findDelegation(
+		delegationId: string,
+	): Promise<{
+		id: string;
+		fromUserId: string;
+		toUserId: string;
+		retreatId: string;
+		status: string;
+	} | null> {
+		const rows = await AppDataSource.query(
+			`
+			SELECT
+				id,
+				from_user_id AS fromUserId,
+				to_user_id AS toUserId,
+				retreat_id AS retreatId,
+				status
+			FROM permission_delegations
+			WHERE id = ?
+		`,
+			[delegationId],
+		);
+		return rows?.[0] ?? null;
+	}
+
 	public async revokeDelegation(delegationId: string, revokedBy: string): Promise<boolean> {
 		const result = await AppDataSource.query(
 			`
@@ -392,7 +429,7 @@ export class PermissionInheritanceService {
 			[revokedBy, delegationId],
 		);
 
-		return (result.affected || 0) > 0;
+		return rowsChanged(result) > 0;
 	}
 
 	public async cleanupExpiredDelegations(): Promise<number> {
@@ -402,7 +439,7 @@ export class PermissionInheritanceService {
 			WHERE expires_at <= datetime('now') AND status = 'active'
 		`);
 
-		return result.affected || 0;
+		return rowsChanged(result);
 	}
 
 	public async getEffectivePermissions(userId: string, retreatId: string): Promise<string[]> {

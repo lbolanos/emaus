@@ -230,7 +230,11 @@ describe('Community Service — 2026-05-18 updates', () => {
 				durationMinutes: 60,
 			});
 
-			const roster = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const roster = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 			expect(roster).not.toBeNull();
 			const rosterStates = new Set((roster!.members as any[]).map((m) => m.state));
 			// Todos los miembros están invitados a las reuniones: ningún state se oculta.

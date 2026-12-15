@@ -792,6 +792,30 @@ export type ShirtReportResponse = z.infer<typeof shirtReportResponseSchema>;
 
 // --- API Request Schemas ---
 
+// Round 5, B1: registering over a record that already carries the email takes
+// proof that the email is one's own — a code mailed to it, exchanged for this
+// ticket (POST /participants/email-proof/*). The controller checks it whenever
+// the email matches an existing record.
+export const emailProofTicketSchema = z
+	.string()
+	.regex(/^[a-f0-9]{64}$/, 'El comprobante de correo no es válido');
+export type EmailProofTicket = z.infer<typeof emailProofTicketSchema>;
+
+export const emailProofRequestSchema = z.object({
+	body: z.object({
+		email: requiredEmailSchema,
+		recaptchaToken: z.string().optional(),
+	}),
+});
+
+export const emailProofVerifySchema = z.object({
+	body: z.object({
+		email: requiredEmailSchema,
+		code: z.string().trim().regex(/^\d{6}$/, 'El código tiene 6 dígitos'),
+		recaptchaToken: z.string().optional(),
+	}),
+});
+
 // POST /participants/new
 // Emergency contacts are required only for walkers; the controller enforces this per-type.
 // Here we relax them so server/partial_server registrations pass route-level validation.
@@ -802,6 +826,7 @@ export const createParticipantSchema = z.object({
 			emergencyContact1Name: z.string().optional(),
 			emergencyContact1Relation: z.string().optional(),
 			emergencyContact1CellPhone: z.string().optional(),
+			emailProofTicket: emailProofTicketSchema.optional(),
 		})
 		.refine((d) => d.acceptedPrivacyNotice === true, {
 			message: 'Debes aceptar el aviso de privacidad',
@@ -906,6 +931,14 @@ export const createCoupleParticipantSchema = z.object({
 			}),
 			husband: coupleSpouseSchema,
 			wife: coupleSpouseSchema,
+			// Round 5, B1: a spouse whose email already has a record needs proof of
+			// owning it; the ticket goes under their slot.
+			emailProofTickets: z
+				.object({
+					husband: emailProofTicketSchema.optional(),
+					wife: emailProofTicketSchema.optional(),
+				})
+				.optional(),
 		})
 		.superRefine((d, ctx) => {
 			if (d.type !== 'walker') return;

@@ -532,6 +532,7 @@ vi.mock('lucide-vue-next', () => ({
 	FileUp: { name: 'FileUp', template: '<svg></svg>' },
 	FileCheck: { name: 'FileCheck', template: '<svg></svg>' },
 	Loader2: { name: 'Loader2', template: '<svg class="animate-spin"></svg>' },
+	AlertCircle: { name: 'AlertCircle', template: '<svg></svg>' },
 	Download: { name: 'Download', template: '<svg></svg>' },
 	AlertTriangle: { name: 'AlertTriangle', template: '<svg></svg>' },
 	Flag: { name: 'Flag', template: '<svg></svg>' },

@@ -68,7 +68,8 @@ router.post('/invitations/accept', (req, res) => CommunityController.acceptInvit
 router.get('/public', (req, res) => CommunityController.getPublicCommunities(req, res));
 router.get('/public/meetings', (req, res) => CommunityController.getPublicMeetings(req, res));
 
-// Public attendance routes (NO AUTH required)
+// Public attendance routes (NO AUTH required). The URL carries the meeting's
+// token (`?t=`): since round 5 (B2) the ids alone open nothing.
 router.get('/public/attendance/:communityId/:meetingId', (req, res) =>
 	CommunityController.getPublicAttendanceData(req, res),
 );
@@ -382,6 +383,15 @@ router.post(
 	requireCommunityAccess(),
 	validateRequest(faceMatchConfirmSchema),
 	(req, res, next) => CommunityFaceController.confirm(req, res).catch(next),
+);
+
+// The public attendance sheet's link (round 5, B2): whoever can open the
+// meeting gets the URL with its token. The sheet itself only answers to it.
+router.get(
+	'/:id/meetings/:meetingId/attendance-link',
+	requireCommunityAccess(),
+	validateRequest(albumMeetingParamsSchema),
+	(req, res, next) => CommunityController.getAttendanceSheetLink(req, res).catch(next),
 );
 
 // Public album publish / unpublish (community admins).

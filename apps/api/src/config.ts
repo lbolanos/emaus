@@ -86,6 +86,16 @@ export const config = {
 	frontend: {
 		url: process.env.FRONTEND_URL || 'http://localhost:5173',
 	},
+	mcp: {
+		// MCP server (specs/mcp-server): off until explicitly enabled.
+		enabled: process.env.MCP_ENABLED === 'true',
+		// The public URL of the MCP endpoint, exactly as the user pastes it into
+		// Claude — it identifies the resource in token/consent flows.
+		publicUrl:
+			process.env.MCP_PUBLIC_URL ||
+			`${process.env.FRONTEND_URL || 'http://localhost:5173'}/api/mcp`,
+		tokenMaxDays: 90,
+	},
 	ai: {
 		provider: process.env.AI_PROVIDER || 'google',
 		model: process.env.AI_MODEL || 'gemini-2.0-flash',

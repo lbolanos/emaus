@@ -454,3 +454,38 @@ export const unlinkUserFromParticipant = async (userId: string): Promise<void> =
 	user.participantId = null;
 	await userRepository.save(user);
 };
+
+/**
+ * Who among these accounts chose to show their email (the default is to hide it).
+ */
+export async function emailsShownBy(userIds: string[]): Promise<Set<string>> {
+	if (userIds.length === 0) return new Set();
+	const profiles = await userProfileRepository.find({
+		where: { userId: In(userIds), showEmail: true },
+		select: ['userId'],
+	});
+	return new Set(profiles.map((profile) => profile.userId));
+}
+
+/**
+ * The rows of a social list (friends, requests, followers, blocked) with each
+ * account reduced to what the other person may see: name and photo, plus the
+ * email only when its owner chose to show it. Handing out the whole account
+ * leaked every friend's email —and pending and verification state— whatever
+ * the owner had decided (round 5, §9.5b).
+ */
+export async function toPublicSocialUsers<T extends { user: User }>(
+	rows: T[],
+): Promise<Array<Omit<T, 'user'> & { user: Record<string, unknown> }>> {
+	const shown = await emailsShownBy(rows.map((row) => row.user.id));
+	return rows.map(({ user, ...row }) => ({
+		...row,
+		user: {
+			id: user.id,
+			displayName: user.displayName,
+			photo: user.photo,
+			createdAt: user.createdAt,
+			...(shown.has(user.id) ? { email: user.email } : {}),
+		},
+	}));
+}

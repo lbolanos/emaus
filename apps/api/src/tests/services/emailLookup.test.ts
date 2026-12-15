@@ -67,6 +67,18 @@ jest.mock("../../services/participantService", () => ({
   confirmExistingParticipant: mockConfirmExistingParticipant,
 }));
 
+// Round 5, B1: these suites drive the controller with every service replaced.
+// The check that asks for the mailed code reads the real tables to see whether
+// the email has a record; with no database behind it, it is told there is none.
+jest.mock("../../services/participantEmailProofService", () => {
+  const actual = jest.requireActual("../../services/participantEmailProofService");
+  return {
+    ...actual,
+    assertEmailProof: async () => undefined,
+    emailsNeedingProof: async () => [],
+  };
+});
+
 import { Request, Response, NextFunction } from "express";
 import {
   checkParticipantEmail,

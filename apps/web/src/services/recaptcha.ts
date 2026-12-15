@@ -186,6 +186,8 @@ export const RECAPTCHA_ACTIONS = {
 	COMMUNITY_INVITATION_ACCEPT: 'community_invitation_accept',
 	PUBLIC_ATTENDANCE_TOGGLE: 'public_attendance_toggle',
 	PARTICIPANT_EMAIL_CHECK: 'participant_email_check',
+	PARTICIPANT_EMAIL_PROOF_REQUEST: 'participant_email_proof_request',
+	PARTICIPANT_EMAIL_PROOF_VERIFY: 'participant_email_proof_verify',
 	SANTISIMO_SIGNUP: 'santisimo_signup',
 	COMMUNITY_REGISTER: 'community_register',
 } as const;

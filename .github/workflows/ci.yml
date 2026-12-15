@@ -40,18 +40,21 @@ jobs:
     name: Test API
     runs-on: ubuntu-latest
     # The jest MAIN process keeps every suite's results in memory until the
-    # final summary and dies with exit 134 (OOM) on Node 20/Linux —
-    # maxWorkers/workerIdleMemoryLimit do not help because the main is not a
-    # worker. Two defenses: each shard runs in a fresh main with half the
-    # suites, AND the main gets a bigger heap. Sharding alone proved
-    # borderline: shard 1/2 peaked at 3.39GB against the ~4GB default limit
-    # (one run green, the next OOM). The `test` script hardcodes
-    # NODE_OPTIONS, so jest is invoked directly here to also raise
-    # --max-old-space-size.
+    # final summary and dies with exit 134 (OOM) — maxWorkers/
+    # workerIdleMemoryLimit do not help because the main is not a worker.
+    # Two defenses: every shard runs in a fresh main with a fraction of the
+    # suites, AND the main gets a bigger heap. The suite has outgrown this
+    # twice: at ~286 suites one half (143 suites) peaked at 3.39GB against the
+    # ~4GB default limit (October 2026), and at 378 suites both halves died
+    # past 6GB (2026-12-14, PR #18; same locally). A quarter then needed
+    # between 3 and 4GB, so 4 shards keep about twice that headroom under the
+    # same 6144. When it breaks again, add shards before raising the heap.
+    # The `test` script hardcodes NODE_OPTIONS, so jest is invoked directly
+    # here to also raise --max-old-space-size.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -68,11 +71,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run API tests (shard ${{ matrix.shard }}/2)
+      - name: Run API tests (shard ${{ matrix.shard }}/4)
         working-directory: apps/api
         env:
           NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=6144
-        run: npx jest --shard=${{ matrix.shard }}/2 --detectOpenHandles --forceExit
+        run: npx jest --shard=${{ matrix.shard }}/4 --detectOpenHandles --forceExit
 
       - name: Upload API coverage to Codecov
         uses: codecov/codecov-action@v4

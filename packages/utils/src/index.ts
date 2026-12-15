@@ -2402,3 +2402,5 @@ export function resolvePalancas(
 		milestone: palancaMilestone(count, threshold, source.palancasReceived),
 	};
 }
+
+export * from './whatsappPhone';

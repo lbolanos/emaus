@@ -1039,6 +1039,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { floorDisplay } from '@/composables/useFloorLabel';
+import { buildBedMapPrintHtml } from '@/utils/houseBedMapPrint';
 import { useRekaDialogFix } from '@/composables/useRekaDialogFix';
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Card, Badge, Input, useToast, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@repo/ui';
 import { AlertCircle, Loader2, Save, Search, RotateCcw, RotateCw, CheckSquare, Square, FileText, FileSpreadsheet, MoreVertical, Copy, Users, Move, Eye, EyeOff, Pencil } from 'lucide-vue-next';
@@ -2189,82 +2190,10 @@ const printMap = () => {
   const house = localHouse.value;
   if (!house) return;
 
-  const bedTypeLabel = (type: string) => ({
-    normal: 'Normal', litera_abajo: 'Litera Inf.', litera_arriba: 'Litera Sup.', colchon: 'Colchón'
-  }[type] || type);
-
-  const bedBg = (type: string) => ({
-    normal: '#dcfce7', litera_abajo: '#fef9c3', litera_arriba: '#fed7aa', colchon: '#ede9fe'
-  }[type] || '#f3f4f6');
-
-  // Build grouped content
-  const floors: Record<number, Record<string, typeof house.beds>> = {};
-  (house.beds ?? []).forEach(bed => {
-    const f = bed.floor || 1;
-    const r = bed.roomNumber || '1';
-    if (!floors[f]) floors[f] = {};
-    if (!floors[f][r]) floors[f][r] = [];
-    floors[f][r].push(bed);
-  });
-
-  const sortedFloors = Object.keys(floors).map(Number).sort((a, b) => a - b);
-
-  let body = `<h1 style="font-size:18px;margin-bottom:16px">${house.name}</h1>
-  <div style="margin-bottom:20px;padding:10px;border:1px solid #e5e7eb;border-radius:6px;font-size:11px">
-    <strong style="display:block;margin-bottom:6px">Leyenda:</strong>
-    <div style="display:flex;flex-wrap:wrap;gap:10px">
-      <span><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px;margin-right:3px"></span>Normal</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#eab308;border-radius:2px;margin-right:3px"></span>Litera Inferior</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#f97316;border-radius:2px;margin-right:3px"></span>Litera Superior</span>
-      <span><span style="display:inline-block;width:10px;height:10px;background:#a855f7;border-radius:2px;margin-right:3px"></span>Colchón</span>
-      <span style="margin-left:10px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#dbeafe;border:2px solid #3b82f6;margin-right:3px"></span>Caminante (C)</span>
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffedd5;border:2px solid #f97316;margin-right:3px"></span>Servidor (S)</span>
-    </div>
-  </div>`;
-
-  for (const floorNum of sortedFloors) {
-    const rooms = floors[floorNum];
-    const allBeds = Object.values(rooms).flat();
-    const label = allBeds.find(b => b?.floorLabel)?.floorLabel ?? '';
-    body += `<div style="margin-bottom:24px">
-      <h2 style="font-size:14px;font-weight:bold;border-bottom:2px solid #374151;padding-bottom:4px;margin-bottom:12px">
-        ${floorDisplay(floorNum, (house as any)?.floorLabels)}${label ? ` — ${label}` : ''}
-      </h2>
-      <div style="display:flex;flex-wrap:wrap;gap:12px">`;
-
-    const sortedRooms = Object.keys(rooms).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-    for (const roomNum of sortedRooms) {
-      const roomBeds = (rooms[roomNum] ?? []).sort((a, b) =>
-        a.bedNumber.localeCompare(b.bedNumber, undefined, { numeric: true }));
-      body += `<div style="border:1px solid #d1d5db;border-radius:6px;overflow:hidden;min-width:130px">
-        <div style="background:#f3f4f6;padding:4px 8px;font-size:11px;font-weight:600;border-bottom:1px solid #d1d5db">
-          Hab. ${roomNum}
-        </div>
-        <div style="padding:6px;display:flex;flex-direction:column;gap:4px">`;
-      for (const bed of roomBeds) {
-        body += `<div style="background:${bedBg(bed.type)};border-radius:4px;padding:4px 6px;font-size:10px">
-          <span style="font-weight:600">Cama ${bed.bedNumber}</span>
-          <span style="color:#6b7280;margin-left:4px">${bedTypeLabel(bed.type)}</span>
-          <span style="float:right;color:${bed.defaultUsage === 'caminante' ? '#1d4ed8' : '#c2410c'};font-weight:600">
-            ${bed.defaultUsage === 'caminante' ? 'C' : 'S'}
-          </span>
-        </div>`;
-      }
-      body += `</div></div>`;
-    }
-    body += `</div></div>`;
-  }
-
   const win = window.open('', '_blank', 'width=900,height=700');
   if (!win) return;
-  win.document.write(`<!DOCTYPE html><html><head>
-    <meta charset="utf-8">
-    <title>Mapa de Camas - ${house.name}</title>
-    <style>
-      body { font-family: sans-serif; font-size: 12px; color: #111; padding: 20px; margin: 0; }
-      @media print { body { padding: 10px; } }
-    </style>
-  </head><body>${body}</body></html>`);
+  // Built elsewhere, with everything it shows escaped: this window takes markup.
+  win.document.write(buildBedMapPrintHtml(house));
   win.document.close();
   win.focus();
   win.print();

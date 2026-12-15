@@ -28,8 +28,7 @@ export const getInheritedPermissions = async (req: AuthenticatedRequest, res: Re
 		res.json({ permissions });
 	} catch (error) {
 		console.error('Error getting inherited permissions:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -55,8 +54,7 @@ export const getEffectivePermissions = async (req: AuthenticatedRequest, res: Re
 		res.json({ permissions });
 	} catch (error) {
 		console.error('Error getting effective permissions:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -90,8 +88,7 @@ export const checkDelegationPossibility = async (req: AuthenticatedRequest, res:
 		res.json(delegationCheck);
 	} catch (error) {
 		console.error('Error checking delegation possibility:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -143,8 +140,7 @@ export const createPermissionDelegation = async (req: AuthenticatedRequest, res:
 		});
 	} catch (error) {
 		console.error('Error creating permission delegation:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -167,8 +163,7 @@ export const getActiveDelegations = async (req: AuthenticatedRequest, res: Respo
 		res.json({ delegations });
 	} catch (error) {
 		console.error('Error getting active delegations:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -181,6 +176,20 @@ export const revokeDelegation = async (req: AuthenticatedRequest, res: Response)
 			return res.status(401).json({ message: 'Unauthorized' });
 		}
 
+		// The id alone used to be enough. Now only who granted the delegation,
+		// who received it, or a system administrator may revoke it — and the
+		// answer is the same whether it does not exist or is not theirs.
+		const delegation = await permissionInheritanceService.findDelegation(delegationId);
+		const mayRevoke =
+			delegation !== null &&
+			(delegation.fromUserId === revokedBy ||
+				delegation.toUserId === revokedBy ||
+				(await authorizationService.hasPermission(revokedBy, 'system:admin')));
+
+		if (!delegation || !mayRevoke) {
+			return res.status(404).json({ message: 'Delegation not found or already revoked' });
+		}
+
 		const success = await permissionInheritanceService.revokeDelegation(delegationId, revokedBy);
 
 		if (!success) {
@@ -188,11 +197,13 @@ export const revokeDelegation = async (req: AuthenticatedRequest, res: Response)
 		}
 
 		// Log the delegation revocation
+		// The audit row points at the real people and retreat: empty ids fail
+		// its foreign keys, and the revocation answered 500 — after revoking.
 		await auditService.logPermissionOverrideRemoved(
 			delegationId,
 			revokedBy,
-			'', // Will be filled with actual user ID in service
-			'', // Will be filled with actual retreat ID in service
+			delegation.toUserId,
+			delegation.retreatId,
 			['permission_delegation'],
 			{
 				ipAddress: req.ip,
@@ -204,8 +215,7 @@ export const revokeDelegation = async (req: AuthenticatedRequest, res: Response)
 		res.json({ message: 'Delegation revoked successfully' });
 	} catch (error) {
 		console.error('Error revoking delegation:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -215,8 +225,7 @@ export const getInheritanceRules = async (req: Request, res: Response) => {
 		res.json({ rules });
 	} catch (error) {
 		console.error('Error getting inheritance rules:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -226,8 +235,7 @@ export const getDelegationRules = async (req: Request, res: Response) => {
 		res.json({ rules });
 	} catch (error) {
 		console.error('Error getting delegation rules:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -257,8 +265,7 @@ export const addInheritanceRule = async (req: AuthenticatedRequest, res: Respons
 		res.json({ message: 'Inheritance rule added successfully' });
 	} catch (error) {
 		console.error('Error adding inheritance rule:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -286,7 +293,6 @@ export const removeInheritanceRule = async (req: AuthenticatedRequest, res: Resp
 		res.json({ message: 'Inheritance rule removed successfully' });
 	} catch (error) {
 		console.error('Error removing inheritance rule:', error);
-		const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-		res.status(500).json({ message: 'Internal server error', error: errorMessage });
+		res.status(500).json({ message: 'Internal server error' });
 	}
 };

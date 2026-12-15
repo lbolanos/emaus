@@ -1952,6 +1952,11 @@ export const createParticipant = async (
         family_friend_color: newColor,
         tableMesa: _tm,
         retreatBed: _rb,
+        // Rows of their own, like on a first registration. Left in, they were
+        // copied onto the record's relation and the save below tried to insert
+        // them without a participant (NOT NULL participantId — a 500 for every
+        // returning walker who picked a size).
+        shirtSizes: shirtSizesInput,
         ...personalUpdates
       } = participantData;
       const {
@@ -1985,6 +1990,28 @@ export const createParticipant = async (
       const updatedParticipant = await participantRepository.save(
         existingParticipantByEmail,
       );
+
+      // The sizes picked now are added for the shirt types the person did not
+      // have yet; an answer given before for a type is left as it is.
+      if (Array.isArray(shirtSizesInput) && shirtSizesInput.length > 0) {
+        const shirtRepo =
+          transactionalEntityManager.getRepository(ParticipantShirtSize);
+        const alreadyHas = await shirtRepo.find({
+          where: { participantId: updatedParticipant.id },
+        });
+        const pickedNow = shirtSizesInput.filter(
+          (size) =>
+            size &&
+            size.shirtTypeId &&
+            !alreadyHas.some((row) => row.shirtTypeId === size.shirtTypeId),
+        );
+        await persistShirtSizes(
+          transactionalEntityManager,
+          updatedParticipant.id,
+          participantData.retreatId,
+          pickedNow,
+        );
+      }
 
       // Ensure RetreatParticipant record exists for this retreat
       if (updatedParticipant.retreatId) {
@@ -2033,6 +2060,9 @@ export const createParticipant = async (
           if (!existingRp) {
             const rp = rpRepo.create(rpHistoryData);
             await rpRepo.save(rp);
+            // For the answer only: the folio is the one of the retreat just joined.
+            updatedParticipant.id_on_retreat =
+              rp.idOnRetreat ?? updatedParticipant.id_on_retreat;
           } else {
             // Update existing retreat_participant record with latest data
             existingRp.type = newType;
@@ -2058,6 +2088,8 @@ export const createParticipant = async (
               existingRp.familyFriendColor = newColor || null;
             }
             await rpRepo.save(existingRp);
+            updatedParticipant.id_on_retreat =
+              existingRp.idOnRetreat ?? updatedParticipant.id_on_retreat;
           }
 
           if (updatedParticipant.userId) {

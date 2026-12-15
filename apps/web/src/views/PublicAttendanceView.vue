@@ -272,6 +272,9 @@ const { t: $t } = useI18n();
 const route = useRoute();
 const communityId = route.params.communityId as string;
 const meetingId = route.params.meetingId as string;
+// Round 5, B2: the sheet answers only to the link someone with access handed
+// out. The token travels in the URL (`?t=`); the ids alone open nothing.
+const sheetToken = typeof route.query.t === 'string' ? route.query.t : '';
 
 
 const members = ref<any[]>([]);
@@ -350,11 +353,16 @@ const toggleAttendance = async (member: any) => {
     // Get reCAPTCHA token for bot protection
     const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.PUBLIC_ATTENDANCE_TOGGLE);
 
-    await togglePublicAttendance(communityId, meetingId, {
-      memberId: member.id,
-      attended: newStatus,
-      recaptchaToken,
-    });
+    await togglePublicAttendance(
+      communityId,
+      meetingId,
+      sheetToken,
+      {
+        memberId: member.id,
+        attended: newStatus,
+        recaptchaToken,
+      },
+    );
 
     member.attended = newStatus;
   } catch (err) {
@@ -371,7 +379,7 @@ onMounted(async () => {
   // opcional, así que no se puede contar con que alguien enfoque un campo.
   warmRecaptcha();
   try {
-    const data = await getPublicAttendance(communityId, meetingId);
+    const data = await getPublicAttendance(communityId, meetingId, sheetToken);
     members.value = data.members || [];
     communityName.value = data.communityName || '';
     meetingTitle.value = data.meetingTitle || '';
@@ -379,7 +387,10 @@ onMounted(async () => {
     communityTimezone.value = (data as any).communityTimezone || null;
   } catch (err: any) {
     if (err?.response?.status === 404) {
-      error.value = $t('community.attendance.notFound') || 'Reunión no encontrada';
+      // An old link (no token) or a wrong one: the person needs a fresh link.
+      error.value = sheetToken
+        ? $t('community.attendance.notFound') || 'Reunión no encontrada'
+        : $t('community.attendance.linkExpired') || 'Este enlace ya no es válido';
     } else {
       console.error('Failed to load attendance data:', err);
       error.value = $t('community.attendance.loadError') || 'Error al cargar datos';

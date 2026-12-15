@@ -1,6 +1,8 @@
 /**
- * Round 5 (2026-12-14), CSRF middleware on a real router (the existing
- * csrfRotation suite tests a copy of the logic, not the middleware):
+ * Round 5 (2026-12-14), CSRF middleware on a real router. It replaces
+ * csrfRotation.test.ts, which tested a copy of the logic written inside the
+ * test — and so never saw that the rotation could not be reached, and asserted
+ * that the token was read from the query string.
  *
  *  - Every anonymous request used to mint a token, and with it a session row.
  *  - The rotation after high-value operations compared `req.path` against
@@ -112,6 +114,19 @@ describe('CSRF middleware on a router mounted at /api (round 5)', () => {
 
 		const byBody = await browser.post('/api/things').send({ _csrf: csrfToken });
 		expect(byBody.status).toBe(200);
+	});
+
+	it('a token of another length is refused, not crashed on', async () => {
+		const browser = request.agent(server);
+		await token(browser);
+
+		// A timing-safe comparison throws on buffers of different lengths.
+		const short = await browser.post('/api/things').set('X-CSRF-Token', 'abc').send({});
+		expect(short.status).toBe(403);
+		expect(short.body.error).toBe('CSRF_TOKEN_INVALID');
+
+		const empty = await browser.post('/api/things').set('X-CSRF-Token', '').send({});
+		expect(empty.status).toBe(403);
 	});
 
 	it('refuses the token of another session', async () => {

@@ -27,6 +27,13 @@ vi.mock('@/utils/filePicker', () => ({
 	pickFiles: (...args: any[]) => mockPickFile(...args),
 }));
 
+// The attendance link carries a token only the API issues (round 5, B2).
+const mockGetAttendanceLink = vi.fn();
+vi.mock('@/services/api', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@/services/api')>()),
+	getAttendanceLink: (...args: any[]) => mockGetAttendanceLink(...args),
+}));
+
 // The real resize draws on a <canvas>, which happy-dom lacks; the size
 // constants stay real because the view imports them from the same module.
 const mockResize = vi.fn();
@@ -629,5 +636,21 @@ describe('CommunityMeetingsView — face review and public album', () => {
 
 		expect(mockUnpublishAlbum).toHaveBeenCalledWith('comm-1', meeting.id);
 		expect(wrapper.find('button[aria-label="Publicar álbum"]').exists()).toBe(true);
+	});
+
+	it('names the attendance-link button and copies the link the API issues', async () => {
+		const { wrapper, meeting } = await mountWithMeeting();
+		const link = `${window.location.origin}/public/attendance/comm-1/${meeting.id}?t=${'f'.repeat(32)}`;
+		mockGetAttendanceLink.mockReset();
+		mockGetAttendanceLink.mockResolvedValue(link);
+
+		// An icon-only button: without the label, screen readers and getByRole find nothing.
+		const button = wrapper.find('button[aria-label="community.attendance.copyPublicLink"]');
+		expect(button.exists()).toBe(true);
+		await button.trigger('click');
+		await flushPromises();
+
+		expect(mockGetAttendanceLink).toHaveBeenCalledWith('comm-1', meeting.id);
+		expect(writeText).toHaveBeenCalledWith(link);
 	});
 });

@@ -151,7 +151,7 @@
               </Tooltip>
               <Tooltip v-if="!meeting.isAnnouncement">
                 <TooltipTrigger as-child>
-                  <Button size="sm" variant="ghost" @click="copyAttendanceLink(meeting)">
+                  <Button size="sm" variant="ghost" :aria-label="$t('community.attendance.copyPublicLink')" @click="copyAttendanceLink(meeting)">
                     <Share class="w-4 h-4" />
                   </Button>
                 </TooltipTrigger>
@@ -361,6 +361,7 @@ import { ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useCommunityStore } from '@/stores/communityStore';
+import { getAttendanceLink } from '@/services/api';
 import { pickFile } from '@/utils/filePicker';
 import { MAX_PHOTO_SOURCE_BYTES } from '@/utils/imageResize';
 import { stashGroupPhoto, useMeetingPhotoUpload } from '@/composables/useMeetingPhotoUpload';
@@ -573,8 +574,9 @@ const handleMeetingDeleted = (meetingId: string) => {
   fetchMeetings();
 };
 
-const copyAttendanceLink = (meeting: any) => {
-  const link = `${window.location.origin}/public/attendance/${props.id}/${meeting.id}`;
+const copyAttendanceLink = async (meeting: any) => {
+  // Round 5, B2: the link carries a token only the API issues.
+  const link = await getAttendanceLink(props.id, meeting.id);
   navigator.clipboard.writeText(link);
   toast({
     title: $t('community.attendance.publicLinkCopied'),

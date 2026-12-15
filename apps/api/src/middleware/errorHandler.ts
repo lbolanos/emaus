@@ -35,7 +35,22 @@ export const errorHandler = (err: Error, req: Request, res: Response, next: Next
 		err.message.toLowerCase().includes(pattern.toLowerCase()),
 	);
 
-	if (isValidationError) {
+	/**
+	 * A failure of the server's own —the filesystem, a network call, an outside
+	 * provider— is never about what the client sent, and its message is not for
+	 * the client either: "EINVAL: invalid argument, open '/var/log/…'" or "API
+	 * key not valid" match the patterns above and went out as a 400 with the
+	 * path or the provider's answer. Only an error of no particular kind, whose
+	 * message reads like the domain's, is answered as a validation error.
+	 */
+	const isSystemFailure =
+		typeof anyErr?.syscall === 'string' ||
+		(anyErr?.errno != null && !String(anyErr?.code ?? '').startsWith('SQLITE')) ||
+		anyErr?.isAxiosError === true ||
+		anyErr?.response != null ||
+		/^\s*(E[A-Z]{2,9}|SQLITE_[A-Z_]+):/.test(err.message);
+
+	if (isValidationError && !isSystemFailure) {
 		// For validation errors, log at warn level and return 400 with the actual message
 		console.warn(`[VALIDATION ERROR] ${req.method} ${req.originalUrl}: ${err.message}`);
 		if (res.headersSent) {

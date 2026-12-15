@@ -72,6 +72,7 @@ import { GlobalMessageSequence } from '../entities/globalMessageSequence.entity'
 import { GlobalSequenceStep } from '../entities/globalSequenceStep.entity';
 import { Letter } from '../entities/letter.entity';
 import { PaymentReceiptClaim } from '../entities/paymentReceiptClaim.entity';
+import { ParticipantEmailProof } from '../entities/participantEmailProof.entity';
 import { LetterAttachment } from '../entities/letterAttachment.entity';
 import { ScheduleTemplate } from '../entities/scheduleTemplate.entity';
 import { ScheduleTemplateSet } from '../entities/scheduleTemplateSet.entity';
@@ -90,6 +91,7 @@ import { ParticipantAvailability } from '../entities/participantAvailability.ent
 import { RetreatMemoryPhoto } from '../entities/retreatMemoryPhoto.entity';
 import { RetreatMemorySong } from '../entities/retreatMemorySong.entity';
 import { ChatConversation } from '../entities/chatConversation.entity';
+import { ApiToken } from '../entities/apiToken.entity';
 
 const entities = [
 	Session,
@@ -163,6 +165,7 @@ const entities = [
 	RetreatMemoryPhoto,
 	RetreatMemorySong,
 	ChatConversation,
+	ApiToken,
 	SavedSegment,
 	MessageSequence,
 	SequenceStep,
@@ -175,6 +178,7 @@ const entities = [
 	Letter,
 	LetterAttachment,
 	PaymentReceiptClaim,
+	ParticipantEmailProof,
 	// WhatsApp inbox bridge (specs/whatsapp-inbox)
 	WhatsappBridgeLink,
 	WhatsappInboxMessage,
@@ -360,6 +364,8 @@ export async function clearTestData() {
 	// Clear tables in dependency order (children before parents)
 	// This respects foreign key constraints
 	const clearOrder = [
+		// MCP tokens (specs/mcp-server): antes de users (FK CASCADE).
+		'api_token',
 		// WhatsApp inbox bridge: messages/read-state before their link.
 		'whatsapp_inbox_message',
 		'whatsapp_inbox_read_state',
@@ -370,6 +376,7 @@ export async function clearTestData() {
 		'letters',
 		// Receipt claims point at retreat, participant, payment and user.
 		'payment_receipt_claims',
+		'participant_email_proof',
 		'community_attendance',
 		'community_meeting_photo_tag',
 		'community_meeting',

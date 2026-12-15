@@ -760,7 +760,11 @@ describe('Community Service', () => {
 				exceptionType: 'cancelled',
 			});
 
-			const data = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const data = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 			expect(data).toBeNull();
 		});
 
@@ -1306,7 +1310,11 @@ describe('Community Service', () => {
 				{ memberId: m2.id, attended: false },
 			]);
 
-			const data = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const data = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 
 			expect(data).toBeDefined();
 			expect(data.meetingId).toBe(meeting.id);
@@ -1368,7 +1376,11 @@ describe('Community Service', () => {
 				{ memberId: members[2].id, attended: true },
 			]);
 
-			const data = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const data = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 
 			expect(data.members.length).toBe(3);
 			expect(data.members.every((m: any) => 'attended' in m)).toBe(true);
@@ -1405,7 +1417,11 @@ describe('Community Service', () => {
 				durationMinutes: 60,
 			});
 
-			const data = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const data = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 
 			// 2 active + 1 pending + 1 another_group = 4. Ninguno queda fuera.
 			expect(data!.members.length).toBe(4);
@@ -1435,7 +1451,11 @@ describe('Community Service', () => {
 				durationMinutes: 60,
 			});
 
-			const data = await service.getPublicAttendanceData(testCommunity.id, meeting.id);
+			const data = await service.getPublicAttendanceData(
+				testCommunity.id,
+				meeting.id,
+				await service.ensureAttendanceToken(testCommunity.id, meeting.id),
+			);
 
 			expect(data!.members.length).toBe(1);
 			expect(data!.members[0].participant.firstName).toBe('Normal');

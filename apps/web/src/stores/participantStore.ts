@@ -3,7 +3,7 @@ import { ref, reactive } from 'vue';
 import { useToast } from '@repo/ui';
 import type { Participant, CreateParticipant, Tag } from '@repo/types';
 import { api, setAttendanceConfirmation as apiSetAttendanceConfirmation, updateParticipantPhones as apiUpdateParticipantPhones, type AttendanceConfirmation, type QuickPhonePatch, type QuickPhoneResult } from '@/services/api';
-import { apiErrorMessage } from '@/services/apiError';
+import { apiErrorMessage, emailsNeedingProof } from '@/services/apiError';
 import { isFromCache } from '@/offline/readCache';
 
 export const useParticipantStore = defineStore('participant', () => {
@@ -145,11 +145,16 @@ export const useParticipantStore = defineStore('participant', () => {
 			if (response.data?.wife) participants.value.push(response.data.wife);
 			return response.data;
 		} catch (error: any) {
-			toast({
-				title: 'Error',
-				description: apiErrorMessage(error, 'Failed to register couple'),
-				variant: 'destructive',
-			});
+			// El 403 que pide confirmar el correo no es un fallo: la vista abre el
+			// diálogo del código y vuelve a enviar. Avisarlo aquí sería el aviso
+			// de un error que la propia vista está atendiendo.
+			if (emailsNeedingProof(error).length === 0) {
+				toast({
+					title: 'Error',
+					description: apiErrorMessage(error, 'Failed to register couple'),
+					variant: 'destructive',
+				});
+			}
 			throw error;
 		} finally {
 			loading.value = false;

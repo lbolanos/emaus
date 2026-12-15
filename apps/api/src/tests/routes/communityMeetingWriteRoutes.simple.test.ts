@@ -9,7 +9,9 @@
  * controller sees.
  */
 import express from 'express';
+import http from 'http';
 import request from 'supertest';
+import { listenForTests } from '../test-utils/testServer';
 
 jest.mock('../../middleware/isAuthenticated', () => ({
 	isAuthenticated: (req: any, _res: any, next: any) => {
@@ -39,6 +41,8 @@ const app = express();
 app.use(express.json());
 app.use('/communities', communityRoutes);
 
+let server: http.Server;
+
 const COMMUNITY_ID = '9b2d4c6e-8f10-4a3b-9c7d-5e6f7a8b9c0d';
 const OTHER_COMMUNITY_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 const MEETING_ID = '7c8d9e0f-1a2b-4c3d-9e4f-5a6b7c8d9e0f';
@@ -49,15 +53,27 @@ const smuggled = {
 	photoS3Key: 'backups/database/latest.sqlite',
 	albumToken: 'a'.repeat(32),
 	albumPublishedAt: '2026-10-22T00:00:00.000Z',
+	// Round 5, B2: the public attendance sheet's credential.
+	attendanceToken: 'b'.repeat(32),
 };
 
 describe('community meeting write routes', () => {
+	// One listener for the whole suite: `request(app)` opens an ephemeral port per
+	// request, and on this machine another application answers on some of them.
+	beforeAll(async () => {
+		server = await listenForTests(app);
+	});
+
+	afterAll(async () => {
+		await new Promise((done) => server.close(done));
+	});
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 	});
 
 	it('strips columns the update schema leaves out before the controller runs', async () => {
-		await request(app)
+		await request(server)
 			.put(`/communities/meetings/${MEETING_ID}`)
 			.send({ title: 'Reunión semanal', ...smuggled })
 			.expect(200);
@@ -67,7 +83,7 @@ describe('community meeting write routes', () => {
 	});
 
 	it('strips the same columns on create', async () => {
-		await request(app)
+		await request(server)
 			.post(`/communities/${COMMUNITY_ID}/meetings`)
 			.send({ title: 'Reunión semanal', startDate: '2026-10-29T01:45:00.000Z', ...smuggled })
 			.expect(201);

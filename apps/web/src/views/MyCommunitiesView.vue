@@ -55,19 +55,24 @@
                 {{ formatMeetingDate(m.startDate) }}
               </p>
             </div>
-            <a
-              :href="`/public/attendance/${entry.community.id}/${m.id}`"
-              class="shrink-0 text-xs font-bold uppercase tracking-widest hover:underline"
+            <button
+              type="button"
+              :disabled="openingSheet === `${entry.community.id}/${m.id}`"
+              class="shrink-0 text-xs font-bold uppercase tracking-widest hover:underline disabled:opacity-60"
               :style="{ color: '#8DAA91' }"
+              @click="openAttendanceSheet(entry.community.id, m.id)"
             >
               {{ $t('myCommunities.confirm') }}
-            </a>
+            </button>
           </div>
         </div>
 
         <div v-else class="text-sm text-stone-400 italic py-2">
           {{ $t('myCommunities.noMeetings') }}
         </div>
+        <p v-if="sheetError" class="text-xs text-red-600 mt-1">
+          {{ $t('community.attendance.linkError') }}
+        </p>
       </div>
     </div>
   </div>
@@ -77,7 +82,7 @@
 import { ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MapPin } from 'lucide-vue-next';
-import { getMyCommunities } from '@/services/api';
+import { getAttendanceLink, getMyCommunities } from '@/services/api';
 
 const { t: $t } = useI18n();
 
@@ -93,6 +98,22 @@ const formatMeetingDate = (dateStr: string) => {
     hour: '2-digit',
     minute: '2-digit',
   });
+};
+
+const openingSheet = ref<string | null>(null);
+const sheetError = ref(false);
+// Round 5, B2: the public sheet's link carries a token the API issues on demand.
+const openAttendanceSheet = async (communityId: string, meetingId: string) => {
+  const key = `${communityId}/${meetingId}`;
+  openingSheet.value = key;
+  sheetError.value = false;
+  try {
+    window.location.assign(await getAttendanceLink(communityId, meetingId));
+  } catch {
+    sheetError.value = true;
+  } finally {
+    openingSheet.value = null;
+  }
 };
 
 onMounted(async () => {

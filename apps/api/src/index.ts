@@ -30,6 +30,7 @@ import { healthDataRetentionService } from './services/healthDataRetentionServic
 import { santisimoReminderService } from './services/santisimoReminderService';
 import { meetingInstanceGeneratorService } from './services/meetingInstanceGeneratorService';
 import { passwordResetCleanupService } from './services/passwordResetCleanupService';
+import { startApiTokenPurge } from './services/apiTokenService';
 import { messageSequenceService } from './services/messageSequenceService';
 import {
 	startScheduledTasks as waBridgeStartScheduledTasks,
@@ -41,6 +42,8 @@ import { csrfMiddleware, ensureCsrfToken } from './middleware/csrfAlternative';
 import { apiLimiter } from './middleware/rateLimiting';
 import { requestContextMiddleware } from './middleware/requestContext';
 import { enforceAbsoluteSessionExpiry } from './middleware/sessionExpiry';
+import { bearerAuth, skipForBearer } from './middleware/bearerAuth';
+import { mountMcp } from './mcp/server';
 
 // Extend express-session
 declare module 'express-session' {
@@ -170,9 +173,17 @@ async function main() {
 		name: config.session.cookieName, // 'emaus.sid' salvo SESSION_COOKIE_NAME (worktrees)
 		proxy: config.env === 'production', // Trust proxy in production
 	});
-	app.use(sessionMiddleware);
-	app.use(passport.initialize());
-	app.use(passport.session());
+	// MCP bearer (specs/mcp-server D4): requests carrying a token create no
+	// session and skip the cookie flow — session and passport run for the rest.
+	app.use(skipForBearer(sessionMiddleware));
+	app.use(skipForBearer(passport.initialize()));
+	app.use(skipForBearer(passport.session()));
+
+	// The bearer authenticates BEFORE the session ceiling and the audit context,
+	// so req.user and the MCP channel are ready downstream. It then runs ahead
+	// of the API's general limiter, which is why it bounds by itself what a
+	// flood of made-up tokens can cost (see middleware/tokenFlood.ts).
+	app.use('/api', bearerAuth);
 
 	// Techo absoluto de sesión: caduca a los N días del login pese al rolling.
 	app.use(enforceAbsoluteSessionExpiry);
@@ -201,7 +212,11 @@ async function main() {
 	app.use((req, res, next) =>
 		PerformanceMiddleware.optimizeDatabaseQueries(req as PerformanceRequest, res, next),
 	);
-	app.use((req, res, next) => csrfMiddleware.generateToken(req as PerformanceRequest, res, next));
+	// A bearer token carries no cookie: with no session there is no CSRF to
+	// validate nor token to generate (and no session rows per MCP call).
+	app.use(skipForBearer((req, res, next) =>
+		csrfMiddleware.generateToken(req as PerformanceRequest, res, next),
+	));
 
 	app.get('/health', (_req, res) => {
 		res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'emaus-api' });
@@ -216,6 +231,9 @@ async function main() {
 		res.setHeader('X-CSRF-Token', csrfToken);
 		res.json({ csrfToken });
 	});
+
+	// MCP endpoint (specs/mcp-server): BEFORE mainRouter, behind its own gate.
+	mountMcp(app);
 
 	app.use('/api', mainRouter);
 
@@ -246,6 +264,7 @@ async function main() {
 
 	roleCleanupService.startScheduledTasks();
 	passwordResetCleanupService.startScheduledTasks();
+	startApiTokenPurge();
 	attachmentHistoryCleanupService.startScheduledTasks();
 	auditRetentionService.startScheduledTasks();
 	idempotencyService.startScheduledTasks();
