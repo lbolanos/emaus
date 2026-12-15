@@ -1,3 +1,8 @@
+---
+name: community-state-semantics
+description: "Qué significa cada valor de community_member.state y qué listados lo filtran. Usar al tocar community_member.state, al agregar estados nuevos, al cambiar filtros de roster, asistencia o notificaciones, o al revisar por qué un miembro aparece (o no) en un listado."
+---
+
 # Community member state semantics
 
 **Cargar cuando** se toque `community_member.state`, se agreguen nuevos
