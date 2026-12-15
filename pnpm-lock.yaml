@@ -187,8 +187,8 @@ importers:
         specifier: ^3.22.4
         version: 3.25.76
       zod4:
-        specifier: npm:zod@^4.3.6
-        version: /zod@4.3.6
+        specifier: npm:zod@^4.6.7
+        version: /zod@4.6.7
     devDependencies:
       '@repo/config':
         specifier: workspace:*
@@ -16544,10 +16544,6 @@ packages:
 
   /zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-    dev: false
-
-  /zod@4.3.6:
-    resolution: {integrity: sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5fHuF3STjcYyKr+Qhg==}
     dev: false
 
   /zod@4.6.7:
