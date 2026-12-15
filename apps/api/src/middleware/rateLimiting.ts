@@ -207,6 +207,20 @@ export const clientErrorReportLimiter = rateLimit({
 });
 
 /**
+ * CSP violation reports (round 5, M3): one page load can report several
+ * blocked resources at once, so the budget is wider than for client errors.
+ */
+export const cspReportLimiter = rateLimit({
+	windowMs: 10 * 60 * 1000,
+	max: 120,
+	keyGenerator: (req: Request) => `csp-report:${req.ip || 'unknown'}`,
+	message: { message: 'Demasiados reportes.', error: 'CSP_REPORT_RATE_LIMIT_EXCEEDED' },
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
  * Public community registration rate limiter (prevent spam communities)
  */
 export const publicCommunityRegisterLimiter = rateLimit({
