@@ -1,9 +1,9 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { AppDataSource } from '../data-source';
 import { getTelemetryCollectionService } from '../services/telemetryCollectionService';
 import { getTelemetryAggregationService } from '../services/telemetryAggregationService';
 import { requirePermission } from '../middleware/authorization';
-import { clientErrorReportLimiter } from '../middleware/rateLimiting';
+import { clientErrorReportLimiter, cspReportLimiter } from '../middleware/rateLimiting';
 import { isAuthenticated } from '../middleware/isAuthenticated';
 import { validateRequest, validateQuery, validateBody } from '../middleware/validateRequest';
 import { TelemetrySession } from '../entities/telemetrySession.entity';
@@ -190,6 +190,55 @@ router.post(
 		res.status(204).send();
 	},
 );
+
+/**
+ * Content-Security-Policy violation reports (round 5, M3). nginx sends the SPA's
+ * strict policy as Report-Only first; browsers post here what it would have
+ * blocked, so the policy is completed before it is enforced. Both formats:
+ * `report-uri` (`application/csp-report`, `{ "csp-report": {…} }`) and the
+ * Reporting API (`application/reports+json`, `[{ type, body }]`). Logged: the
+ * directive, the blocked origin and the page path — never a query string,
+ * which can carry a token (the attendance sheet link does).
+ */
+const cspReportBody = express.json({
+	type: ['application/csp-report', 'application/reports+json', 'application/json'],
+	limit: '64kb',
+});
+
+/** Origin + path of a URL, or its scheme / keyword ('inline', 'eval', 'data'). */
+const withoutQuery = (value: unknown, pathOnly = false): string => {
+	if (typeof value !== 'string' || !value) return '-';
+	try {
+		const url = new URL(value);
+		if (!url.protocol.startsWith('http')) return url.protocol.replace(':', '');
+		return singleLine(pathOnly ? url.pathname : `${url.origin}${url.pathname}`);
+	} catch {
+		return singleLine(value.split(/[?#]/)[0]);
+	}
+};
+
+router.post('/public/csp-report', cspReportLimiter, cspReportBody, (req, res) => {
+	const body = req.body;
+	const reports: Array<Record<string, unknown>> = Array.isArray(body)
+		? body
+				.filter((entry) => entry && entry.type === 'csp-violation' && entry.body)
+				.map((entry) => entry.body)
+		: body && typeof body === 'object' && body['csp-report']
+			? [body['csp-report']]
+			: [];
+	for (const report of reports.slice(0, 10)) {
+		const directive =
+			report['effective-directive'] ?? report.effectiveDirective ?? report['violated-directive'] ?? '-';
+		console.warn(
+			`[CSP REPORT] directive=${singleLine(String(directive))} ` +
+				`blocked=${withoutQuery(report['blocked-uri'] ?? report.blockedURL)} ` +
+				`page=${withoutQuery(report['document-uri'] ?? report.documentURL, true)} ` +
+				`source=${withoutQuery(report['source-file'] ?? report.sourceFile)} ` +
+				`disposition=${singleLine(String(report.disposition ?? '-'))}`,
+		);
+	}
+	res.status(204).send();
+});
 
 // All telemetry write/read endpoints require authentication
 router.use(isAuthenticated);

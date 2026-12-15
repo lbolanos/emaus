@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response, NextFunction } from 'express';
 import passport from 'passport';
 import { linkParticipantsToVerifiedUser } from '../services/authService';
@@ -42,6 +43,7 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
 
 	// Verify reCAPTCHA token
 	const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+		action: RECAPTCHA_ACTIONS.USER_REGISTER,
 		minScore: 0.5,
 	});
 
@@ -170,6 +172,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 	// v3 scores legitimate users low for many benign reasons, and rate limiting +
 	// account lockout are the real brute-force defenses here.
 	const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+		action: RECAPTCHA_ACTIONS.LOGIN,
 		minScore: resolveMinScore('RECAPTCHA_MIN_SCORE_LOGIN', 0.3),
 	});
 
@@ -323,6 +326,7 @@ export const requestPasswordReset = async (req: Request, res: Response, next: Ne
 
 	// Verify reCAPTCHA token
 	const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+		action: RECAPTCHA_ACTIONS.PASSWORD_RESET_REQUEST,
 		minScore: 0.5,
 	});
 

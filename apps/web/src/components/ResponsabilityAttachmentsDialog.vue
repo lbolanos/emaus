@@ -315,7 +315,9 @@ import {
   Input,
   useToast,
 } from '@repo/ui';
-import { marked } from 'marked';
+// Every markdown rendered here is sanitised: guiones are written by one staff member and
+// opened by others, superadmins included (round 5).
+import { renderMarkdown } from '@/composables/useMarkdown';
 import jsPDF from 'jspdf';
 import { printMarkdownDocument } from '@/composables/usePrintableDocument';
 import {
@@ -401,7 +403,7 @@ async function openVersionPreview(historyId: string) {
     );
     versionPreview.title = v.title || historyPanel.title || '';
     versionPreview.savedAt = v.savedAt;
-    versionPreview.html = marked.parse(v.content || '', { async: false }) as string;
+    versionPreview.html = renderMarkdown(v.content || '');
     versionPreview.open = true;
   } catch (err: any) {
     versionPreview.error = err?.response?.data?.message || err?.message || 'Error';
@@ -421,7 +423,7 @@ function closeVersionPreview() {
 
 const mdPreviewHtml = computed<string>(() => {
   try {
-    return marked.parse(mdEditor.content || '', { async: false }) as string;
+    return renderMarkdown(mdEditor.content || '');
   } catch {
     return '';
   }
@@ -706,7 +708,7 @@ function printMarkdown(att: ResponsabilityAttachmentDTO) {
 function downloadPdf(att: ResponsabilityAttachmentDTO) {
   try {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-    const html = marked.parse(att.content ?? '', { async: false }) as string;
+    const html = renderMarkdown(att.content ?? '');
     const wrapper = document.createElement('div');
     wrapper.innerHTML = html;
     wrapper.style.padding = '40px';

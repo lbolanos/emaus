@@ -417,7 +417,8 @@ describe('Auth Controller', () => {
 
 			// Login uses its own, more lenient env-configurable threshold.
 			expect(mockResolveMinScore).toHaveBeenCalledWith('RECAPTCHA_MIN_SCORE_LOGIN', 0.3);
-			expect(mockVerifyToken).toHaveBeenCalledWith('valid-token', { minScore: 0.3 });
+			// Round 5 (M2): the token must have been minted for the login form.
+			expect(mockVerifyToken).toHaveBeenCalledWith('valid-token', { action: 'login', minScore: 0.3 });
 		});
 
 		test('should reject with 400 and not check credentials when reCAPTCHA fails', async () => {

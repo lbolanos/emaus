@@ -99,6 +99,30 @@ export const loginIpLimiter = rateLimit({
 });
 
 /**
+ * Ceiling on failed attempts per ACCOUNT, from any address (round 5, M1). The
+ * two limiters above count per address, so guesses at one account spread over
+ * many addresses met no ceiling at all. The price, accepted on purpose: anyone
+ * who fails an account's password this many times locks its password sign-in
+ * for the window; its owner still gets in by resetting the password or with
+ * Google, which this limiter does not touch.
+ *
+ * Only a refused password counts (401). A failed reCAPTCHA answers 400 before
+ * any password is checked: counting it would let anyone lock an account they
+ * only know the address of, with junk tokens and no guess at all.
+ */
+export const loginAccountLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 20,
+	skipSuccessfulRequests: true,
+	requestWasSuccessful: (_req: Request, res) => res.statusCode !== 401,
+	message: LOGIN_LIMITED,
+	keyGenerator: (req: Request) => `login-account:${loginAccountKey(req)}`,
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
  * Registration rate limiter (prevent mass account creation)
  * Stricter than login: IP-only key, lower cap
  */
@@ -182,6 +206,20 @@ export const clientErrorReportLimiter = rateLimit({
 		message: 'Demasiados reportes.',
 		error: 'CLIENT_ERROR_REPORT_RATE_LIMIT_EXCEEDED',
 	},
+	skip: (req: Request) => {
+		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
+	},
+});
+
+/**
+ * CSP violation reports (round 5, M3): one page load can report several
+ * blocked resources at once, so the budget is wider than for client errors.
+ */
+export const cspReportLimiter = rateLimit({
+	windowMs: 10 * 60 * 1000,
+	max: 120,
+	keyGenerator: (req: Request) => `csp-report:${req.ip || 'unknown'}`,
+	message: { message: 'Demasiados reportes.', error: 'CSP_REPORT_RATE_LIMIT_EXCEEDED' },
 	skip: (req: Request) => {
 		return process.env.NODE_ENV === 'development' && process.env.SKIP_RATE_LIMIT === 'true';
 	},

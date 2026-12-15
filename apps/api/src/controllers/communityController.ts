@@ -16,6 +16,7 @@ import {
 	inviteCommunityAdminSchema,
 	attendanceStatsFiltersSchema,
 	mergePreviewQuerySchema,
+	RECAPTCHA_ACTIONS,
 } from '@repo/types';
 import {
 	RetreatCommunityMismatchError,
@@ -875,6 +876,7 @@ export class CommunityController {
 
 		// Verify reCAPTCHA token for public attendance recording
 		const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+			action: RECAPTCHA_ACTIONS.PUBLIC_ATTENDANCE_TOGGLE,
 			minScore: 0.5,
 		});
 
@@ -1186,6 +1188,7 @@ export class CommunityController {
 
 		// Verify reCAPTCHA token for public invitation acceptance
 		const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+			action: RECAPTCHA_ACTIONS.COMMUNITY_INVITATION_ACCEPT,
 			minScore: 0.5,
 		});
 
@@ -1251,6 +1254,7 @@ export class CommunityController {
 
 			// Verify reCAPTCHA token
 			const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+				action: RECAPTCHA_ACTIONS.COMMUNITY_JOIN,
 				minScore: 0.5,
 			});
 
@@ -1317,6 +1321,7 @@ export class CommunityController {
 			const { recaptchaToken, ...data } = req.body;
 
 			const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+				action: RECAPTCHA_ACTIONS.COMMUNITY_REGISTER,
 				minScore: 0.5,
 			});
 

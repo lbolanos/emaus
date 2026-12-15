@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response, NextFunction } from "express";
 import * as participantService from "../services/participantService";
 import { RecaptchaService } from "../services/recaptchaService";
@@ -492,6 +493,7 @@ export const createParticipant = async (
 
     // Verify reCAPTCHA token for public registration
     const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+      action: RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER,
       minScore: 0.5,
     });
 
@@ -655,6 +657,7 @@ export const createCoupleParticipant = async (
     const { recaptchaToken, dryRun, ...coupleData } = req.body;
 
     const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+      action: RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER,
       minScore: 0.5,
     });
     if (!recaptchaResult.valid) {
@@ -1051,6 +1054,7 @@ export const confirmExistingParticipantEmail = async (
 
     // Verify reCAPTCHA token for public access
     const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+      action: RECAPTCHA_ACTIONS.PARTICIPANT_REGISTER,
       minScore: 0.5,
     });
 
@@ -1316,6 +1320,7 @@ export const checkParticipantEmail = async (
     const recaptchaResult = await recaptchaService.verifyToken(
       recaptchaToken as string,
       {
+        action: RECAPTCHA_ACTIONS.PARTICIPANT_EMAIL_CHECK,
         minScore: 0.5,
       },
     );

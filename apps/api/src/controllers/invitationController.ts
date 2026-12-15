@@ -1,3 +1,4 @@
+import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response } from 'express';
 import { InvitationService } from '../services/invitationService';
 import { AppDataSource } from '../data-source';
@@ -71,6 +72,7 @@ export class InvitationController {
 
 			// Verify reCAPTCHA token
 			const recaptchaResult = await recaptchaService.verifyToken(recaptchaToken, {
+				action: RECAPTCHA_ACTIONS.INVITATION_ACCEPT,
 				minScore: 0.5,
 			});
 
