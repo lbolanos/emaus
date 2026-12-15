@@ -162,6 +162,8 @@ export interface LaunchedBundle {
 	/** The exit code, or null when the process was killed by a signal. */
 	exited: Promise<number | null>;
 	logFile: string;
+	/** How many bytes the log had when this bundle started: what follows is its own. */
+	logFrom: number;
 	closeLog(): void;
 }
 
@@ -219,17 +221,23 @@ function markApplied(dbFile: string, migration: MigrationFile): void {
  * 127.0.0.1 is not enough: on macOS a second harness server in the same
  * process got the FIRST one's port — the probe bound, the child then failed,
  * and the first server answered the health check for it.
+ *
+ * The range is disjoint from `listenForTests`'s (25000 and up): that one
+ * keys on the worker's pid and this one used to sit one pid-step away from
+ * it, so with jest in parallel a harness landed on the port another suite's
+ * express app was about to take (2026-12-14, twice in pre-push runs).
  */
+const FIRST_PORT = 21000 + ((process.pid + 1) % 2000) * 2;
+
 export const freePort = () =>
 	new Promise<number>((resolve, reject) => {
-		const firstPort = 25000 + ((process.pid + 1) % 2000) * 2;
 		const attempt = (offset: number) => {
 			const probe = net.createServer();
 			probe.once('error', (error: NodeJS.ErrnoException) => {
 				if (error.code === 'EADDRINUSE' && offset < 40) return attempt(offset + 1);
 				reject(error);
 			});
-			probe.listen(firstPort + offset, () => {
+			probe.listen(FIRST_PORT + offset, () => {
 				const { port } = probe.address() as net.AddressInfo;
 				probe.close(() => resolve(port));
 			});
@@ -249,14 +257,36 @@ const isHealthy = (url: string) =>
 		req.on('error', () => resolve(false));
 	});
 
-export async function waitForHealth(url: string, child: ChildProcess): Promise<boolean> {
+/** Whether the bundle has announced, in its own log, that it is listening on `port`. */
+const announced = (launched: LaunchedBundle, port: number) => {
+	try {
+		return fs
+			.readFileSync(launched.logFile)
+			.subarray(launched.logFrom)
+			.toString('utf8')
+			.includes(`Server is running on http://localhost:${port}`);
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * True once THIS bundle answers its health. The port is free for the whole
+ * boot (seconds: the bundle loads, opens the database, runs its migrations),
+ * and another server can take it in that window — its health answer then
+ * reads as ours. So the bundle's own announcement is required too: only the
+ * process that bound the port writes it.
+ */
+export async function waitForHealth(url: string, launched: LaunchedBundle, port: number): Promise<boolean> {
+	const { child } = launched;
 	const deadline = Date.now() + BOOT_TIMEOUT_MS;
 	while (Date.now() < deadline) {
 		if (child.exitCode !== null) return false;
-		if (await isHealthy(url)) {
-			// Whoever answered must be THIS child: a child that failed to bind
-			// exits within moments, while another server keeps answering.
-			await new Promise((resolve) => setTimeout(resolve, 750));
+		if (announced(launched, port)) {
+			if (!(await isHealthy(url))) return false;
+			// A child that failed to bind dies within moments of the other
+			// server's first answer.
+			await new Promise((resolve) => setTimeout(resolve, 250));
 			return child.exitCode === null && child.signalCode === null;
 		}
 		await new Promise((resolve) => setTimeout(resolve, 250));
@@ -324,6 +354,7 @@ const settlesWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
  */
 export function launchBundle(root: string, settings: LaunchSettings): LaunchedBundle {
 	const logFile = path.join(root, 'api.log');
+	const logFrom = fs.existsSync(logFile) ? fs.statSync(logFile).size : 0;
 	const logFd = fs.openSync(logFile, 'a');
 	let logOpen = true;
 	const closeLog = () => {
@@ -340,11 +371,14 @@ export function launchBundle(root: string, settings: LaunchSettings): LaunchedBu
 		closeLog();
 		return code;
 	});
-	return { child, exited, logFile, closeLog };
+	return { child, exited, logFile, logFrom, closeLog };
 }
 
-/** Stops a launched bundle if it is still running; resolves once its log is closed. */
-export async function stopBundle(launched: LaunchedBundle): Promise<void> {
+/**
+ * Stops a launched bundle if it is still running; resolves with its exit code
+ * (null when it was killed) once its log is closed.
+ */
+export async function stopBundle(launched: LaunchedBundle): Promise<number | null> {
 	const { child, exited } = launched;
 	if (child.exitCode === null && child.signalCode === null) {
 		child.kill('SIGTERM');
@@ -353,9 +387,13 @@ export async function stopBundle(launched: LaunchedBundle): Promise<void> {
 			await settlesWithin(exited, 10_000);
 		}
 	}
-	await settlesWithin(exited, 10_000);
+	const code = await settlesWithin(exited, 10_000);
 	launched.closeLog();
+	return code;
 }
+
+/** What this bundle wrote to its own log (earlier boots in the same folder stay out). */
+export const logOf = (launched: LaunchedBundle): string => fs.readFileSync(launched.logFile).subarray(launched.logFrom).toString('utf8');
 
 /** A consistent copy of a live sqlite database: the online backup API, WAL included. */
 export function snapshotDatabase(from: string, to: string): Promise<void> {
@@ -373,8 +411,6 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 	const root = await prepareHarnessRoot(options);
 	const dbFile = path.join(root, 'harness.sqlite');
 	const logFile = path.join(root, 'api.log');
-	const port = await freePort();
-	const base = `http://127.0.0.1:${port}`;
 	const migrations = listMigrations();
 	const skippedMigrations: string[] = [];
 	const failure = (reason: string) =>
@@ -393,13 +429,21 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 	// as applied and the boot repeats. A boot that fails with nothing left to
 	// skip gets ONE retry (a boot that applied everything can still exit on
 	// the pending threshold above); a second one is a real startup failure.
+	let takenPorts = 0;
 	for (let idleRetries = 0; ; ) {
+		// A fresh port on every attempt: one that another server took between
+		// the probe and the bind is left behind, not fought over.
+		const port = await freePort();
+		const base = `http://127.0.0.1:${port}`;
 		const launched = launchBundle(root, { port, dbFile, mcpEnabled, rateLimits, warnOnly: options.warnOnly });
-		if (await waitForHealth(`${base}/api/health`, launched.child)) {
+		if (await waitForHealth(`${base}/api/health`, launched, port)) {
 			return { base, dbFile, root, child: launched.child, logFile, skippedMigrations, stop: (keepFiles = false) => cleanup(launched, keepFiles) };
 		}
 		// It is not serving: make sure it is gone before the database is read.
-		await stopBundle(launched);
+		const exitCode = await stopBundle(launched);
+		if (exitCode !== null && logOf(launched).includes('EADDRINUSE') && takenPorts++ < 5) {
+			continue;
+		}
 		const next = firstUnapplied(dbFile, migrations);
 		const message = next
 			? `Migration "${next.name}" cannot run on an empty database (the harness DB is built from empty).`

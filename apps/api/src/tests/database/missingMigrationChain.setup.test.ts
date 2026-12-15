@@ -11,46 +11,23 @@
  * nothing says so.
  */
 import fs from 'fs';
-import http from 'http';
 import os from 'os';
 import path from 'path';
 import {
 	freePort,
 	launchBundle,
 	listMigrations,
+	logOf,
 	snapshotDatabase,
 	startHarnessApi,
 	stopBundle,
+	waitForHealth,
 	HarnessApi,
 	LaunchedBundle,
 } from '../mcp/helpers/harness';
 import { readRow } from '../mcp/helpers/harnessSeed';
 
 jest.setTimeout(300_000);
-
-/** True as soon as the bundle answers its health; false if it dies first or takes too long. */
-async function comesUp(port: number, launched: LaunchedBundle): Promise<boolean> {
-	const healthy = () =>
-		new Promise<boolean>((resolve) => {
-			const req = http.get(`http://127.0.0.1:${port}/api/health`, { timeout: 2_000 }, (res) => {
-				res.resume();
-				resolve(res.statusCode === 200);
-			});
-			req.on('timeout', () => req.destroy());
-			req.on('error', () => resolve(false));
-		});
-	const deadline = Date.now() + 120_000;
-	while (Date.now() < deadline) {
-		if (launched.child.exitCode !== null) return false;
-		if (await healthy()) return true;
-		await new Promise((resolve) => setTimeout(resolve, 250));
-	}
-	return false;
-}
-
-/** What the bundle wrote to its log after `from` bytes on (the log carries earlier boots too). */
-const logSince = (launched: LaunchedBundle, from: number) =>
-	fs.readFileSync(launched.logFile).subarray(from).toString('utf8');
 
 describe('the real bundle without its migrations', () => {
 	let api: HarnessApi;
@@ -91,30 +68,28 @@ describe('the real bundle without its migrations', () => {
 
 		fs.renameSync(chain, `${chain}.taken-away`);
 		try {
-			const from = fs.statSync(path.join(api.root, 'api.log')).size;
 			launched = launchBundle(api.root, { port: await freePort(), dbFile: migrated, mcpEnabled: false, warnOnly: true });
 			expect(await launched.exited).toBe(1);
-			const log = logSince(launched, from);
-			expect(log).toContain('Migration files not found');
-			expect(log).toContain(`${recorded} migrations are already recorded`);
-			expect(log).toContain('Shutting down');
-			expect(log).not.toContain('All migrations are up to date');
 		} finally {
 			fs.renameSync(`${chain}.taken-away`, chain);
 		}
 
+		const log = logOf(launched);
+		expect(log).toContain('Migration files not found');
+		expect(log).toContain(`${recorded} migrations are already recorded`);
+		expect(log).toContain('Shutting down');
+		expect(log).not.toContain('All migrations are up to date');
 		// It stopped before touching anything: the database is as it was.
 		expect(readRow(migrated, 'SELECT COUNT(*) AS count FROM migrations').count).toBe(recorded);
 	});
 
 	it('comes up on that same database as soon as the migrations are back', async () => {
-		const from = fs.statSync(path.join(api.root, 'api.log')).size;
 		const port = await freePort();
 		launched = launchBundle(api.root, { port, dbFile: migrated, mcpEnabled: true, warnOnly: true });
-		expect(await comesUp(port, launched)).toBe(true);
+		expect(await waitForHealth(`http://127.0.0.1:${port}/api/health`, launched, port)).toBe(true);
 
 		await stopBundle(launched);
-		const log = logSince(launched, from);
+		const log = logOf(launched);
 		expect(log).toContain('All migrations are up to date');
 		expect(log).not.toContain('Migration files not found');
 	});
