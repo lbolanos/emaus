@@ -61,7 +61,9 @@
       "@modelcontextprotocol/server>zod": "^4.6.7",
       "@modelcontextprotocol/core>zod": "^4.6.7",
       "prosemirror-view@<1.42.3": "^1.44.4",
-      "defu@<6.1.5": "^6.1.5"
+      "defu@<6.1.5": "^6.1.5",
+      "prosemirror-model@<1.25.13": "^1.25.13",
+      "prosemirror-transform@<1.13.0": "^1.13.0"
     }
   }
 }
