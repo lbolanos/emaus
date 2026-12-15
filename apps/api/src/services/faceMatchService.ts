@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { AppDataSource } from '../data-source';
 import { CommunityMember } from '../entities/communityMember.entity';
 import { CommunityAttendance } from '../entities/communityAttendance.entity';
@@ -165,7 +165,7 @@ async function buildGallery(communityId: string): Promise<Gallery | null> {
 	if (tiles.length === 0) return null;
 
 	const rows = Math.ceil(tiles.length / GALLERY_COLUMNS);
-	const composites: sharp.OverlayOptions[] = [];
+	const composites: OverlayOptions[] = [];
 	const numberToMember = new Map<number, string>();
 	for (let i = 0; i < tiles.length; i++) {
 		const number = i + 1;

@@ -111,12 +111,11 @@ class ImageService {
 
 			// Verify format matches content type
 			const expectedFormat = this.contentTypeToFormat(contentType);
+			// sharp reports JPEG as 'jpeg', never 'jpg'; a declared JPEG is not checked here.
 			if (metadata.format !== expectedFormat && expectedFormat !== 'jpeg') {
-				if (!(metadata.format === 'jpg' && expectedFormat === 'jpeg')) {
-					throw new FlyerAssetError(
-						`Image format mismatch: expected ${expectedFormat}, got ${metadata.format}`,
-					);
-				}
+				throw new FlyerAssetError(
+					`Image format mismatch: expected ${expectedFormat}, got ${metadata.format}`,
+				);
 			}
 
 			// Resize if needed (maintain aspect ratio, cover)
