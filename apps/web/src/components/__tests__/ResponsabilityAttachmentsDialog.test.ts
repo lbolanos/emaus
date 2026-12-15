@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// What is sanitised is asserted against jsdom: DOMPurify 3.5 under happy-dom 14 keeps
+// `onerror`, which no browser does.
 /**
  * UI tests for ResponsabilityAttachmentsDialog.
  *
@@ -15,6 +18,8 @@
  * The api client is mocked at the module level — we only verify what the
  * component does, not the real network round-trip.
  */
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
@@ -506,5 +511,42 @@ describe('ResponsabilityAttachmentsDialog — markdown downloads', () => {
 		await pdfBtn!.trigger('click');
 		expect(pdfHtml).toHaveBeenCalled();
 		expect(pdfSave).toHaveBeenCalledWith('Charla.pdf');
+	});
+});
+
+describe('ResponsabilityAttachmentsDialog — sanitises every markdown it renders (round 5)', () => {
+	// A guion is written by one staff member and opened by others, superadmins included.
+	const HOSTILE = 'hola <img src=x onerror="alert(1)"><a href="javascript:alert(2)">x</a>';
+
+	it('downloadPdf hands jsPDF sanitised HTML', async () => {
+		apiList.mockResolvedValueOnce([
+			makeAttachment({ id: 'x1', kind: 'markdown', fileName: 'Guion.md', content: HOSTILE }),
+		]);
+		const wrapper = await mountDialog({ canManage: false });
+		const pdfBtn = wrapper.findAll('button').find((b) => b.text().includes('⬇ PDF'));
+		await pdfBtn!.trigger('click');
+		const html = (pdfHtml.mock.calls[0][0] as HTMLElement).innerHTML;
+		expect(html).toContain('hola');
+		expect(html).not.toContain('onerror');
+		expect(html).not.toContain('javascript:');
+	});
+
+	it('the editor preview of a guion written by someone else is sanitised', async () => {
+		apiList.mockResolvedValueOnce([
+			makeAttachment({ id: 'x2', kind: 'markdown', fileName: 'Guion.md', content: HOSTILE }),
+		]);
+		const wrapper = await mountDialog();
+		const editButtons = wrapper.findAll('button').filter((b) => b.text().trim() === '✏');
+		await editButtons[editButtons.length - 1].trigger('click');
+		await nextTick();
+		expect(wrapper.html()).toContain('hola');
+		expect(wrapper.html()).not.toContain('onerror');
+		expect(wrapper.html()).not.toContain('javascript:');
+	});
+
+	it('renders no markdown without the sanitiser (version preview included)', () => {
+		const source = readFileSync(join(__dirname, '..', 'ResponsabilityAttachmentsDialog.vue'), 'utf8');
+		expect(source).not.toMatch(/marked\.parse\(/);
+		expect(source.match(/renderMarkdown\(/g)?.length).toBe(3);
 	});
 });
