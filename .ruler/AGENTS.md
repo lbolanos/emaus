@@ -198,10 +198,7 @@ backup diario de la base → skill **`infra-remota`**.
 
 Este repo no fija modelo ni effort; se heredan de tu configuración de Claude Code.
 
-- **Modelo**: Opus 5 para trabajo agéntico y arquitectura; Sonnet 5 para pases mecánicos y
-  subagentes. `/model` para cambiar.
-- **Effort**: `high` por defecto; `/effort xhigh` puntualmente en lo más duro. No lo fijes global.
-- **Si el modelo se comporta raro** — se enrolla, amplía el alcance, verifica de más, delega de
-  más, o dice que llamó a una herramienta y no pasó nada — carga la skill `claude-models`.
-- **Antes de añadir instrucciones a este archivo**, lee `claude-models` §5. Varias prácticas que
-  funcionaban en modelos anteriores hoy degradan a Opus 5.
+Para elegir modelo o effort, o si el modelo se comporta raro, carga la skill `claude-models`.
+Antes de añadir instrucciones a este archivo, lee su §5: con los modelos actuales sobran las
+reglas que el modelo ya cumple solo; se quedan los gotchas del repo y los guardrails de
+producción, secretos y acciones irreversibles.
