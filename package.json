@@ -56,9 +56,12 @@
   "dependencies": {},
   "pnpm": {
     "overrides": {
-      "ws@>=8.0.0 <8.23.0": "^8.23.2",
-      "lodash@<4.18.0": "^4.18.1",
-      "zod@>=4.0.0 <4.6.6": "^4.6.7"
+      "node-edge-tts>ws": "^8.23.2",
+      "archiver-utils>lodash": "^4.18.1",
+      "@modelcontextprotocol/server>zod": "^4.6.7",
+      "@modelcontextprotocol/core>zod": "^4.6.7",
+      "prosemirror-view@<1.42.3": "^1.44.4",
+      "defu@<6.1.5": "^6.1.5"
     }
   }
 }

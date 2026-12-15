@@ -5,9 +5,12 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  ws@>=8.0.0 <8.23.0: ^8.23.2
-  lodash@<4.18.0: ^4.18.1
-  zod@>=4.0.0 <4.6.6: ^4.6.7
+  node-edge-tts>ws: ^8.23.2
+  archiver-utils>lodash: ^4.18.1
+  '@modelcontextprotocol/server>zod': ^4.6.7
+  '@modelcontextprotocol/core>zod': ^4.6.7
+  prosemirror-view@<1.42.3: ^1.44.4
+  defu@<6.1.5: ^6.1.5
 
 importers:
 
@@ -298,7 +301,7 @@ importers:
     dependencies:
       '@ai-sdk/vue':
         specifier: ^3.0.116
-        version: 3.0.116(vue@3.5.22)(zod@3.25.76)
+        version: 3.0.116(vue@3.5.47)(zod@3.25.76)
       '@intlify/core-base':
         specifier: ^11.1.12
         version: 11.1.12
@@ -315,68 +318,68 @@ importers:
         specifier: ^0.5.19
         version: 0.5.19(tailwindcss@3.4.18)
       '@tiptap/extension-character-count':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extensions@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extensions@3.35.2)
       '@tiptap/extension-color':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extension-text-style@3.8.0)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extension-text-style@3.35.2)
       '@tiptap/extension-font-size':
         specifier: 3.0.0-next.3
-        version: 3.0.0-next.3(@tiptap/core@3.35.2)(@tiptap/extension-text-style@3.8.0)
+        version: 3.0.0-next.3(@tiptap/core@3.35.2)(@tiptap/extension-text-style@3.35.2)
       '@tiptap/extension-history':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extensions@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extensions@3.35.2)
       '@tiptap/extension-image':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)
       '@tiptap/extension-link':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
       '@tiptap/extension-placeholder':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extensions@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extensions@3.35.2)
       '@tiptap/extension-table':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
       '@tiptap/extension-table-cell':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extension-table@3.8.0)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extension-table@3.35.2)
       '@tiptap/extension-table-header':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extension-table@3.8.0)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extension-table@3.35.2)
       '@tiptap/extension-table-row':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/extension-table@3.8.0)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/extension-table@3.35.2)
       '@tiptap/extension-text-align':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)
       '@tiptap/extension-text-style':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)
       '@tiptap/extension-underline':
-        specifier: ^3.4.4
-        version: 3.8.0(@tiptap/core@3.35.2)
+        specifier: ^3.35.2
+        version: 3.35.2(@tiptap/core@3.35.2)
       '@tiptap/starter-kit':
-        specifier: ^3.4.4
-        version: 3.8.0
+        specifier: ^3.35.2
+        version: 3.35.2
       '@tiptap/vue-3':
-        specifier: ^3.4.4
-        version: 3.8.0(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)(vue@3.5.22)
+        specifier: ^3.35.2
+        version: 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)(vue@3.5.47)
       '@types/leaflet.markercluster':
         specifier: ^1.5.6
         version: 1.5.6
       '@vee-validate/zod':
         specifier: ^4.15.1
-        version: 4.15.1(vue@3.5.22)(zod@3.25.76)
+        version: 4.15.1(vue@3.5.47)(zod@3.25.76)
       '@vueuse/core':
         specifier: ^13.8.0
-        version: 13.9.0(vue@3.5.22)
+        version: 13.9.0(vue@3.5.47)
       ai:
         specifier: ^6.0.116
         version: 6.0.116(zod@3.25.76)
       axios:
-        specifier: ^1.6.8
-        version: 1.12.2
+        specifier: ^1.22.0
+        version: 1.22.0
       chart.js:
         specifier: ^4.5.1
         version: 4.5.1
@@ -384,11 +387,11 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       dompurify:
-        specifier: ^3.2.6
-        version: 3.3.0
+        specifier: ^3.5.1
+        version: 3.5.1
       element-tiptap:
         specifier: ^2.2.1
-        version: 2.2.1(element-plus@2.14.9)(vue@3.5.22)
+        version: 2.2.1(element-plus@2.14.9)(vue@3.5.47)
       exceljs:
         specifier: ^4.4.0
         version: 4.4.0
@@ -409,7 +412,7 @@ importers:
         version: 1.5.3(leaflet@1.9.4)
       lucide-vue-next:
         specifier: ^0.363.0
-        version: 0.363.0(vue@3.5.22)
+        version: 0.363.0(vue@3.5.47)
       marked:
         specifier: ^17.0.1
         version: 17.0.1
@@ -421,31 +424,31 @@ importers:
         version: 4.10.38
       pinia:
         specifier: ^2.1.7
-        version: 2.3.1(typescript@5.9.3)(vue@3.5.22)
+        version: 2.3.1(typescript@5.9.3)(vue@3.5.47)
       qrcode.vue:
         specifier: ^3.4.1
-        version: 3.6.0(vue@3.5.22)
+        version: 3.6.0(vue@3.5.47)
       socket.io-client:
-        specifier: ^4.8.3
-        version: 4.8.3
+        specifier: ^4.8.4
+        version: 4.8.4
       vee-validate:
         specifier: ^4.15.1
-        version: 4.15.1(vue@3.5.22)
+        version: 4.15.1(vue@3.5.47)
       vue:
-        specifier: ^3.4.21
-        version: 3.5.22(typescript@5.9.3)
+        specifier: ^3.5.47
+        version: 3.5.47(typescript@5.9.3)
       vue-chartjs:
         specifier: ^5.3.3
-        version: 5.3.3(chart.js@4.5.1)(vue@3.5.22)
+        version: 5.3.3(chart.js@4.5.1)(vue@3.5.47)
       vue-i18n:
         specifier: ^9.13.1
-        version: 9.14.5(vue@3.5.22)
+        version: 9.14.5(vue@3.5.47)
       vue-recaptcha-v3:
         specifier: ^2.0.1
-        version: 2.0.1(vue@3.5.22)
+        version: 2.0.1(vue@3.5.47)
       vue-router:
         specifier: ^4.3.0
-        version: 4.6.3(vue@3.5.22)
+        version: 4.6.3(vue@3.5.47)
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1
@@ -479,7 +482,7 @@ importers:
         version: 6.21.0(eslint@8.57.1)(typescript@5.9.3)
       '@vitejs/plugin-vue':
         specifier: ^5.0.4
-        version: 5.2.4(vite@5.4.21)(vue@3.5.22)
+        version: 5.2.4(vite@5.4.21)(vue@3.5.47)
       '@vitest/coverage-v8':
         specifier: ^1.3.1
         version: 1.6.1(vitest@1.6.1)
@@ -602,7 +605,7 @@ importers:
     dependencies:
       '@vueuse/core':
         specifier: ^13.8.0
-        version: 13.9.0(vue@3.5.22)
+        version: 13.9.0(vue@3.5.47)
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1
@@ -611,16 +614,16 @@ importers:
         version: 2.1.1
       embla-carousel-vue:
         specifier: ^8.6.0
-        version: 8.6.0(vue@3.5.22)
+        version: 8.6.0(vue@3.5.47)
       lucide-vue-next:
         specifier: ^0.363.0
-        version: 0.363.0(vue@3.5.22)
+        version: 0.363.0(vue@3.5.47)
       radix-vue:
         specifier: ^1.6.2
-        version: 1.9.17(vue@3.5.22)
+        version: 1.9.17(vue@3.5.47)
       reka-ui:
         specifier: ^2.5.0
-        version: 2.6.0(typescript@5.9.3)(vue@3.5.22)
+        version: 2.6.0(typescript@5.9.3)(vue@3.5.47)
       tailwind-merge:
         specifier: ^2.2.2
         version: 2.6.0
@@ -633,7 +636,7 @@ importers:
         version: link:../tsconfig
       '@vitejs/plugin-vue':
         specifier: ^5.0.4
-        version: 5.2.4(vite@5.4.21)(vue@3.5.22)
+        version: 5.2.4(vite@5.4.21)(vue@3.5.47)
       eslint:
         specifier: ^8.57.0
         version: 8.57.1
@@ -653,8 +656,8 @@ importers:
         specifier: ^3.7.3
         version: 3.9.1(@types/node@20.19.23)(typescript@5.9.3)(vite@5.4.21)
       vue:
-        specifier: ^3.4.21
-        version: 3.5.22(typescript@5.9.3)
+        specifier: ^3.5.47
+        version: 3.5.47(typescript@5.9.3)
 
   packages/utils:
     dependencies:
@@ -696,7 +699,7 @@ packages:
     resolution: {integrity: sha512-/53SACgmVukO4bkms4dpxpRlYhW8Ct6QZRe6sj1Pi5H00hYhxIrqfiLbZBGxkdRvjsBQeP/4TVGsXgH5rQeb8Q==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@ai-sdk/provider-utils': 4.0.19(zod@3.25.76)
@@ -707,7 +710,7 @@ packages:
     resolution: {integrity: sha512-SIQ0YY0iMuv+07HLsZ+bB990zUJ6S4ujORAh+Jv1V2KGNn73qQKnGO0JBk+w+Res8YqOFSycwDoWcFlQrVxS4A==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@ai-sdk/provider-utils': 4.0.19(zod@3.25.76)
@@ -719,7 +722,7 @@ packages:
     resolution: {integrity: sha512-NGCgP5g8HBxrNdxvF8Dhww+UKfqAkZAmyYBvbu9YLoBkzAmGKDBGhVptN/oXPB5Vm0jggMdoLycZ8JReQM8Zqg==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@ai-sdk/provider-utils': 4.0.19(zod@3.25.76)
@@ -730,7 +733,7 @@ packages:
     resolution: {integrity: sha512-IZ42A+FO+vuEQCVNqlnAPYQnnUpUfdJIwn1BEDOBywiEHa23fw7PahxVtlX9zm3/zMvTW4JKPzWyvAgDu+SQ2A==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@ai-sdk/provider-utils': 4.0.19(zod@3.25.76)
@@ -741,7 +744,7 @@ packages:
     resolution: {integrity: sha512-3eG55CrSWCu2SXlqq2QCsFjo3+E7+Gmg7i/oRVoSZzIodTuDSfLb3MRje67xE9RFea73Zao7Lm4mADIfUETKGg==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/provider': 3.0.8
       '@standard-schema/spec': 1.1.0
@@ -756,7 +759,7 @@ packages:
       json-schema: 0.4.0
     dev: false
 
-  /@ai-sdk/vue@3.0.116(vue@3.5.22)(zod@3.25.76):
+  /@ai-sdk/vue@3.0.116(vue@3.5.47)(zod@3.25.76):
     resolution: {integrity: sha512-9+3Pi2T9F4ImvboJabeoApcXz4zjk1Gi2USjFscGfapfBIuYBkPBfJLmG1/7EAt0+3/GieGqeU553jVPa7pnQw==}
     engines: {node: '>=18'}
     peerDependencies:
@@ -764,8 +767,8 @@ packages:
     dependencies:
       '@ai-sdk/provider-utils': 4.0.19(zod@3.25.76)
       ai: 6.0.116(zod@3.25.76)
-      swrv: 1.1.0(vue@3.5.22)
-      vue: 3.5.22(typescript@5.9.3)
+      swrv: 1.1.0(vue@3.5.47)
+      vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - zod
     dev: false
@@ -1861,20 +1864,20 @@ packages:
   /@babel/helper-string-parser@7.27.1:
     resolution: {integrity: sha512-qMlSxKbpRlAridDExk92nSobyDdpPijUq2DW6oDnUqd0iOGxmQjyqhMIihI9+zv4LPyZdRje2cavWPbCbWm3eA==}
     engines: {node: '>=6.9.0'}
+    dev: true
 
   /@babel/helper-string-parser@7.29.17:
     resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
-    dev: true
 
   /@babel/helper-validator-identifier@7.28.5:
     resolution: {integrity: sha512-qSs4ifwzKJSV39ucNjsvc6WVHs6b7S03sOh2OcHF9UHfVPqWWALUsNUVzhSBiItjRZoLHx7nIarVjqKVusUZ1Q==}
     engines: {node: '>=6.9.0'}
+    dev: true
 
   /@babel/helper-validator-identifier@7.29.17:
     resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
     engines: {node: '>=6.9.0'}
-    dev: true
 
   /@babel/helper-validator-option@7.27.1:
     resolution: {integrity: sha512-YvjJow9FxbhFFKDSuFnVCe2WxXk1zWc22fFePVNEaWJEu8IrZVlda6N0uHwzZrUM1il7NC9Mlp4MaJYbYd9JSg==}
@@ -1927,6 +1930,7 @@ packages:
     hasBin: true
     dependencies:
       '@babel/types': 7.28.5
+    dev: true
 
   /@babel/parser@7.29.0:
     resolution: {integrity: sha512-IyDgFV5GeDUVX4YdF/3CPULtVGSXXMLh1xVIgdCgxApktqnQV0r7/8Nqthg+8YLGaAtdyIlo2qIdZrbCv4+7ww==}
@@ -1942,7 +1946,6 @@ packages:
     hasBin: true
     dependencies:
       '@babel/types': 7.29.18
-    dev: true
 
   /@babel/plugin-bugfix-firefox-class-in-computed-class-key@7.29.17(@babel/core@7.29.19):
     resolution: {integrity: sha512-8jtzP+p4ixtQbd+yP3SYJ/T9ocGeUdgf0ZowzozebM3IEdk8iXNMcJfPUv15y3QyD0iE3kjrw8PmuNBZ0wLqZw==}
@@ -2988,6 +2991,7 @@ packages:
     dependencies:
       '@babel/helper-string-parser': 7.27.1
       '@babel/helper-validator-identifier': 7.28.5
+    dev: true
 
   /@babel/types@7.29.0:
     resolution: {integrity: sha512-LwdZHpScM4Qz8Xw2iKSzS+cfglZzJGvofQICy7W7v4caru4EaAmyUuO6BGrbyQ2mYV11W0U8j5mBhd14dd3B0A==}
@@ -3003,7 +3007,6 @@ packages:
     dependencies:
       '@babel/helper-string-parser': 7.29.17
       '@babel/helper-validator-identifier': 7.29.17
-    dev: true
 
   /@bcoe/v8-coverage@0.2.3:
     resolution: {integrity: sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==}
@@ -3086,12 +3089,12 @@ packages:
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
     dev: true
 
-  /@element-plus/icons-vue@2.3.2(vue@3.5.22):
+  /@element-plus/icons-vue@2.3.2(vue@3.5.47):
     resolution: {integrity: sha512-OzIuTaIfC8QXEPmJvB4Y4kw34rSXdCJzxcD1kFStBvr8bK6X1zQAYDo0CNMjojnfTqRQCJ0I7prlErcoRiET2A==}
     peerDependencies:
       vue: ^3.2.0
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /@emnapi/runtime@1.11.3:
@@ -4059,6 +4062,7 @@ packages:
 
   /@floating-ui/core@1.8.0:
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
+    requiresBuild: true
     dependencies:
       '@floating-ui/utils': 0.2.12
     dev: false
@@ -4083,14 +4087,15 @@ packages:
 
   /@floating-ui/utils@0.2.12:
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+    requiresBuild: true
     dev: false
 
-  /@floating-ui/vue@1.1.9(vue@3.5.22):
+  /@floating-ui/vue@1.1.9(vue@3.5.47):
     resolution: {integrity: sha512-BfNqNW6KA83Nexspgb9DZuz578R7HT8MZw1CfK9I6Ah4QReNWEJsXWHN+SdmOVLNGmTPDi+fDT535Df5PzMLbQ==}
     dependencies:
       '@floating-ui/dom': 1.7.4
       '@floating-ui/utils': 0.2.10
-      vue-demi: 0.14.10(vue@3.5.22)
+      vue-demi: 0.14.10(vue@3.5.47)
     transitivePeerDependencies:
       - '@vue/composition-api'
       - vue
@@ -4774,7 +4779,7 @@ packages:
       '@rushstack/rig-package': 0.5.2
       '@rushstack/terminal': 0.10.0(@types/node@20.19.23)
       '@rushstack/ts-command-line': 4.19.1(@types/node@20.19.23)
-      lodash: 4.18.1
+      lodash: 4.17.23
       minimatch: 3.0.8
       resolve: 1.22.11
       semver: 7.5.4
@@ -6095,13 +6100,13 @@ packages:
     resolution: {integrity: sha512-1YBOJfRHV4sXUmWsFSf5rQor4Ss82G8dQWLRbnk3GA4jeP8hQt1hxXh0tmflpC0dz3VgEv/1+qwPyLeWkQuPFA==}
     dev: false
 
-  /@tanstack/vue-virtual@3.13.12(vue@3.5.22):
+  /@tanstack/vue-virtual@3.13.12(vue@3.5.47):
     resolution: {integrity: sha512-vhF7kEU9EXWXh+HdAwKJ2m3xaOnTTmgcdXcF2pim8g4GvI7eRrk2YRuV5nUlZnd/NbCIX4/Ja2OZu5EjJL06Ww==}
     peerDependencies:
       vue: ^2.7.0 || ^3.0.0
     dependencies:
       '@tanstack/virtual-core': 3.13.12
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /@tiptap/core@2.26.4(@tiptap/pm@2.26.4):
@@ -6120,14 +6125,6 @@ packages:
       '@tiptap/pm': 3.35.2
     dev: false
 
-  /@tiptap/core@3.8.0(@tiptap/pm@3.8.0):
-    resolution: {integrity: sha512-AfVCpS+nFLrVkcbIzO8d4VSdwX31Og5GuZ5qsJzx6pfvPam+fz7Icf7pyuys8TDvHb5LszWAAHset015Ouex3Q==}
-    peerDependencies:
-      '@tiptap/pm': ^3.8.0
-    dependencies:
-      '@tiptap/pm': 3.8.0
-    dev: false
-
   /@tiptap/extension-blockquote@2.26.4(@tiptap/core@2.26.4):
     resolution: {integrity: sha512-VGE1QDmdhAtP6/01KAeURxy7uJZo+h9U5eE0tkMY+UP6NJemqoskCSZQi0L789inQwoVsgJ7Rua8N38lRicvQA==}
     peerDependencies:
@@ -6136,12 +6133,14 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-blockquote@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-Dgl7xTj9/poHEsoa5gNd+K0iqmSwwESOC2ETTVGZpwSvgD+p1QNPf05DZ5w78THaHzqnKcvWv3Roy5RIsEVzgg==}
+  /@tiptap/extension-blockquote@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-Uq8DcuI6qfTxY/6TAIa4KmuyXJYnRvi1pth29SvKzvtp/3rzG7N+6rKX/QMeJ23Tt5uxbCw8d01/isd38i6+0A==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
     dev: false
 
   /@tiptap/extension-bold@2.26.4(@tiptap/core@2.26.4):
@@ -6152,16 +6151,27 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-bold@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-PuEGbzO+l03cb01j1hoG7fyzWHI2J3pEPpSkdZxHVjqyzHUrlsJ0e7LI+zjbjEoKdIhyTje6OmQHc6W9cNzWpQ==}
+  /@tiptap/extension-bold@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-8rdYAdbIdG4PG0XlIidE55DahtFwQ+CXb3G4CEekxG0LE9+kalqqeZS25BLsp9PJFgZ9U/O3vTR8A1UdMjsZLA==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
   /@tiptap/extension-bubble-menu@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
     resolution: {integrity: sha512-w7W+Llf+/ucpl+Fr5Rc0hx4XimS0RF/f2MY4evr5ayCBwYewNx8bcYRS78jL5r5fti6dJYyFeSHFz6pLbdZtsw==}
+    peerDependencies:
+      '@tiptap/core': ^2.7.0
+      '@tiptap/pm': ^2.7.0
+    dependencies:
+      '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
+      '@tiptap/pm': 2.26.4
+      tippy.js: 6.3.7
+    dev: false
+
+  /@tiptap/extension-bubble-menu@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-08dt5pG9j3NTID1BnKT+FlfVgf16BPXEYtDCmPMLQq/jKHlOP49SRBAGhvYHZt8K7xkj0+JYhcgcJfytukTcKQ==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6178,7 +6188,7 @@ packages:
       '@tiptap/core': 3.35.2
       '@tiptap/pm': 3.35.2
     dependencies:
-      '@floating-ui/dom': 1.7.4
+      '@floating-ui/dom': 1.8.0
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
     dev: false
@@ -6192,16 +6202,16 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-bullet-list@3.8.0(@tiptap/extension-list@3.8.0):
-    resolution: {integrity: sha512-xEmYrsQn85jjDuDHxTdyfyAoEW4zGFaHhkXCeOJmSR9Z4H5ZFIiIXKevrplXbZXVKqoWiDWyu1jFXu1CP+tIQQ==}
+  /@tiptap/extension-bullet-list@3.35.2(@tiptap/extension-list@3.35.2):
+    resolution: {integrity: sha512-up+q1GAVw7BXYTC6gAytTld3l/6VUfJnnoIFDzeE+Z816uHaesif/ip3wzVFCt6iBRMSSPBY8hA7D65KDUnxGw==}
     peerDependencies:
-      '@tiptap/extension-list': ^3.8.0
+      '@tiptap/extension-list': 3.35.2
     dependencies:
-      '@tiptap/extension-list': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-character-count@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-BvejZprPfqjgG9ASE2oFTFKgR5NSWuM3p6bybrgZGTyESSenhQmkgYgYCzjPUVIkpLqVg31sJ75F9EqQBpeNuw==}
+  /@tiptap/extension-character-count@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-V1XAPjW9T4Vcuean2pl7IfyvI+ovi6uV2f5pRi4fmGIWrL2Vxe6qvzmhyrNIBcJKASOEMVX86RL0nVbsZ1/heg==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6210,10 +6220,10 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-character-count@3.8.0(@tiptap/extensions@3.35.2):
-    resolution: {integrity: sha512-4nrRvz3zr+iHalKluae98rotmuIinmxoZKq0MQ5XTOGh3g03krS5PXF8Aq30pSSNMYicTAdDUs28kYaSymybKw==}
+  /@tiptap/extension-character-count@3.35.2(@tiptap/extensions@3.35.2):
+    resolution: {integrity: sha512-O5RC90TrLOkSfOwiwd/bSZBnTO5Nur5PY2qov3rbdW8XJkfQm27ycUUny7wM8nTEykA0/swvsAJoO88DLXxcwA==}
     peerDependencies:
-      '@tiptap/extensions': ^3.8.0
+      '@tiptap/extensions': 3.35.2
     dependencies:
       '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
@@ -6228,14 +6238,14 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-code-block@3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0):
-    resolution: {integrity: sha512-jj8xpt6Jvt0kipDYhedhd81N208Tj79WQLSGzRDcD6mdGeV7QHzsWJ9MbmPGeS+CNROXZnaN3i0r71JnrFcRzQ==}
+  /@tiptap/extension-code-block@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-IysBUh8QUlRrY2cTDXTo6EEn4CjrNxtEirv/zTiP2hKi3c43mxCh5IYrkqRWdbs3w5K+xQBy/VS7azvU7qJcgA==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
-      '@tiptap/pm': 3.8.0
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
     dev: false
 
   /@tiptap/extension-code@2.26.4(@tiptap/core@2.26.4):
@@ -6246,30 +6256,30 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-code@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-OpHZTAF0x84xS0qP76VKPmEMdTEUJygBh2V5CWYPIS7M1Bnjo0xIBai9d6xzLmMlmlJwJhts1bOUPY49n7cHOA==}
+  /@tiptap/extension-code@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-Sho3xUIXIisthI5IoGG03HaX1x0yHhKw4VjM5xW7CWogOWqrHA+2WKBSckgB9VT5nE93NCfeJINGfNrorg0iaA==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-color@2.26.4(@tiptap/core@2.26.4)(@tiptap/extension-text-style@2.26.4):
-    resolution: {integrity: sha512-/r88vvIKp77qYhlZ1tDPNEb8yxwNQ7m/+1dRkg/lTbbdfMTM1m0RTRrUJGFsJL1EZhCbxuUo2OUCE+2XKTAu6A==}
+  /@tiptap/extension-color@2.27.3(@tiptap/core@2.26.4)(@tiptap/extension-text-style@2.27.3):
+    resolution: {integrity: sha512-+xHveJ8YfneusZIp87/8UW7VfdtCVgE5iN3JkTudC1TdYCnMqxbaIwQaGtsBH+UxinXhJSU9tcsD1P6QgKJSqg==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/extension-text-style': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
-      '@tiptap/extension-text-style': 2.26.4(@tiptap/core@2.26.4)
+      '@tiptap/extension-text-style': 2.27.3(@tiptap/core@2.26.4)
     dev: false
 
-  /@tiptap/extension-color@3.8.0(@tiptap/extension-text-style@3.8.0):
-    resolution: {integrity: sha512-r9HoY4WUlcnyIeyiGg/mJbitZ8N9v4Pz6jQJDHgLiJ1g33Fc7L7pfNIyri3+QP6axN2LD9CXZYEmyAcLK32Khw==}
+  /@tiptap/extension-color@3.35.2(@tiptap/extension-text-style@3.35.2):
+    resolution: {integrity: sha512-dagNFtxpB5bJppBxsUFp9M3JlOR5v6yobiWmypwO+iFonJGtVHm4alLuRQIlOu7sbukgLYS1UvhHZgo7zDB10Q==}
     peerDependencies:
-      '@tiptap/extension-text-style': ^3.8.0
+      '@tiptap/extension-text-style': 3.35.2
     dependencies:
-      '@tiptap/extension-text-style': 3.8.0(@tiptap/core@3.35.2)
+      '@tiptap/extension-text-style': 3.35.2(@tiptap/core@3.35.2)
     dev: false
 
   /@tiptap/extension-document@2.26.4(@tiptap/core@2.26.4):
@@ -6280,24 +6290,24 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-document@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-DvydmbLtrIz2h9ADPKf7k4ZUinXDXErGVQVUTMK4ASlopm8BqMl+f8kfVT0PHIyWtLQ0lZ/09KHe3vfE0/TsMQ==}
+  /@tiptap/extension-document@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-6AcnXLNrpYuW/xe3JBlbznfnEO8T2gkmkFXm8e8v2MLFIgfE6f8IoRJ0/LGTU7HhePKdlTIdzENSZ1Q1qhjKyg==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-dropcursor@3.8.0(@tiptap/extensions@3.8.0):
-    resolution: {integrity: sha512-/71aSSZwbzi8HbIpL/OuscNxkY9PLY4m4oBsSwSScsF5X9bggkqrvizITrzuNNsCK2sDoAQJPTSxyr1OhOzpgQ==}
+  /@tiptap/extension-dropcursor@3.35.2(@tiptap/extensions@3.35.2):
+    resolution: {integrity: sha512-+hk7fREsNa5I3Hxu+F5c+cXlA9iogONk+rNa2w0q7Qha+R0uDgd9VHzWXeqaB+516HF0mKLuY0XzudNXC/THKA==}
     peerDependencies:
-      '@tiptap/extensions': ^3.8.0
+      '@tiptap/extensions': 3.35.2
     dependencies:
-      '@tiptap/extensions': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
+      '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-floating-menu@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-ah9qfzZJbWTGz698lBLk7a0kRbDmPsS3yovzilS2FBMSBfKyoslThGHstIT9FHcvTNwlK9+pnPt2P8nJn8Ncmw==}
+  /@tiptap/extension-floating-menu@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-4Be2efRPxLqZT0QB/IStVdVR1wP+FVPQxw/7qJ+xRk+m7EX45LVO0hvRdMK9aMO8Yd8JK2Wh9V3DbCN6cZ89vw==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6321,22 +6331,22 @@ packages:
     dev: false
     optional: true
 
-  /@tiptap/extension-font-size@3.0.0-next.3(@tiptap/core@3.35.2)(@tiptap/extension-text-style@3.8.0):
+  /@tiptap/extension-font-size@3.0.0-next.3(@tiptap/core@3.35.2)(@tiptap/extension-text-style@3.35.2):
     resolution: {integrity: sha512-JmmrCboLvDH4HG1nOAMkiwmeFluliXaeEh5+RDxOofuzxsHjSYVJpNP846eLtMnjkUAxjvh7tBz7GTjATm3OuQ==}
     peerDependencies:
       '@tiptap/core': ^3.0.0-next.3
       '@tiptap/extension-text-style': ^3.0.0-next.3
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
-      '@tiptap/extension-text-style': 3.8.0(@tiptap/core@3.35.2)
+      '@tiptap/extension-text-style': 3.35.2(@tiptap/core@3.35.2)
     dev: false
 
-  /@tiptap/extension-gapcursor@3.8.0(@tiptap/extensions@3.8.0):
-    resolution: {integrity: sha512-we7y3gciJ+7KlDNGiZjZ4cRWxWPmkj/pmsJmgNygLVuYnSAJfrMq3TgkukN2WFSowEikTxk/PeFB2V4BGwczQA==}
+  /@tiptap/extension-gapcursor@3.35.2(@tiptap/extensions@3.35.2):
+    resolution: {integrity: sha512-VQqd6DDnhWeg3o+5yCJzVwFB8yEyqTjOTnr3Ma+CacF8YmsDFFMFQkpujcXCy2LL3YvirmW32lYbAnBC5g30sQ==}
     peerDependencies:
-      '@tiptap/extensions': ^3.8.0
+      '@tiptap/extensions': 3.35.2
     dependencies:
-      '@tiptap/extensions': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
+      '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
   /@tiptap/extension-hard-break@2.26.4(@tiptap/core@2.26.4):
@@ -6347,12 +6357,12 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-hard-break@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-DXhLmYoGtYOm+8u3DDT5n1ikATQU3ur2ZGeAD9278C4y7ox6ERX6QD3QJRH6DfxpylwlO6X/QRPfVLCq/G6o8w==}
+  /@tiptap/extension-hard-break@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-73LTy2KobM9sMRESmjX98y8roCmNhLtQ6K7wc9Hr6vIsUx3eiUY8IN2KvCuiuDbIMHVzsvlyI8ikwOX12arcbA==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
   /@tiptap/extension-heading@2.26.4(@tiptap/core@2.26.4):
@@ -6363,12 +6373,12 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-heading@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-WS8iQtQVINP+uMJSn7PPWoeX/4YAJxA1zu9Xq9K3NE9Hsz1YyJPiA7LtDORW4BdY9y1bMV9K79sWCHKzbYNNAg==}
+  /@tiptap/extension-heading@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-8d1vlvYWFb70bEI0udMKUYMpo3HDoJhXLHgYXUCrfGSdP6IJWJGYHf6VCgSZR5qwFOks4BD8qQ2U7m9qoCNiUg==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
   /@tiptap/extension-highlight@2.26.4(@tiptap/core@2.26.4):
@@ -6379,8 +6389,8 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-history@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-Z9QBePNCES8wuEeorSrINLEhrlddfVQI2gx3BZJyjFdDiTSI4bX5Iai5k/azbbBUgzJIzsPOjibqcIJTqmBcfw==}
+  /@tiptap/extension-history@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-btT7Teg9xtWbv9q6uc38aIQbZsbMhgNu1NGLf7nLf7Vqzm+GRCpRF5EzlF9RpwEPtC2j1bxrDzpy427Su1qF7w==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6389,10 +6399,10 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-history@3.8.0(@tiptap/extensions@3.35.2):
-    resolution: {integrity: sha512-myy1PCz81zCxbn/kTE5Fr21crVvSSBou3ie9jQvuOPn9zgHGjhz0pLeqrl17kJyrxtmxLCnSLqCPkKq8bZaeXg==}
+  /@tiptap/extension-history@3.35.2(@tiptap/extensions@3.35.2):
+    resolution: {integrity: sha512-ZH2Aw1B65I6Rv3hWRkqCFclnXR+vIPma2vpIUwa0QCKe+9SvlSApldvXV0wLzmqabOahGwq50S4gWUHdcei2Vw==}
     peerDependencies:
-      '@tiptap/extensions': ^3.8.0
+      '@tiptap/extensions': 3.35.2
     dependencies:
       '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
@@ -6407,28 +6417,28 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-horizontal-rule@3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0):
-    resolution: {integrity: sha512-asCSFYE6cq4eit5Fel3NV4xwnSQ3xkSGbaWWrBXr6xmCDJhbCdZnGO+eHQs5Gr8GdShJxke2DLYbR+BtGx/O3Q==}
+  /@tiptap/extension-horizontal-rule@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-/MdHcSstsVQssg5PMm+DowEoak/fFx5+H6SJag8QBIvdpoXj1qo4lfaA0dXBtKanxkPrUwij+HVSzRSQXwxxeQ==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
-      '@tiptap/pm': 3.8.0
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
     dev: false
 
-  /@tiptap/extension-image@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-cS5M+CbjhXBjaYPhNK9QQ/T9gMyxdwAWTzkKuKlXgpQhVPj43RJhhx9HP5vrPCYLvgiVRys5n99+61JHD8LbqA==}
+  /@tiptap/extension-image@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-YCOxC+UOFisHVpowPc3UmUtJDV9tjKJLeHKef3DZ6h1ixOnp2LStuhy2ohcSjISg1mZlYrx+/GoYottjwj7pww==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-image@3.8.0(@tiptap/core@3.35.2):
-    resolution: {integrity: sha512-1hj+OuvaesMMiaIKSjwZAbwbYdkXwkNf9ztiWQlD/aBrGi3WZsFBtfoVtz3RaRWX5JTyGPzn1CTDj9j4AP/LSw==}
+  /@tiptap/extension-image@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-hVquKEgsKPaRU+ySu+GoEH6FYZrQ5BjT7TXQiWQWuSXFYg4G19wKUj9y4FyH0VrefUQ9HVoUphCLUdIZPGLvrw==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
@@ -6441,45 +6451,34 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-italic@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-LrhZ3sKDvn5MKCTrvJz1dEGe7Oc33Cb5Go7SQPVLvwVO8BWI51ouEQ2piHPCu5AOWR7KaxkTiBCsROTQMKDXhA==}
+  /@tiptap/extension-italic@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-YwYqP23v/5+vwvIqWndu50RiU/ICBSuR0J+UAi+U8PxthqVXxOgDwF4Bq6DoyfnRrP8ijHSD79ph7NgQ5NX1KQ==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-link@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-FaoWLFvx79WTZU/EK5WcaSzre1xEkq0GyeMru/hEgwJW1sF5QSOji5jPA72UBophNv4P02okKvlTJLNmmHmUDA==}
+  /@tiptap/extension-link@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-0KF+iweOlegWjsRDJO7EZL1bmmcghNmjPbcSvvyeF19Lh7Nit44dYV0w1JCDvweRRAXECYFXpxZTcIvSf0fEng==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
       '@tiptap/pm': 2.26.4
-      linkifyjs: 4.3.2
+      linkifyjs: 4.4.0
     dev: false
 
-  /@tiptap/extension-link@3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
-    resolution: {integrity: sha512-S9SQbVCnTk+CAWFoliri0jLMBrhLUg+9sHR6jc+fCmKih3OpHsugksvsym5XU0pl9R6a7JuSmwveAs2A1MCyXw==}
+  /@tiptap/extension-link@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-3IL7lo1GBskwsoSyyAFDXLnAEYrbwnWgi3w+J/5h6hpXYgGXk4Pp+um5qLf4zJSfKZFKeF48iEvA7FhFO6pRtQ==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
-      linkifyjs: 4.3.2
-    dev: false
-
-  /@tiptap/extension-link@3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0):
-    resolution: {integrity: sha512-S9SQbVCnTk+CAWFoliri0jLMBrhLUg+9sHR6jc+fCmKih3OpHsugksvsym5XU0pl9R6a7JuSmwveAs2A1MCyXw==}
-    peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
-    dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
-      '@tiptap/pm': 3.8.0
-      linkifyjs: 4.3.2
+      linkifyjs: 4.4.0
     dev: false
 
   /@tiptap/extension-list-item@2.26.4(@tiptap/core@2.26.4):
@@ -6490,27 +6489,27 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-list-item@3.8.0(@tiptap/extension-list@3.8.0):
-    resolution: {integrity: sha512-VvKkI9TWioyqBlsFA7TStyOvZkG9f5CUIkLRdF68JP3nVHCQ2/Dv5PGEBscqiqOIo/9N8qHo3S0aqShiDN1VWQ==}
+  /@tiptap/extension-list-item@3.35.2(@tiptap/extension-list@3.35.2):
+    resolution: {integrity: sha512-KCi3ltV/YEtwp3AFVm/zdCXjm+GmCKIq51IQQ+U8X3WpsCFeUiswUcxYzMQ8xchlGHA1pXFbAj1ezZ/AFF+LkQ==}
     peerDependencies:
-      '@tiptap/extension-list': ^3.8.0
+      '@tiptap/extension-list': 3.35.2
     dependencies:
-      '@tiptap/extension-list': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-list-keymap@3.8.0(@tiptap/extension-list@3.8.0):
-    resolution: {integrity: sha512-XNFoOy9smJsEGgYmLIKKPoGL86ktIWqhOslaKs7bzqDIsr6l4WaOMhF5DzmoRDmmKFC3ehS2wqUJwqbErOT5/g==}
+  /@tiptap/extension-list-keymap@3.35.2(@tiptap/extension-list@3.35.2):
+    resolution: {integrity: sha512-wSwgSPxeXvVaHbF/MNplMVgbHCqompW6/Gs491NoNGnKheTf1fE3KUjWN5yoK5YaGOvsnhjXQFJPo7yjVrP5KQ==}
     peerDependencies:
-      '@tiptap/extension-list': ^3.8.0
+      '@tiptap/extension-list': 3.35.2
     dependencies:
-      '@tiptap/extension-list': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-list@3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
-    resolution: {integrity: sha512-L4BFuMqoC87rprHaHoyoXQDc3eOrpz0OuBMEMrtrmB/3pYlxVVcwcD//Q9hzDnv4v8Fn5lH/dfHGjRcBAWskpg==}
+  /@tiptap/extension-list@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-QRHRHt3/DedhIgH03r1u66P6FbW80Ok7mDLDBfVvTMG/WHdtJcns5F0pCfkp1mhS6djBjpMBunWT2B/x5/zXUw==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
@@ -6524,12 +6523,12 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-ordered-list@3.8.0(@tiptap/extension-list@3.8.0):
-    resolution: {integrity: sha512-uLIWximPbrnEdN4K3BgxApdFxm2NvbH91ABlIybSZAjw72JNNPqfMaNcz3Pt5Md65fr5QfRdk+wpGSTnEEFbAg==}
+  /@tiptap/extension-ordered-list@3.35.2(@tiptap/extension-list@3.35.2):
+    resolution: {integrity: sha512-oq7ZPEepVvuSxCjdgguYRWcIQhIPjaDeLqv/jPQTOOF1Ko+HtRfQevs+4mL9+Afcjs0foNYiMEbb/yYlERRs7A==}
     peerDependencies:
-      '@tiptap/extension-list': ^3.8.0
+      '@tiptap/extension-list': 3.35.2
     dependencies:
-      '@tiptap/extension-list': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
   /@tiptap/extension-paragraph@2.26.4(@tiptap/core@2.26.4):
@@ -6540,16 +6539,16 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-paragraph@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-P26pfA9pJw1FeHZCrPAvNwoJ90oGB+Rm8oeHdaZhrjpi1DlFN6mrCGDi7J4tc8aUVMg643HutPaz0oKGmCt6eA==}
+  /@tiptap/extension-paragraph@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-vV8LbapkldJUcDeqhZ3j1J5hcjqwZC3QWh2dkRDY3EWWIQ1E/AxIy/P3egSl4/bUL4NGH2hgpf+lbtAPxTBxug==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-placeholder@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-hhBV4t4nojCA4Gyk6k/nPDGg8OuxPjdmtQJUo6Rj0YcSZ2qYdfUTpyfULeFSld85uyuLnQ7H2wSNKoSEpGuQmw==}
+  /@tiptap/extension-placeholder@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-t71nSCWVLVnS4QxNmZsdaqgerypVxcYVSwBDCqNvPuGLgmj665gy6sOJ+MGjGgvAaFvKb+QiDS6Lb5GoP8iM3w==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6558,10 +6557,10 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-placeholder@3.8.0(@tiptap/extensions@3.35.2):
-    resolution: {integrity: sha512-e6sc/0f0aTLsw+r0j02kqGOrGr+753lMvgr07qSkCfNqIrmEdpCe7NS8RQlI3prUTI46+oJeYY+qtY/DcbffdA==}
+  /@tiptap/extension-placeholder@3.35.2(@tiptap/extensions@3.35.2):
+    resolution: {integrity: sha512-9DJ7uLv4QQT83KF1iNjoYSjv/raMDliwC4ifYoilFCsAmn+B6grS5Xlb0rgjkjjyQbB9N1GIw2YQri+INuVLLA==}
     peerDependencies:
-      '@tiptap/extensions': ^3.8.0
+      '@tiptap/extensions': 3.35.2
     dependencies:
       '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
@@ -6574,64 +6573,64 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-strike@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-LRj6HOzol9NqK5Zo7DjdbOasIbNtU1ur2tiZcPybcJT3kBuV6tfH8DetxoZKOOlsL6VWrH8KFHnRG+ISDsd5Cw==}
+  /@tiptap/extension-strike@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-lDdhjOIUuCEYbSEZp6O0IbqI7N0HXTlY4ttFCB93u8z1hEBdyv0AF0UIJ9YDYHecpgxT5g80nEdcpr4hF9vp1w==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-table-cell@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-HLdgbeBmvoHdb5iuykCLBGiHZdPGwJIpnACUS0fn0uG9MRiLkKX7EcYxNvpTNGtyWDDm46zv9edO0zx/44/ETg==}
-    peerDependencies:
-      '@tiptap/core': ^2.7.0
-    dependencies:
-      '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
-    dev: false
-
-  /@tiptap/extension-table-cell@3.8.0(@tiptap/extension-table@3.8.0):
-    resolution: {integrity: sha512-TdptbaeWIbuepsGGSBpQfNPcGhh0p9CkulIaxHfPdrBrbnfLCa+0is2xOFKHgppn9lK3t1jHZaUmfxssAFGl7Q==}
-    peerDependencies:
-      '@tiptap/extension-table': ^3.8.0
-    dependencies:
-      '@tiptap/extension-table': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
-    dev: false
-
-  /@tiptap/extension-table-header@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-xrsE6su4LxpVCcVBBQm3okY6NE9IJ9VQhldioigV0ACd5yVeOuS2ff0B0DpKvOwCFM2wLfwL6ZN5tl9ELQ/71g==}
+  /@tiptap/extension-table-cell@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-f697x9RDiva8EFZvLBxEp6Nx6sY5KRbHdNMhbCnqC1PrkRKNCTOib9ddWpqIERzs3HhmqZWL7XCPzvE/t8C+IQ==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-table-header@3.8.0(@tiptap/extension-table@3.8.0):
-    resolution: {integrity: sha512-ZsP6rK7QCdswgn07a8KIwFNVIbGaxhChCUK/VTCNzQDZ+xcHr+bGrD9GJdrlOlR/XM9dVOBEd95FNjcE5XX0Gg==}
+  /@tiptap/extension-table-cell@3.35.2(@tiptap/extension-table@3.35.2):
+    resolution: {integrity: sha512-59X17GnJglIq4X/QIUAKxK5yrGex0oODLFoG/iYMITjV/b4nnCR7U4MVwylRljqucFhNZIE+aMiEbaFr2XoOOQ==}
     peerDependencies:
-      '@tiptap/extension-table': ^3.8.0
+      '@tiptap/extension-table': 3.35.2
     dependencies:
-      '@tiptap/extension-table': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-table': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-table-row@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-FOhs9UcRvev3va20hcoyK7Wnzq/Yb+h5+KW9qsstKcK+UQ1QWfVCtuLzJF/dTup0CDQ2lBTUrArgd5fFcZKTAw==}
+  /@tiptap/extension-table-header@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-x//GuYJlTzM3GavsDxBRDjGHMY9bbnmglQ0EAPVwQM5QHXpjwKzZN7wvDMM/RwxmxzYWd6Z+Fp7Zk8RYckpzhg==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-table-row@3.8.0(@tiptap/extension-table@3.8.0):
-    resolution: {integrity: sha512-vkLHOA5GOBzaKUrTU0GypIxSAYmeCUKYexMPbSwd2blkcssYhOXZrBfuyTZPVZPg+hY9BZVRcpdHajHdzDUqng==}
+  /@tiptap/extension-table-header@3.35.2(@tiptap/extension-table@3.35.2):
+    resolution: {integrity: sha512-2GvrvA/WvHTq0cOo3gzC+FDTKMTSJUm78glvvXuYrBUUNI5gXUbSTgXRw3ITktzuZfF3xJrbf2y5/S1tdoFfqQ==}
     peerDependencies:
-      '@tiptap/extension-table': ^3.8.0
+      '@tiptap/extension-table': 3.35.2
     dependencies:
-      '@tiptap/extension-table': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-table': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-table@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
-    resolution: {integrity: sha512-KdIpm2VUM+Q/msDthRANQxyUZfcwW1p6EFmBNY2aL/BicdbwbZIGJVeO0MRFBFW65GqqN30hfhpSTsHsHd8m3Q==}
+  /@tiptap/extension-table-row@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-0ekXiw6aAESlcrKFmI90ar/j7XJmfdxeJEDeGZuMwOAQs+qq5RAB7ug5WPCZjG0Kqa+Kyxzb1jMw9pSkuTYp+w==}
+    peerDependencies:
+      '@tiptap/core': ^2.7.0
+    dependencies:
+      '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
+    dev: false
+
+  /@tiptap/extension-table-row@3.35.2(@tiptap/extension-table@3.35.2):
+    resolution: {integrity: sha512-MahQv+T7bH/f4Y0Wdg2VOeAsCb3WHswoBfXU1PsaCQ8odoc2Gusv+NDwo2PlAzXbFXlbjgjUHsLs7WGiup5ScA==}
+    peerDependencies:
+      '@tiptap/extension-table': 3.35.2
+    dependencies:
+      '@tiptap/extension-table': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+    dev: false
+
+  /@tiptap/extension-table@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4):
+    resolution: {integrity: sha512-xBDaT/ixkmrHKuCUlJNbzRolxjf0fFkHxybyeqfcGNDbVwOb6pOGZly6mGjBG1TXrx3U37y0jmFpwW6WU1zokA==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
@@ -6640,11 +6639,11 @@ packages:
       '@tiptap/pm': 2.26.4
     dev: false
 
-  /@tiptap/extension-table@3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
-    resolution: {integrity: sha512-Rc21EXHrdXy7zbqLrMRdqYcfbIhMJA/c/KbkeNPuUnVU8e7fUvQ9cqAjKSsa0bZb0b9kwBAEBUQTEGB7xNHHrw==}
+  /@tiptap/extension-table@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
+    resolution: {integrity: sha512-90RMDL/+15hW5smau5AJhe+CTa1qsZOujJSUcD1fbadLX7sM2zUVW+u/IpPo3eR/0PN9GOZsjRNK4QiNlSfvQA==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
@@ -6668,34 +6667,34 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-text-align@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-cWWWzXEPMGMBnUtCqwEcjAo/j6QOVXJJB3zpyDXjqbzRipA4F1ZlDeH3bykwtPYEFgajodWDPQKulgP0ft82vw==}
+  /@tiptap/extension-text-align@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-1gUN+rdCkuYDePfY8/AixiftkXZDqDN1czZS+e5QIZCNcYnFPIIVu4qurE9kaE0NYo46/RPhPERFBQAbK+dWFw==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-text-align@3.8.0(@tiptap/core@3.35.2):
-    resolution: {integrity: sha512-Qw0RsPDfv1kI2La7CIYO4M2LLY8BqJvSuGKo+x1Zi4X2SC2ezbempr7HOu1jmVy0De8Udyym1ji9SlsG84MFmw==}
+  /@tiptap/extension-text-align@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-wFAMCbWvawGB9hwa1uSqsF/bgq8CMTHvozwzO/0AqMCcrvccM2MXf3BrWumud/JzYhm8Bb2xAaadKVvhpclLKg==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-text-style@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-+7bxvgu4C2+NkUSOQ8x25Mwulk7qTbm4Ck+uoYWxTFsj27FvtvaMx65GcQDAC9tNPLtcYumWTRP/T7zsfG1Y/Q==}
+  /@tiptap/extension-text-style@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-Z4ZKju7vA2vUCeWVgEWERHvnln6XtgEMcb29xW8i25dSrw5Qefn/b+ym7JPkaMvjWbbQ+5VtECiaEYdL3rRH6Q==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-text-style@3.8.0(@tiptap/core@3.35.2):
-    resolution: {integrity: sha512-P0eCsmisyL/1X/IqyEhpUatsT4VLL64XpNOjTGzmCML9olQX3+Wa8OPjbvv/bQrRLBC8BZzz/CsTlcFEjg3Wdw==}
+  /@tiptap/extension-text-style@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-hHu3ICkASNIQF8qxtd1L5mBXfZmLqDShcEY5T1AUnVVZwT7sWRGlv640C8qaVfdX07/YFDwWi4PgRP0HLR+F2A==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
@@ -6708,36 +6707,28 @@ packages:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-text@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-Q1iktk5f6LcK9EbwEYj+rpXm18RpZ6uWOLlDLOhuXLL8AqYs0otgBypv9k3K0xS50anDeN9wrxAlC+8xggnQjA==}
+  /@tiptap/extension-text@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-b9aehUvpjOidl0OmzIMmoGQt1NSEBCtfHE553b6t19Z0WWUI5UGhUyeVz7FSqK02w446nb+e5V9ukA4fd1QXew==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
     dev: false
 
-  /@tiptap/extension-underline@2.26.4(@tiptap/core@2.26.4):
-    resolution: {integrity: sha512-Xhdk+BxXcweWEN/H/I78KpvHruq1qh4PXgsb/1Xhk3aL6SJCoY7BebRXgEce504gkef/Rl2/VZXdxT+vahyiXQ==}
+  /@tiptap/extension-underline@2.27.3(@tiptap/core@2.26.4):
+    resolution: {integrity: sha512-9qc6WtfF7j+gwlbz7ChmwjPqDRF8T2vbHMrZLoWERAez2pOi9VfRG7lj437sc1v9LPT31FlWyIkaTDTGqYMPWA==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
     dev: false
 
-  /@tiptap/extension-underline@3.8.0(@tiptap/core@3.35.2):
-    resolution: {integrity: sha512-2PAkRUXNX/LcYDDf5ASShyDsmwYTCQjdqx8/9e4qflB69YUDEaKNN/PsgwJPSK21/fL2dfe49tf0Kud0rF5LMQ==}
+  /@tiptap/extension-underline@3.35.2(@tiptap/core@3.35.2):
+    resolution: {integrity: sha512-/3p6AKKRhUR2fm5QgfrdqQr9JlZXtelMmsa4LOLWue3HvHV41hHoffryTwgNvBD+e5C1tecOsJmYkSqK4+ptvQ==}
     peerDependencies:
-      '@tiptap/core': ^3.8.0
+      '@tiptap/core': 3.35.2
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
-    dev: false
-
-  /@tiptap/extension-underline@3.8.0(@tiptap/core@3.8.0):
-    resolution: {integrity: sha512-2PAkRUXNX/LcYDDf5ASShyDsmwYTCQjdqx8/9e4qflB69YUDEaKNN/PsgwJPSK21/fL2dfe49tf0Kud0rF5LMQ==}
-    peerDependencies:
-      '@tiptap/core': ^3.8.0
-    dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
     dev: false
 
   /@tiptap/extensions@3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2):
@@ -6748,16 +6739,6 @@ packages:
     dependencies:
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
-    dev: false
-
-  /@tiptap/extensions@3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0):
-    resolution: {integrity: sha512-Zz0Tl8JrSAvGUhn9XUqMGOeofzuAVaHFfO44kdKk7X6DeYHjpFY9FdDPUjmhWyoq9BsX0iG7sXmIguFgBvXdTQ==}
-    peerDependencies:
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
-    dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
-      '@tiptap/pm': 3.8.0
     dev: false
 
   /@tiptap/pm@2.26.4:
@@ -6778,9 +6759,9 @@ packages:
       prosemirror-schema-list: 1.5.1
       prosemirror-state: 1.4.4
       prosemirror-tables: 1.8.1
-      prosemirror-trailing-node: 3.0.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.3)
+      prosemirror-trailing-node: 3.0.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4)
       prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /@tiptap/pm@3.35.2:
@@ -6801,84 +6782,61 @@ packages:
       prosemirror-view: 1.44.4
     dev: false
 
-  /@tiptap/pm@3.8.0:
-    resolution: {integrity: sha512-+HjQTpgz9OZMWpg1DRw5j7KXDc+Ea9FQjFKo8cu+HgwfQMmqmJQEMVFO+bwxZrAU7qfaB2Tc4RNHDI8a+8CBAQ==}
+  /@tiptap/starter-kit@3.35.2:
+    resolution: {integrity: sha512-sz/S0n/R5/C/+KEFjTKpUyxDcYFlkdCkWpVGsoLYooeBeeRdh4OSmW6eK6X8CGuB/FkmhecKncJUYGkNha3EMQ==}
     dependencies:
-      prosemirror-changeset: 2.3.1
-      prosemirror-collab: 1.3.1
-      prosemirror-commands: 1.7.1
-      prosemirror-dropcursor: 1.8.2
-      prosemirror-gapcursor: 1.4.0
-      prosemirror-history: 1.4.1
-      prosemirror-inputrules: 1.5.1
-      prosemirror-keymap: 1.2.3
-      prosemirror-markdown: 1.13.2
-      prosemirror-menu: 1.2.5
-      prosemirror-model: 1.25.4
-      prosemirror-schema-basic: 1.2.4
-      prosemirror-schema-list: 1.5.1
-      prosemirror-state: 1.4.4
-      prosemirror-tables: 1.8.1
-      prosemirror-trailing-node: 3.0.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.3)
-      prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
+      '@tiptap/extension-blockquote': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-bold': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-bullet-list': 3.35.2(@tiptap/extension-list@3.35.2)
+      '@tiptap/extension-code': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-code-block': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-document': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-dropcursor': 3.35.2(@tiptap/extensions@3.35.2)
+      '@tiptap/extension-gapcursor': 3.35.2(@tiptap/extensions@3.35.2)
+      '@tiptap/extension-hard-break': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-heading': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-horizontal-rule': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-italic': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-link': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/extension-list-item': 3.35.2(@tiptap/extension-list@3.35.2)
+      '@tiptap/extension-list-keymap': 3.35.2(@tiptap/extension-list@3.35.2)
+      '@tiptap/extension-ordered-list': 3.35.2(@tiptap/extension-list@3.35.2)
+      '@tiptap/extension-paragraph': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-strike': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-text': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extension-underline': 3.35.2(@tiptap/core@3.35.2)
+      '@tiptap/extensions': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
+      '@tiptap/pm': 3.35.2
     dev: false
 
-  /@tiptap/starter-kit@3.8.0:
-    resolution: {integrity: sha512-v79kOzGdbn9ZPJts97+/+mF6AHr4P/ivUl4FviC16hBMuP8hub2cOyECUYVn3mxoAKUpELZwppFRWB/+A90H+g==}
-    dependencies:
-      '@tiptap/core': 3.8.0(@tiptap/pm@3.8.0)
-      '@tiptap/extension-blockquote': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-bold': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-bullet-list': 3.8.0(@tiptap/extension-list@3.8.0)
-      '@tiptap/extension-code': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-code-block': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
-      '@tiptap/extension-document': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-dropcursor': 3.8.0(@tiptap/extensions@3.8.0)
-      '@tiptap/extension-gapcursor': 3.8.0(@tiptap/extensions@3.8.0)
-      '@tiptap/extension-hard-break': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-heading': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-horizontal-rule': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
-      '@tiptap/extension-italic': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-link': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
-      '@tiptap/extension-list': 3.8.0(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
-      '@tiptap/extension-list-item': 3.8.0(@tiptap/extension-list@3.8.0)
-      '@tiptap/extension-list-keymap': 3.8.0(@tiptap/extension-list@3.8.0)
-      '@tiptap/extension-ordered-list': 3.8.0(@tiptap/extension-list@3.8.0)
-      '@tiptap/extension-paragraph': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-strike': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-text': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extension-underline': 3.8.0(@tiptap/core@3.8.0)
-      '@tiptap/extensions': 3.8.0(@tiptap/core@3.8.0)(@tiptap/pm@3.8.0)
-      '@tiptap/pm': 3.8.0
-    dev: false
-
-  /@tiptap/vue-3@2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)(vue@3.5.22):
-    resolution: {integrity: sha512-/+y7j5E69feR+4aOaQWN/kzTYYhhAqwSI25LZM4MmUQZi2dXWz6QLLMkJLADzmPg1lSX47vxmObGfEqhwMpbLA==}
+  /@tiptap/vue-3@2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)(vue@3.5.47):
+    resolution: {integrity: sha512-7j1lJl+QpYNb5VRMzHiLJqjGpFOq2KNoIiA48idTjo3UFK9mMvRtwnyv1hp+iRt7N8kc3A8C20ojvSDoWn8xJA==}
     peerDependencies:
       '@tiptap/core': ^2.7.0
       '@tiptap/pm': ^2.7.0
       vue: ^3.0.0
     dependencies:
       '@tiptap/core': 2.26.4(@tiptap/pm@2.26.4)
-      '@tiptap/extension-bubble-menu': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
-      '@tiptap/extension-floating-menu': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-bubble-menu': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-floating-menu': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/pm': 2.26.4
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
-  /@tiptap/vue-3@3.8.0(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)(vue@3.5.22):
-    resolution: {integrity: sha512-oEk3xDBRngbRR5vKn/CYHfUO6f45drDAWGsm9hgW2q/qWvWz3cUbojdw1JULKrV90NVYzwd3nFAwN62+wpataA==}
+  /@tiptap/vue-3@3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)(vue@3.5.47):
+    resolution: {integrity: sha512-byVuj3obloIBqBVbAx+1bXPIl0NCBvk1oa0MiFa4AYgW+pB+P2TZ8pyVeq63ItsEILXCjz3PHmpmeMOER+QLpA==}
     peerDependencies:
       '@floating-ui/dom': ^1.0.0
-      '@tiptap/core': ^3.8.0
-      '@tiptap/pm': ^3.8.0
+      '@tiptap/core': 3.35.2
+      '@tiptap/pm': 3.35.2
       vue: ^3.0.0
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@tiptap/core': 3.35.2(@tiptap/pm@3.35.2)
       '@tiptap/pm': 3.35.2
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     optionalDependencies:
       '@tiptap/extension-bubble-menu': 3.35.2(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
       '@tiptap/extension-floating-menu': 3.35.2(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.2)(@tiptap/pm@3.35.2)
@@ -7553,13 +7511,13 @@ packages:
     resolution: {integrity: sha512-WmoN8qaIAo7WTYWbAZuG8PYEhn5fkz7dZrqTBZ7dtt//lL2Gwms1IcnQ5yHqjDfX8Ft5j4YzDM23f87zBfDe9g==}
     dev: true
 
-  /@vee-validate/zod@4.15.1(vue@3.5.22)(zod@3.25.76):
+  /@vee-validate/zod@4.15.1(vue@3.5.47)(zod@3.25.76):
     resolution: {integrity: sha512-329Z4TDBE5Vx0FdbA8S4eR9iGCFFUNGbxjpQ20ff5b5wGueScjocUIx9JHPa79LTG06RnlUR4XogQsjN4tecKA==}
     peerDependencies:
       zod: ^3.24.0
     dependencies:
       type-fest: 4.41.0
-      vee-validate: 4.15.1(vue@3.5.22)
+      vee-validate: 4.15.1(vue@3.5.47)
       zod: 3.25.76
     transitivePeerDependencies:
       - vue
@@ -7570,7 +7528,7 @@ packages:
     engines: {node: '>= 20'}
     dev: false
 
-  /@vitejs/plugin-vue@5.2.4(vite@5.4.21)(vue@3.5.22):
+  /@vitejs/plugin-vue@5.2.4(vite@5.4.21)(vue@3.5.47):
     resolution: {integrity: sha512-7Yx/SXSOcQq5HiiV3orevHUFn+pmMB4cgbEkDYgnkUWb0WfeQ/wa2yFv6D5ICiCQOVpjA7vYDXrC7AGO8yjDHA==}
     engines: {node: ^18.0.0 || >=20.0.0}
     peerDependencies:
@@ -7578,7 +7536,7 @@ packages:
       vue: ^3.2.25
     dependencies:
       vite: 5.4.21(@types/node@20.19.23)(terser@5.46.0)
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: true
 
   /@vitest/coverage-v8@1.6.1(vitest@1.6.1):
@@ -7703,31 +7661,48 @@ packages:
       entities: 4.5.0
       estree-walker: 2.0.2
       source-map-js: 1.2.1
+    dev: true
+
+  /@vue/compiler-core@3.5.47:
+    resolution: {integrity: sha512-xbUKXtPx9xM48gdpGatozxMydqwwCxwa3N3HRH2bsDwlwgwVPPAY5Of7Zjn9tRuf1bQi9IrNEUvfriA7xYALhA==}
+    dependencies:
+      '@babel/parser': 7.29.19
+      '@vue/shared': 3.5.47
+      entities: 7.0.1
+      estree-walker: 2.0.2
+      source-map-js: 1.3.0
 
   /@vue/compiler-dom@3.5.22:
     resolution: {integrity: sha512-W8RknzUM1BLkypvdz10OVsGxnMAuSIZs9Wdx1vzA3mL5fNMN15rhrSCLiTm6blWeACwUwizzPVqGJgOGBEN/hA==}
     dependencies:
       '@vue/compiler-core': 3.5.22
       '@vue/shared': 3.5.22
+    dev: true
 
-  /@vue/compiler-sfc@3.5.22:
-    resolution: {integrity: sha512-tbTR1zKGce4Lj+JLzFXDq36K4vcSZbJ1RBu8FxcDv1IGRz//Dh2EBqksyGVypz3kXpshIfWKGOCcqpSbyGWRJQ==}
+  /@vue/compiler-dom@3.5.47:
+    resolution: {integrity: sha512-FSRyMXkIo+qfYNAUFpPipSvXzsbH7uQ2cIcNIk4/kpcSwoy2osIIrVyuPNG1vW6Anvf6kU8Oib+iYs2hBRoikA==}
     dependencies:
-      '@babel/parser': 7.28.5
-      '@vue/compiler-core': 3.5.22
-      '@vue/compiler-dom': 3.5.22
-      '@vue/compiler-ssr': 3.5.22
-      '@vue/shared': 3.5.22
+      '@vue/compiler-core': 3.5.47
+      '@vue/shared': 3.5.47
+
+  /@vue/compiler-sfc@3.5.47:
+    resolution: {integrity: sha512-T2DRi7JtfgcHcrs8Anx3nR04DXmNvyQ63H6zAWCgKSybqZJFlH+U1A6tMwapFrxJLZC7fklLDP8C9BxIuLnHLQ==}
+    dependencies:
+      '@babel/parser': 7.29.19
+      '@vue/compiler-core': 3.5.47
+      '@vue/compiler-dom': 3.5.47
+      '@vue/compiler-ssr': 3.5.47
+      '@vue/shared': 3.5.47
       estree-walker: 2.0.2
       magic-string: 0.30.21
-      postcss: 8.5.6
-      source-map-js: 1.2.1
+      postcss: 8.5.35
+      source-map-js: 1.3.0
 
-  /@vue/compiler-ssr@3.5.22:
-    resolution: {integrity: sha512-GdgyLvg4R+7T8Nk2Mlighx7XGxq/fJf9jaVofc3IL0EPesTE86cP/8DD1lT3h1JeZr2ySBvyqKQJgbS54IX1Ww==}
+  /@vue/compiler-ssr@3.5.47:
+    resolution: {integrity: sha512-7Ck+2eIkftCCw/07GaGJhPoH5UB2GLmP4XQz5BjyVyuL0CEKw0WQvLVb0iTdhMsSdcvcWfKTC+/Tf/NJGOa27w==}
     dependencies:
-      '@vue/compiler-dom': 3.5.22
-      '@vue/shared': 3.5.22
+      '@vue/compiler-dom': 3.5.47
+      '@vue/shared': 3.5.47
 
   /@vue/compiler-vue2@2.7.16:
     resolution: {integrity: sha512-qYC3Psj9S/mfu9uVi5WvNZIzq+xnXMhOwbTFKKDD7b1lhpnn71jXSFdTQ+WsIEk0ONCd7VV2IMm7ONl6tbQ86A==}
@@ -7793,9 +7768,9 @@ packages:
         optional: true
     dependencies:
       '@volar/language-core': 2.4.15
-      '@vue/compiler-dom': 3.5.22
+      '@vue/compiler-dom': 3.5.47
       '@vue/compiler-vue2': 2.7.16
-      '@vue/shared': 3.5.22
+      '@vue/shared': 3.5.47
       alien-signals: 1.0.13
       minimatch: 9.0.5
       muggle-string: 0.4.1
@@ -7803,36 +7778,38 @@ packages:
       typescript: 5.9.3
     dev: true
 
-  /@vue/reactivity@3.5.22:
-    resolution: {integrity: sha512-f2Wux4v/Z2pqc9+4SmgZC1p73Z53fyD90NFWXiX9AKVnVBEvLFOWCEgJD3GdGnlxPZt01PSlfmLqbLYzY/Fw4A==}
+  /@vue/reactivity@3.5.47:
+    resolution: {integrity: sha512-6iuspHOyn9yenqhwELQiOeBa+JX3bpLVadwg8cwNkslqcOJZHuSUsbF7EUw92nV4ifKjZzF78EQnLThHwOnfAA==}
     dependencies:
-      '@vue/shared': 3.5.22
+      '@vue/shared': 3.5.47
 
-  /@vue/runtime-core@3.5.22:
-    resolution: {integrity: sha512-EHo4W/eiYeAzRTN5PCextDUZ0dMs9I8mQ2Fy+OkzvRPUYQEyK9yAjbasrMCXbLNhF7P0OUyivLjIy0yc6VrLJQ==}
+  /@vue/runtime-core@3.5.47:
+    resolution: {integrity: sha512-hd5oji/0YlB14d4kLvma8nj9q0ltYuWLS9Oi7IBNdqhNTPNxzmMRi4iRfI6X7I6uf6a7GtD7PZYdGZb/9fvixw==}
     dependencies:
-      '@vue/reactivity': 3.5.22
-      '@vue/shared': 3.5.22
+      '@vue/reactivity': 3.5.47
+      '@vue/shared': 3.5.47
 
-  /@vue/runtime-dom@3.5.22:
-    resolution: {integrity: sha512-Av60jsryAkI023PlN7LsqrfPvwfxOd2yAwtReCjeuugTJTkgrksYJJstg1e12qle0NarkfhfFu1ox2D+cQotww==}
+  /@vue/runtime-dom@3.5.47:
+    resolution: {integrity: sha512-uESQlsglAWF40lkSuO9Ymto+NCagWP1DbLpZpMvXNCV+AADqxuH5aaxJruy//Yuy0Vt2th/25PYcEawPl3YnBw==}
     dependencies:
-      '@vue/reactivity': 3.5.22
-      '@vue/runtime-core': 3.5.22
-      '@vue/shared': 3.5.22
-      csstype: 3.1.3
+      '@vue/reactivity': 3.5.47
+      '@vue/runtime-core': 3.5.47
+      '@vue/shared': 3.5.47
+      csstype: 3.2.4
 
-  /@vue/server-renderer@3.5.22(vue@3.5.22):
-    resolution: {integrity: sha512-gXjo+ao0oHYTSswF+a3KRHZ1WszxIqO7u6XwNHqcqb9JfyIL/pbWrrh/xLv7jeDqla9u+LK7yfZKHih1e1RKAQ==}
-    peerDependencies:
-      vue: 3.5.22
+  /@vue/server-renderer@3.5.47:
+    resolution: {integrity: sha512-WoHtOIi0msvWk85150TcCEWdKfeEcPO2wo8yQ0lWi1UWiNjiVWi+5ZKYhO4gHe4D5Nb0uBVBzZJOtJfS+JAstA==}
     dependencies:
-      '@vue/compiler-ssr': 3.5.22
-      '@vue/shared': 3.5.22
-      vue: 3.5.22(typescript@5.9.3)
+      '@vue/compiler-ssr': 3.5.47
+      '@vue/runtime-dom': 3.5.47
+      '@vue/shared': 3.5.47
 
   /@vue/shared@3.5.22:
     resolution: {integrity: sha512-F4yc6palwq3TT0u+FYf0Ns4Tfl9GRFURDN2gWG7L1ecIaS/4fCIuFOjMTnCyjsu/OK6vaDKLCrGAa+KvvH+h4w==}
+    dev: true
+
+  /@vue/shared@3.5.47:
+    resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
   /@vue/test-utils@2.4.6:
     resolution: {integrity: sha512-FMxEjOpYNYiFe0GkaHsnJPXFHxQ6m4t8vI/ElPGpMWxZKpmRvQ33OIrvRXemy6yha03RxhOlQuy+gZMC3CQSow==}
@@ -7841,13 +7818,13 @@ packages:
       vue-component-type-helpers: 2.2.12
     dev: true
 
-  /@vueuse/core@10.11.1(vue@3.5.22):
+  /@vueuse/core@10.11.1(vue@3.5.47):
     resolution: {integrity: sha512-guoy26JQktXPcz+0n3GukWIy/JDNKti9v6VEMu6kV2sYBsWuGiTU8OWdg+ADfUbHg3/3DlqySDe7JmdHrktiww==}
     dependencies:
       '@types/web-bluetooth': 0.0.20
       '@vueuse/metadata': 10.11.1
-      '@vueuse/shared': 10.11.1(vue@3.5.22)
-      vue-demi: 0.14.10(vue@3.5.22)
+      '@vueuse/shared': 10.11.1(vue@3.5.47)
+      vue-demi: 0.14.10(vue@3.5.47)
     transitivePeerDependencies:
       - '@vue/composition-api'
       - vue
@@ -7859,23 +7836,23 @@ packages:
       '@types/web-bluetooth': 0.0.21
       '@vueuse/metadata': 12.8.2
       '@vueuse/shared': 12.8.2(typescript@5.9.3)
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - typescript
     dev: false
 
-  /@vueuse/core@13.9.0(vue@3.5.22):
+  /@vueuse/core@13.9.0(vue@3.5.47):
     resolution: {integrity: sha512-ts3regBQyURfCE2BcytLqzm8+MmLlo5Ln/KLoxDVcsZ2gzIwVNnQpQOL/UKV8alUqjSZOlpFZcRNsLRqj+OzyA==}
     peerDependencies:
       vue: ^3.5.0
     dependencies:
       '@types/web-bluetooth': 0.0.21
       '@vueuse/metadata': 13.9.0
-      '@vueuse/shared': 13.9.0(vue@3.5.22)
-      vue: 3.5.22(typescript@5.9.3)
+      '@vueuse/shared': 13.9.0(vue@3.5.47)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
-  /@vueuse/core@15.0.0(vue@3.5.22):
+  /@vueuse/core@15.0.0(vue@3.5.47):
     resolution: {integrity: sha512-Zv67h5mrk7YHDJsRObx+DXaCBz6RKBUpxqLesJ+3xZNPG6yuQs7ja7kg3veFrrouYLWAqydQ7CwGEbLVxB43Ng==}
     engines: {node: '>=22'}
     peerDependencies:
@@ -7883,8 +7860,8 @@ packages:
     dependencies:
       '@types/web-bluetooth': 0.0.21
       '@vueuse/metadata': 15.0.0
-      '@vueuse/shared': 15.0.0(vue@3.5.22)
-      vue: 3.5.22(typescript@5.9.3)
+      '@vueuse/shared': 15.0.0(vue@3.5.47)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /@vueuse/metadata@10.11.1:
@@ -7904,10 +7881,10 @@ packages:
     engines: {node: '>=22'}
     dev: false
 
-  /@vueuse/shared@10.11.1(vue@3.5.22):
+  /@vueuse/shared@10.11.1(vue@3.5.47):
     resolution: {integrity: sha512-LHpC8711VFZlDaYUXEBbFBCQ7GS3dVU9mjOhhMhXP6txTV4EhYQg/KGnQuvt/sPAtoUKq7VVUnL6mVtFoL42sA==}
     dependencies:
-      vue-demi: 0.14.10(vue@3.5.22)
+      vue-demi: 0.14.10(vue@3.5.47)
     transitivePeerDependencies:
       - '@vue/composition-api'
       - vue
@@ -7916,26 +7893,26 @@ packages:
   /@vueuse/shared@12.8.2(typescript@5.9.3):
     resolution: {integrity: sha512-dznP38YzxZoNloI0qpEfpkms8knDtaoQ6Y/sfS0L7Yki4zh40LFHEhur0odJC6xTHG5dxWVPiUWBXn+wCG2s5w==}
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - typescript
     dev: false
 
-  /@vueuse/shared@13.9.0(vue@3.5.22):
+  /@vueuse/shared@13.9.0(vue@3.5.47):
     resolution: {integrity: sha512-e89uuTLMh0U5cZ9iDpEI2senqPGfbPRTHM/0AaQkcxnpqjkZqDYP8rpfm7edOz8s+pOCOROEy1PIveSW8+fL5g==}
     peerDependencies:
       vue: ^3.5.0
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
-  /@vueuse/shared@15.0.0(vue@3.5.22):
+  /@vueuse/shared@15.0.0(vue@3.5.47):
     resolution: {integrity: sha512-vbNXhGrbV53xPOMSyOzMHQRvhMgZf7oNDw2RChUetVxwTIEkInQ1joZ9JbT0G3z2n2AJNjvmCWeM9ySYrnvogA==}
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.5.0
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /abbrev@1.1.1:
@@ -8031,7 +8008,7 @@ packages:
     resolution: {integrity: sha512-7yM+cTmyRLeNIXwt4Vj+mrrJgVQ9RMIW5WO0ydoLoYkewIvsMcvUmqS4j2RJTUXaF1HphwmSKUMQ/HypNRGOmA==}
     engines: {node: '>=18'}
     peerDependencies:
-      zod: ^4.6.7
+      zod: ^3.25.76 || ^4.1.8
     dependencies:
       '@ai-sdk/gateway': 3.0.66(zod@3.25.76)
       '@ai-sdk/provider': 3.0.8
@@ -8326,14 +8303,15 @@ packages:
     dependencies:
       possible-typed-array-names: 1.1.0
 
-  /axios@1.12.2:
-    resolution: {integrity: sha512-vMJzPewAlRyOgxV2dU0Cuz2O8zzzx9VYtbJOaBgXFeLc4IV/Eg50n4LowmehOOR61S8ZMpc2K5Sa7g6A4jfkUw==}
+  /axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
     dependencies:
-      follow-redirects: 1.15.11
-      form-data: 4.0.4
-      proxy-from-env: 1.1.0
+      follow-redirects: 1.16.3
+      form-data: 4.0.7
+      https-proxy-agent: 5.0.1
     transitivePeerDependencies:
       - debug
+      - supports-color
     dev: false
 
   /b4a@1.8.0:
@@ -9342,8 +9320,8 @@ packages:
       rrweb-cssom: 0.8.0
     dev: true
 
-  /csstype@3.1.3:
-    resolution: {integrity: sha512-M1uQkMl8rQK/szD0LNhtqxIPLpimGm8sOBwU7lLnCpSbTyY3yeU1Vc7l4KT5zT4s/yOxHH5O7tIuuLOCnLADRw==}
+  /csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
   /data-urls@5.0.0:
     resolution: {integrity: sha512-ZYP5VBHshaDAiVZxjbRVcFJpc+4xGgT0bK3vzy1HLN8jTO975HEbuYzZJcHoQEY5K1a0z8YayJkyVETa08eNTg==}
@@ -9471,8 +9449,8 @@ packages:
       object-keys: 1.1.1
     dev: true
 
-  /defu@6.1.4:
-    resolution: {integrity: sha512-mEQCMmwJu317oSz8CwdIOdwf3xMif1ttiM8LTufzc3g6kR+9Pe236twL8j3IYT1F7GfRgGcW6MWxzZjLIkuHIg==}
+  /defu@6.1.7:
+    resolution: {integrity: sha512-7z22QmUWiQ/2d0KkdYmANbRUVABpZ9SNYyH5vx6PZ+nE5bcC0l7uFvEfHlyld/HcGBFTL536ClDt3DEcSlEJAQ==}
     dev: false
 
   /delayed-stream@1.0.0:
@@ -9573,8 +9551,8 @@ packages:
     dev: false
     optional: true
 
-  /dompurify@3.3.0:
-    resolution: {integrity: sha512-r+f6MYR1gGN1eJv0TVQbhA7if/U7P87cdPl3HN5rikqaBSBxLiCb/b9O+2eG0cxz0ghyU+mU1QkbsOwERMYlWQ==}
+  /dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
     optionalDependencies:
       '@types/trusted-types': 2.0.7
     dev: false
@@ -9767,18 +9745,18 @@ packages:
     resolution: {integrity: sha512-uR9fQz2A5gviIOJueAb53QLIG6TnKByiRDREx3qSw1lNNt1shbwkMd6Is4VvZiJMvSadFtIq4GjmvDpp5HaNbw==}
     dev: true
 
-  /element-plus@2.14.9(vue@3.5.22):
+  /element-plus@2.14.9(vue@3.5.47):
     resolution: {integrity: sha512-ugBD9sxCQNLNhqzQLB2xdtkqGAE395pJ/p8ck8wzKS490lAf6OfANOuZN3+n97fFA7DfTgn/8W+p74e9IIMUYQ==}
     peerDependencies:
       vue: ^3.3.7
     dependencies:
       '@ctrl/tinycolor': 4.3.2
-      '@element-plus/icons-vue': 2.3.2(vue@3.5.22)
+      '@element-plus/icons-vue': 2.3.2(vue@3.5.47)
       '@floating-ui/dom': 1.8.0
       '@popperjs/core': /@sxzz/popperjs-es@2.11.8
       '@types/lodash': 4.17.28
       '@types/lodash-es': 4.17.12
-      '@vueuse/core': 15.0.0(vue@3.5.22)
+      '@vueuse/core': 15.0.0(vue@3.5.47)
       async-validator: 4.2.5
       dayjs: 1.11.23
       lodash: 4.18.1
@@ -9786,11 +9764,11 @@ packages:
       lodash-unified: 1.0.3(@types/lodash-es@4.17.12)(lodash-es@4.18.1)(lodash@4.18.1)
       memoize-one: 6.0.0
       normalize-wheel-es: 1.2.0
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
       vue-component-type-helpers: 3.4.1
     dev: false
 
-  /element-tiptap@2.2.1(element-plus@2.14.9)(vue@3.5.22):
+  /element-tiptap@2.2.1(element-plus@2.14.9)(vue@3.5.47):
     resolution: {integrity: sha512-c3Glh9SXniiCqVdyX211aK+Tjg97R3sm0X4YKv1EqV5LUSnIRvUbKjvgzZ6XfJgJKmseDmAQIR9qT4YW/23eRQ==}
     peerDependencies:
       element-plus: '>= 2.0.0'
@@ -9802,39 +9780,39 @@ packages:
       '@tiptap/extension-bold': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-bubble-menu': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-bullet-list': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-character-count': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-character-count': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-code': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-code-block': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
-      '@tiptap/extension-color': 2.26.4(@tiptap/core@2.26.4)(@tiptap/extension-text-style@2.26.4)
+      '@tiptap/extension-color': 2.27.3(@tiptap/core@2.26.4)(@tiptap/extension-text-style@2.27.3)
       '@tiptap/extension-document': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-hard-break': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-heading': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-highlight': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-history': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-history': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-horizontal-rule': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
-      '@tiptap/extension-image': 2.26.4(@tiptap/core@2.26.4)
+      '@tiptap/extension-image': 2.27.3(@tiptap/core@2.26.4)
       '@tiptap/extension-italic': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-link': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-link': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-list-item': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-ordered-list': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-paragraph': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-placeholder': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-placeholder': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-strike': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-table': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
-      '@tiptap/extension-table-cell': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-table-header': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-table-row': 2.26.4(@tiptap/core@2.26.4)
+      '@tiptap/extension-table': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
+      '@tiptap/extension-table-cell': 2.27.3(@tiptap/core@2.26.4)
+      '@tiptap/extension-table-header': 2.27.3(@tiptap/core@2.26.4)
+      '@tiptap/extension-table-row': 2.27.3(@tiptap/core@2.26.4)
       '@tiptap/extension-task-item': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)
       '@tiptap/extension-task-list': 2.26.4(@tiptap/core@2.26.4)
       '@tiptap/extension-text': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-text-align': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-text-style': 2.26.4(@tiptap/core@2.26.4)
-      '@tiptap/extension-underline': 2.26.4(@tiptap/core@2.26.4)
+      '@tiptap/extension-text-align': 2.27.3(@tiptap/core@2.26.4)
+      '@tiptap/extension-text-style': 2.27.3(@tiptap/core@2.26.4)
+      '@tiptap/extension-underline': 2.27.3(@tiptap/core@2.26.4)
       '@tiptap/pm': 2.26.4
-      '@tiptap/vue-3': 2.26.4(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)(vue@3.5.22)
+      '@tiptap/vue-3': 2.27.3(@tiptap/core@2.26.4)(@tiptap/pm@2.26.4)(vue@3.5.47)
       core-js: 3.46.0
-      element-plus: 2.14.9(vue@3.5.22)
-      vue: 3.5.22(typescript@5.9.3)
+      element-plus: 2.14.9(vue@3.5.47)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /embla-carousel-reactive-utils@8.6.0(embla-carousel@8.6.0):
@@ -9845,14 +9823,14 @@ packages:
       embla-carousel: 8.6.0
     dev: false
 
-  /embla-carousel-vue@8.6.0(vue@3.5.22):
+  /embla-carousel-vue@8.6.0(vue@3.5.47):
     resolution: {integrity: sha512-v8UO5UsyLocZnu/LbfQA7Dn2QHuZKurJY93VUmZYP//QRWoCWOsionmvLLAlibkET3pGPs7++03VhJKbWD7vhQ==}
     peerDependencies:
       vue: ^3.2.37
     dependencies:
       embla-carousel: 8.6.0
       embla-carousel-reactive-utils: 8.6.0(embla-carousel@8.6.0)
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /embla-carousel@8.6.0:
@@ -9898,14 +9876,14 @@ packages:
       once: 1.4.0
     dev: false
 
-  /engine.io-client@6.6.4:
-    resolution: {integrity: sha512-+kjUJnZGwzewFDw951CDWcwj35vMNf2fcj7xQWOctq1F2i1jkDdVvdFG9kM/BEChymCH36KgjnW0NsL58JYRxw==}
+  /engine.io-client@6.6.9:
+    resolution: {integrity: sha512-SW56tqPLLcpG30Jgq0wWmVrV7RPNmREu7H4u0OAxU8XBcuZW8QAZdILWX/tJlX1QrfzhbSU5Zdk5QQEuwuTqOQ==}
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@5.5.0)
       engine.io-parser: 5.2.3
       ws: 8.23.2
-      xmlhttprequest-ssl: 2.1.2
+      xmlhttprequest-ssl: 2.1.3
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -9944,6 +9922,10 @@ packages:
     resolution: {integrity: sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g==}
     engines: {node: '>=0.12'}
     dev: true
+
+  /entities@7.0.1:
+    resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
+    engines: {node: '>=0.12'}
 
   /env-paths@2.2.1:
     resolution: {integrity: sha512-+h1lkLKhZMTYjog1VEpJNG7NZJWcuc2DDk/qsqSTRRCOXiLjeQ1d1/udrUGhqMxUgAlwKNZ0cf2uqan5GLuS2A==}
@@ -10863,8 +10845,8 @@ packages:
     resolution: {integrity: sha512-GRnmB5gPyJpAhTQdSZTSp9uaPSvl09KoYcMQtsB9rQoOmzs9dH6ffeccH+Z+cv6P68Hu5bC6JjRh4Ah/mHSNRw==}
     dev: false
 
-  /follow-redirects@1.15.11:
-    resolution: {integrity: sha512-deG2P0JfjrTxl50XGCDyfI97ZGVCxIpfKYmfyrQ54n5FO/0gfIES8C/Psl6kWVDolizcaaxZJnTS0QSMxvnsBQ==}
+  /follow-redirects@1.16.3:
+    resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
     engines: {node: '>=4.0'}
     peerDependencies:
       debug: '*'
@@ -10895,6 +10877,18 @@ packages:
       es-set-tostringtag: 2.1.0
       hasown: 2.0.2
       mime-types: 2.1.35
+    dev: true
+
+  /form-data@4.0.7:
+    resolution: {integrity: sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==}
+    engines: {node: '>= 6'}
+    dependencies:
+      asynckit: 0.4.0
+      combined-stream: 1.0.8
+      es-set-tostringtag: 2.1.0
+      hasown: 2.0.4
+      mime-types: 2.1.35
+    dev: false
 
   /formidable@2.1.5:
     resolution: {integrity: sha512-Oz5Hwvwak/DCaXVVUtPn4oLMLLy1CdclLKO1LFgU7XzDpVMUU5UjlSLpGMocyQNNk8F6IJW9M/YdooSn2MRI+Q==}
@@ -11286,7 +11280,6 @@ packages:
     engines: {node: '>= 0.4'}
     dependencies:
       function-bind: 1.1.2
-    dev: true
 
   /he@1.2.0:
     resolution: {integrity: sha512-F/1DnUGPopORZi0ni+CvrCgHQ5FyEAHRLSApuYWMmrbSwoN2Mn/7k+Gl38gJnR7yyDZk6WLXwiGod1JOWNDKGw==}
@@ -12604,8 +12597,8 @@ packages:
       uc.micro: 2.1.0
     dev: false
 
-  /linkifyjs@4.3.2:
-    resolution: {integrity: sha512-NT1CJtq3hHIreOianA8aSXn6Cw0JzYOuDQbOrSPe7gqFnCpKP++MQe3ODgO3oh2GJFORkAAdqredOa60z63GbA==}
+  /linkifyjs@4.4.0:
+    resolution: {integrity: sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA==}
     dev: false
 
   /lint-staged@17.0.7:
@@ -12666,7 +12659,7 @@ packages:
     resolution: {integrity: sha512-WK9qSozxXOD7ZJQlpSqOT+om2ZfcT4yO+03FuzAHD0wF6S0l0090LRPDx3vhTTLZ8cFKpBn+IOcVXK6qOcIlfQ==}
     peerDependencies:
       '@types/lodash-es': '*'
-      lodash: ^4.18.1
+      lodash: '*'
       lodash-es: '*'
     dependencies:
       '@types/lodash-es': 4.17.12
@@ -12761,6 +12754,10 @@ packages:
     resolution: {integrity: sha512-xfBaXQd9ryd9dlSDvnvI0lvxfLJlYAZzXomUYzLKtUeOQvOP5piqAWuGtrhWeqaXK9hhoM/iyJc5AV+XfsX3HQ==}
     dev: false
 
+  /lodash@4.17.23:
+    resolution: {integrity: sha512-LgVTMpQtIopCi79SJeDiP0TfWi5CNEc/L/aRdTh3yIvmZXTnheWpKjSZhnvMl8iXbC1tFg9gdHHDMLoV7CnG+w==}
+    dev: true
+
   /lodash@4.18.1:
     resolution: {integrity: sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==}
 
@@ -12813,12 +12810,12 @@ packages:
     dependencies:
       yallist: 4.0.0
 
-  /lucide-vue-next@0.363.0(vue@3.5.22):
+  /lucide-vue-next@0.363.0(vue@3.5.47):
     resolution: {integrity: sha512-dc5KgrXhCPMEzKz6voDVvxXkwEr7n+Q4b7qLyS2e3DTlH9GMFydS4fHoSvpZR/a5M7i1EOpFI8/BA8SPjAOwEQ==}
     peerDependencies:
       vue: '>=3.0.1'
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /magic-string@0.30.21:
@@ -13195,6 +13192,11 @@ packages:
 
   /nanoid@3.3.11:
     resolution: {integrity: sha512-N8SpfPUnUp1bK+PMYW8qSWdl9U+wwNWI4QKxOYDy9JAro3WMX7p2OeVRF9v+347pnakNevPmiHhNmZ2HbFA76w==}
+    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+    hasBin: true
+
+  /nanoid@3.3.20:
+    resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
@@ -13825,7 +13827,7 @@ packages:
     resolution: {integrity: sha512-udgsAY+fTnvv7kI7aaxbqwWNb0AHiB0qBO89PZKPkoTmGOgdbrHDKD+0B2X4uTfJ/FT1R09r9gTsjUjNJotuog==}
     engines: {node: '>=0.10.0'}
 
-  /pinia@2.3.1(typescript@5.9.3)(vue@3.5.22):
+  /pinia@2.3.1(typescript@5.9.3)(vue@3.5.47):
     resolution: {integrity: sha512-khUlZSwt9xXCaTbbxFYBKDc/bWAGWJjOgvxETwkTN7KRm66EeT1ZdZj6i2ceh9sP2Pzqsbc704r2yngBrxBVug==}
     peerDependencies:
       typescript: '>=4.4.4'
@@ -13836,8 +13838,8 @@ packages:
     dependencies:
       '@vue/devtools-api': 6.6.4
       typescript: 5.9.3
-      vue: 3.5.22(typescript@5.9.3)
-      vue-demi: 0.14.10(vue@3.5.22)
+      vue: 3.5.47(typescript@5.9.3)
+      vue-demi: 0.14.10(vue@3.5.47)
     transitivePeerDependencies:
       - '@vue/composition-api'
     dev: false
@@ -13949,6 +13951,14 @@ packages:
 
   /postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
+
+  /postcss@8.5.35:
+    resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
+    engines: {node: ^10 || ^12 || >=14}
+    dependencies:
+      nanoid: 3.3.20
+      picocolors: 1.1.1
+      source-map-js: 1.3.0
 
   /postcss@8.5.6:
     resolution: {integrity: sha512-3Ybi1tAuwAP9s0r1UQ2J4n5Y0G05bJkpUIO0/bI9MhwmD70S5aTWbXGBwxHrelT+XM1k6dM0pk+SwNkpTRN7Pg==}
@@ -14119,7 +14129,7 @@ packages:
     dependencies:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /prosemirror-dropcursor@1.8.4:
@@ -14136,7 +14146,7 @@ packages:
       prosemirror-keymap: 1.2.3
       prosemirror-model: 1.25.4
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /prosemirror-gapcursor@1.4.1:
@@ -14153,7 +14163,7 @@ packages:
     dependencies:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
       rope-sequence: 1.3.4
     dev: false
 
@@ -14243,7 +14253,7 @@ packages:
     dependencies:
       prosemirror-model: 1.25.4
       prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /prosemirror-tables@1.8.1:
@@ -14253,7 +14263,7 @@ packages:
       prosemirror-model: 1.25.4
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.10.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /prosemirror-tables@1.8.5:
@@ -14266,18 +14276,18 @@ packages:
       prosemirror-view: 1.44.4
     dev: false
 
-  /prosemirror-trailing-node@3.0.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.3):
+  /prosemirror-trailing-node@3.0.0(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.44.4):
     resolution: {integrity: sha512-xiun5/3q0w5eRnGYfNlW1uU9W6x5MoFKWwq/0TIRgt09lv7Hcser2QYV8t4muXbEr+Fwo0geYn79Xs4GKywrRQ==}
     peerDependencies:
       prosemirror-model: ^1.22.1
       prosemirror-state: ^1.4.2
-      prosemirror-view: ^1.33.8
+      prosemirror-view: ^1.44.4
     dependencies:
       '@remirror/core-constants': 3.0.0
       escape-string-regexp: 4.0.0
       prosemirror-model: 1.25.4
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.41.3
+      prosemirror-view: 1.44.4
     dev: false
 
   /prosemirror-transform@1.10.4:
@@ -14290,14 +14300,6 @@ packages:
     resolution: {integrity: sha512-vWI7Z5+bhUhc7Ntx4zLAUKKUMTMBEFtDXLU33fiWqOcyq3TMZhB0TRtQwWVVJPf45rGAB6DRxc26EJa+PaGdAA==}
     dependencies:
       prosemirror-model: 1.25.13
-    dev: false
-
-  /prosemirror-view@1.41.3:
-    resolution: {integrity: sha512-SqMiYMUQNNBP9kfPhLO8WXEk/fon47vc52FQsUiJzTBuyjKgEcoAwMyF04eQ4WZ2ArMn7+ReypYL60aKngbACQ==}
-    dependencies:
-      prosemirror-model: 1.25.4
-      prosemirror-state: 1.4.4
-      prosemirror-transform: 1.10.4
     dev: false
 
   /prosemirror-view@1.44.4:
@@ -14318,10 +14320,6 @@ packages:
     dependencies:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
-    dev: false
-
-  /proxy-from-env@1.1.0:
-    resolution: {integrity: sha512-D+zkORCbA9f1tdWRK0RaCR3GPv50cMxcrz4X8k5LTSUD1Dkw47mKJEZQNunItRTkWwgtaUSo1RVFRIG9ZXiFYg==}
     dev: false
 
   /psl@1.15.0:
@@ -14355,12 +14353,12 @@ packages:
     resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
     dev: true
 
-  /qrcode.vue@3.6.0(vue@3.5.22):
+  /qrcode.vue@3.6.0(vue@3.5.47):
     resolution: {integrity: sha512-vQcl2fyHYHMjDO1GguCldJxepq2izQjBkDEEu9NENgfVKP6mv/e2SU62WbqYHGwTgWXLhxZ1NCD1dAZKHQq1fg==}
     peerDependencies:
       vue: ^3.0.0
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /qs@6.14.0:
@@ -14385,23 +14383,23 @@ packages:
   /queue-microtask@1.2.3:
     resolution: {integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==}
 
-  /radix-vue@1.9.17(vue@3.5.22):
+  /radix-vue@1.9.17(vue@3.5.47):
     resolution: {integrity: sha512-mVCu7I2vXt1L2IUYHTt0sZMz7s1K2ZtqKeTIxG3yC5mMFfLBG4FtE1FDeRMpDd+Hhg/ybi9+iXmAP1ISREndoQ==}
     peerDependencies:
       vue: '>= 3.2.0'
     dependencies:
       '@floating-ui/dom': 1.7.4
-      '@floating-ui/vue': 1.1.9(vue@3.5.22)
+      '@floating-ui/vue': 1.1.9(vue@3.5.47)
       '@internationalized/date': 3.10.0
       '@internationalized/number': 3.6.5
-      '@tanstack/vue-virtual': 3.13.12(vue@3.5.22)
-      '@vueuse/core': 10.11.1(vue@3.5.22)
-      '@vueuse/shared': 10.11.1(vue@3.5.22)
+      '@tanstack/vue-virtual': 3.13.12(vue@3.5.47)
+      '@vueuse/core': 10.11.1(vue@3.5.47)
+      '@vueuse/shared': 10.11.1(vue@3.5.47)
       aria-hidden: 1.2.6
-      defu: 6.1.4
+      defu: 6.1.7
       fast-deep-equal: 3.1.3
       nanoid: 5.1.6
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - '@vue/composition-api'
     dev: false
@@ -14571,22 +14569,22 @@ packages:
       jsesc: 3.1.0
     dev: true
 
-  /reka-ui@2.6.0(typescript@5.9.3)(vue@3.5.22):
+  /reka-ui@2.6.0(typescript@5.9.3)(vue@3.5.47):
     resolution: {integrity: sha512-NrGMKrABD97l890mFS3TNUzB0BLUfbL3hh0NjcJRIUSUljb288bx3Mzo31nOyUcdiiW0HqFGXJwyCBh9cWgb0w==}
     peerDependencies:
       vue: '>= 3.2.0'
     dependencies:
       '@floating-ui/dom': 1.7.4
-      '@floating-ui/vue': 1.1.9(vue@3.5.22)
+      '@floating-ui/vue': 1.1.9(vue@3.5.47)
       '@internationalized/date': 3.10.0
       '@internationalized/number': 3.6.5
-      '@tanstack/vue-virtual': 3.13.12(vue@3.5.22)
+      '@tanstack/vue-virtual': 3.13.12(vue@3.5.47)
       '@vueuse/core': 12.8.2(typescript@5.9.3)
       '@vueuse/shared': 12.8.2(typescript@5.9.3)
       aria-hidden: 1.2.6
-      defu: 6.1.4
+      defu: 6.1.7
       ohash: 2.0.11
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - '@vue/composition-api'
       - typescript
@@ -15163,28 +15161,18 @@ packages:
       - utf-8-validate
     dev: false
 
-  /socket.io-client@4.8.3:
-    resolution: {integrity: sha512-uP0bpjWrjQmUt5DTHq9RuoCBdFJF10cdX9X+a368j/Ft0wmaVgxlrjvK3kjvgCODOMMOz9lcaRzxmso0bTWZ/g==}
+  /socket.io-client@4.8.4:
+    resolution: {integrity: sha512-7wjKAvVXYOJsbmUgkWbnhPD4bFpkqrUR0++XOjpGFmqDqsqV1CI93VTraeExLxpjxEqrWgFoSRZu1ihjLWfkAA==}
     engines: {node: '>=10.0.0'}
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@5.5.0)
-      engine.io-client: 6.6.4
-      socket.io-parser: 4.2.6
+      engine.io-client: 6.6.9
+      socket.io-parser: 4.2.7
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
-    dev: false
-
-  /socket.io-parser@4.2.6:
-    resolution: {integrity: sha512-asJqbVBDsBCJx0pTqw3WfesSY0iRX+2xzWEWzrpcH7L6fLzrhyF8WPI8UaeM4YCuDfpwA/cgsdugMsmtz8EJeg==}
-    engines: {node: '>=10.0.0'}
-    dependencies:
-      '@socket.io/component-emitter': 3.1.2
-      debug: 4.4.3(supports-color@5.5.0)
-    transitivePeerDependencies:
-      - supports-color
     dev: false
 
   /socket.io-parser@4.2.7:
@@ -15239,6 +15227,10 @@ packages:
   /source-map-js@1.2.1:
     resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
     engines: {node: '>=0.10.0'}
+
+  /source-map-js@1.3.0:
+    resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
+    engines: {node: '>=6.0.0'}
 
   /source-map-support@0.5.13:
     resolution: {integrity: sha512-SHSKFHadjVA5oR4PPqhtAVdcBWwRYVd6g6cAXnIbRiIwc2EhPrTuKUBdSLvlEKyIP3GCf89fltvcZiP9MMFA1w==}
@@ -15609,12 +15601,12 @@ packages:
     dev: false
     optional: true
 
-  /swrv@1.1.0(vue@3.5.22):
+  /swrv@1.1.0(vue@3.5.47):
     resolution: {integrity: sha512-pjllRDr2s0iTwiE5Isvip51dZGR7GjLH1gCSVyE8bQnbAx6xackXsFdojau+1O5u98yHF5V73HQGOFxKUXO9gQ==}
     peerDependencies:
       vue: '>=3.2.26 < 4'
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /symbol-tree@3.2.4:
@@ -16490,14 +16482,14 @@ packages:
     engines: {node: '>= 0.8'}
     dev: false
 
-  /vee-validate@4.15.1(vue@3.5.22):
+  /vee-validate@4.15.1(vue@3.5.47):
     resolution: {integrity: sha512-DkFsiTwEKau8VIxyZBGdO6tOudD+QoUBPuHj3e6QFqmbfCRj1ArmYWue9lEp6jLSWBIw4XPlDLjFIZNLdRAMSg==}
     peerDependencies:
       vue: ^3.4.26
     dependencies:
       '@vue/devtools-api': 7.7.7
       type-fest: 4.41.0
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /vite-node@1.6.1(@types/node@20.19.23)(terser@5.46.0):
@@ -16742,14 +16734,14 @@ packages:
     resolution: {integrity: sha512-/BpdSx+yCQGnCvecbyXdxHDkuk55/G3xwnC0GqY4gmQ3j+A+g8kzzgB4Nk/SINjqn6+waqw3EgbVF2QKExkRxQ==}
     dev: true
 
-  /vue-chartjs@5.3.3(chart.js@4.5.1)(vue@3.5.22):
+  /vue-chartjs@5.3.3(chart.js@4.5.1)(vue@3.5.47):
     resolution: {integrity: sha512-jqxtL8KZ6YJ5NTv6XzrzLS7osyegOi28UGNZW0h9OkDL7Sh1396ht4Dorh04aKrl2LiSalQ84WtqiG0RIJb0tA==}
     peerDependencies:
       chart.js: ^4.1.1
       vue: ^3.0.0-0 || ^2.7.0
     dependencies:
       chart.js: 4.5.1
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /vue-component-type-helpers@2.2.12:
@@ -16760,7 +16752,7 @@ packages:
     resolution: {integrity: sha512-kQnhP/qB9F6tWk3vzGXXXYFBbLSDn8KGM+V1TkxzCPJCdcXyArxKUpcJwFoUDUzJ6fnBoXlcxX+RYPeNupQeBg==}
     dev: false
 
-  /vue-demi@0.14.10(vue@3.5.22):
+  /vue-demi@0.14.10(vue@3.5.47):
     resolution: {integrity: sha512-nMZBOwuzabUO0nLgIcc6rycZEebF6eeUfaiQx9+WSk8e29IbLvPU9feI6tqW4kTo3hvoYAJkMh8n8D0fuISphg==}
     engines: {node: '>=12'}
     hasBin: true
@@ -16772,7 +16764,7 @@ packages:
       '@vue/composition-api':
         optional: true
     dependencies:
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /vue-eslint-parser@10.2.0(eslint@8.57.1):
@@ -16827,7 +16819,7 @@ packages:
       - supports-color
     dev: true
 
-  /vue-i18n@9.14.5(vue@3.5.22):
+  /vue-i18n@9.14.5(vue@3.5.47):
     resolution: {integrity: sha512-0jQ9Em3ymWngyiIkj0+c/k7WgaPO+TNzjKSNq9BvBQaKJECqn9cd9fL4tkDhB5G1QBskGl9YxxbDAhgbFtpe2g==}
     engines: {node: '>= 16'}
     peerDependencies:
@@ -16836,25 +16828,25 @@ packages:
       '@intlify/core-base': 9.14.5
       '@intlify/shared': 9.14.5
       '@vue/devtools-api': 6.6.4
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
-  /vue-recaptcha-v3@2.0.1(vue@3.5.22):
+  /vue-recaptcha-v3@2.0.1(vue@3.5.47):
     resolution: {integrity: sha512-isEDtOfHU4wWRrZZuxciAELtQmPOeEEdicPNa0f1AOyLPy3sCcBEcpFt+FOcO3RQv5unJ3Yn5NlsWtXv9rXqjg==}
     peerDependencies:
       vue: ^3.0.11
     dependencies:
       recaptcha-v3: 1.11.3
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
-  /vue-router@4.6.3(vue@3.5.22):
+  /vue-router@4.6.3(vue@3.5.47):
     resolution: {integrity: sha512-ARBedLm9YlbvQomnmq91Os7ck6efydTSpRP3nuOKCvgJOHNrhRoJDSKtee8kcL1Vf7nz6U+PMBL+hTvR3bTVQg==}
     peerDependencies:
       vue: ^3.5.0
     dependencies:
       '@vue/devtools-api': 6.6.4
-      vue: 3.5.22(typescript@5.9.3)
+      vue: 3.5.47(typescript@5.9.3)
     dev: false
 
   /vue-template-compiler@2.7.16:
@@ -16887,19 +16879,19 @@ packages:
       typescript: 5.9.3
     dev: true
 
-  /vue@3.5.22(typescript@5.9.3):
-    resolution: {integrity: sha512-toaZjQ3a/G/mYaLSbV+QsQhIdMo9x5rrqIpYRObsJ6T/J+RyCSFwN2LHNVH9v8uIcljDNa3QzPVdv3Y6b9hAJQ==}
+  /vue@3.5.47(typescript@5.9.3):
+    resolution: {integrity: sha512-eb2WX28Y895u9wSVVDXr5pvipHb3U8wSvYqoT5UUqG5idmNjT169BDnhigOfkEP+zI6nDVnhHqZgrERpJ90M0w==}
     peerDependencies:
       typescript: '*'
     peerDependenciesMeta:
       typescript:
         optional: true
     dependencies:
-      '@vue/compiler-dom': 3.5.22
-      '@vue/compiler-sfc': 3.5.22
-      '@vue/runtime-dom': 3.5.22
-      '@vue/server-renderer': 3.5.22(vue@3.5.22)
-      '@vue/shared': 3.5.22
+      '@vue/compiler-dom': 3.5.47
+      '@vue/compiler-sfc': 3.5.47
+      '@vue/runtime-dom': 3.5.47
+      '@vue/server-renderer': 3.5.47
+      '@vue/shared': 3.5.47
       typescript: 5.9.3
 
   /w3c-keyname@2.2.8:
@@ -17320,8 +17312,8 @@ packages:
   /xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
 
-  /xmlhttprequest-ssl@2.1.2:
-    resolution: {integrity: sha512-TEU+nJVUUnA4CYJFLvK5X9AOeH4KvDvhIfm0vV1GaQRtchnG0hgK5p8hw/xjv8cunWYCsiPCSDzObPyhEwq3KQ==}
+  /xmlhttprequest-ssl@2.1.3:
+    resolution: {integrity: sha512-M6UMVO8dVCAxBudZ02FsKGXXxp//bKBqockRsXq81w4jfpvJuODR/6ZusSFeKma+5ozKgH3zeUKWyytaAP9eAA==}
     engines: {node: '>=0.4.0'}
     dev: false
 

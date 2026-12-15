@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// DOMPurify 3.5 under happy-dom 14 keeps `onerror` and drops tags, which no browser does
+// (checked in Chromium). What is sanitised here is asserted against jsdom, which matches it.
 import { describe, it, expect } from 'vitest';
 import {
 	sanitizeHtml,
