@@ -27,6 +27,16 @@ describe('errorHandler', () => {
 		expect(res.body.message).toMatch(/demasiado grande/i);
 	});
 
+	it('mapea JSON mal formado (type entity.parse.failed) a 400', () => {
+		const err: any = new SyntaxError('Unexpected token n in JSON at position 1');
+		err.type = 'entity.parse.failed';
+		err.status = 400;
+		const res = mockRes();
+		errorHandler(err, { method: 'POST', originalUrl: '/api/mcp' } as any, res, (() => {}) as any);
+		expect(res.statusCode).toBe(400);
+		expect(res.body.message).toMatch(/json/i);
+	});
+
 	it('errores de validación conocidos → 400 con el mensaje', () => {
 		const res = mockRes();
 		errorHandler(new Error('Participant not found'), {} as any, res, (() => {}) as any);

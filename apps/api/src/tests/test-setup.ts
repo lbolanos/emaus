@@ -91,6 +91,7 @@ import { ParticipantAvailability } from '../entities/participantAvailability.ent
 import { RetreatMemoryPhoto } from '../entities/retreatMemoryPhoto.entity';
 import { RetreatMemorySong } from '../entities/retreatMemorySong.entity';
 import { ChatConversation } from '../entities/chatConversation.entity';
+import { ApiToken } from '../entities/apiToken.entity';
 
 const entities = [
 	Session,
@@ -164,6 +165,7 @@ const entities = [
 	RetreatMemoryPhoto,
 	RetreatMemorySong,
 	ChatConversation,
+	ApiToken,
 	SavedSegment,
 	MessageSequence,
 	SequenceStep,
@@ -362,6 +364,8 @@ export async function clearTestData() {
 	// Clear tables in dependency order (children before parents)
 	// This respects foreign key constraints
 	const clearOrder = [
+		// MCP tokens (specs/mcp-server): antes de users (FK CASCADE).
+		'api_token',
 		// WhatsApp inbox bridge: messages/read-state before their link.
 		'whatsapp_inbox_message',
 		'whatsapp_inbox_read_state',

@@ -238,6 +238,7 @@ vi.mock('lucide-vue-next', () => ({
 	Lock: { template: '<div data-icon="Lock" />' },
 	CreditCard: { template: '<div data-icon="CreditCard" />' },
 	Activity: { template: '<div data-icon="Activity" />' },
+	Bot: { template: '<div data-icon="Bot" />' },
 	KeyRound: { template: '<div data-icon="KeyRound" />' },
 	Heart: { template: '<div data-icon="Heart" />' },
 	UserPlus: { template: '<div data-icon="UserPlus" />' },

@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { describe, it, expect } from 'vitest';
 import { helpIndex, getHelpSectionByKey, getHelpTopicByKey, getHelpByRoute } from '../helpIndex';
 
@@ -100,6 +102,24 @@ describe('helpIndex', () => {
 			// HelpPanel carga `${sectionKey}.md`; el content debe apuntar al mismo archivo.
 			expect(s?.topics[0]?.content).toBe('minute-by-minute.md');
 			expect(getHelpByRoute('schedule-template')?.key).toBe('minute-by-minute');
+		});
+
+		// La ayuda de «Acceso desde Claude» (specs/mcp-server M4.3). Estuvo
+		// marcada como hecha sin que existiera la página: por eso la prueba
+		// mira también los archivos en disco, en los dos idiomas.
+		it('maps the claude-access route to its help section, and the page exists in both languages', () => {
+			const s = getHelpByRoute('claude-access');
+			expect(s?.key).toBe('claude-access');
+			expect(s?.topics[0]?.content).toBe('claude-access.md');
+			for (const locale of ['es', 'en']) {
+				const page = fs.readFileSync(path.resolve(__dirname, `../../docs/${locale}/claude-access.md`), 'utf8');
+				// Lo que un administrador necesita saber antes de conectar.
+				for (const heading of ['## ', 'token', 'https://emaus.cc/api/mcp']) {
+					expect(page.includes(heading), `${locale}: ${heading}`).toBe(true);
+				}
+				// Nunca por http: el token viajaría en claro.
+				expect(page).not.toContain('http://emaus.cc');
+			}
 		});
 	});
 

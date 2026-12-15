@@ -77,13 +77,22 @@ export class DomainAuditService {
 			const userAgent = event.userAgent ?? ctx?.userAgent ?? null;
 			// Writes from the offline-capable client (specs/offline-mode): keep when the
 			// action happened on the device apart from when it reached the server.
-			const metadata = ctx?.idempotencyKey
+			// MCP writes (specs/mcp-server D9) get stamped with the channel and
+			// the bearer token id, so the audit tells them apart from web writes.
+			let metadata = ctx?.idempotencyKey
 				? {
 						...(event.metadata ?? {}),
 						occurredAt: ctx.clientTime ?? null,
 						syncedFromOutbox: ctx.fromOutbox === true,
 					}
 				: event.metadata;
+			if (ctx?.channel === 'mcp') {
+				metadata = {
+					...(metadata ?? {}),
+					channel: 'mcp',
+					apiTokenId: ctx.apiTokenId ?? null,
+				};
+			}
 
 			// 1) Sink a DB
 			if (config.audit.dbEnabled) {
