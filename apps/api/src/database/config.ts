@@ -58,6 +58,7 @@ import { ServiceTeamMember } from '../entities/serviceTeamMember.entity';
 
 import { Session } from '../entities/session.entity';
 import { ChatConversation } from '../entities/chatConversation.entity';
+import { ApiToken } from '../entities/apiToken.entity';
 import { SantisimoSlot } from '../entities/santisimoSlot.entity';
 import { SantisimoSignup } from '../entities/santisimoSignup.entity';
 import { ParticipantAvailability } from '../entities/participantAvailability.entity';
@@ -155,6 +156,8 @@ export function createDatabaseConfig() {
 		ServiceTeamMember,
 		// Chat
 		ChatConversation,
+		// MCP: personal access tokens (specs/mcp-server)
+		ApiToken,
 		// Santisimo
 		SantisimoSlot,
 		SantisimoSignup,

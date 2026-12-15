@@ -25,6 +25,14 @@ export interface AuditContext {
 	idempotencyKey?: string | null;
 	clientTime?: string | null;
 	fromOutbox?: boolean;
+	/**
+	 * Origin channel of the write (specs/mcp-server D9): 'mcp' when the actor
+	 * authenticated with a bearer token, absent/'web' for the SPA. Together
+	 * with `apiTokenId` (which token did it) it lets the audit tell MCP writes
+	 * apart from web writes for the same user.
+	 */
+	channel?: 'web' | 'mcp';
+	apiTokenId?: string | null;
 }
 
 const als = new AsyncLocalStorage<AuditContext>();

@@ -505,7 +505,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, onUnmounted, watch } from 'vue';
-import { LogOut, Users, UtensilsCrossed, LayoutDashboard, ChevronLeft, Home, Ban, Bed, HandHeart, DollarSign, NotebookPen, Building, UsersRound, Salad, FileX, UserCheck, ShoppingBag, Pill, Shirt, UserCog, Table, Settings, Package, Globe, Briefcase, Search, X, ArrowRight, ChevronDown, Lock, CreditCard, Activity, KeyRound, Heart, UserPlus, UserCircle, MessageSquare, MessageCircle, Clock, ClipboardList, BookOpen, Plus, Edit as EditIcon, HelpCircle, Cross, User as UserIcon, Languages, DoorOpen, Trash2, Flag, Mail } from 'lucide-vue-next';
+import { LogOut, Users, UtensilsCrossed, LayoutDashboard, ChevronLeft, Home, Ban, Bed, HandHeart, DollarSign, NotebookPen, Building, UsersRound, Salad, FileX, UserCheck, ShoppingBag, Pill, Shirt, UserCog, Table, Settings, Package, Globe, Briefcase, Search, X, ArrowRight, ChevronDown, Lock, CreditCard, Activity, KeyRound, Heart, UserPlus, UserCircle, MessageSquare, MessageCircle, Clock, ClipboardList, BookOpen, Plus, Edit as EditIcon, HelpCircle, Cross, User as UserIcon, Languages, DoorOpen, Trash2, Flag, Mail, Bot } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/authStore';
 import { useReceptionStore } from '@/stores/receptionStore';
 import { useWaInboxStore } from '@/stores/waInboxStore';
@@ -1290,6 +1290,13 @@ const menuSections: MenuSection[] = [
         permission: 'superadmin'
       },
       {
+        name: 'claude-access',
+        routeName: 'claude-access',
+        icon: Bot,
+        requiresRetreat: false,
+        label: 'sidebar.settings.claudeAccess'
+      },
+      {
         name: 'change-password',
         routeName: 'change-password',
         icon: KeyRound,
@@ -1316,6 +1323,16 @@ const filteredMenuSections = computed(() => {
       if (item.name === 'role-management') {
         const hasUserManage = can.manage('user');
         if (!isSuperadmin && !hasUserManage) return false;
+      }
+
+      // MCP (specs/mcp-server, A1): superadmin o admin de algún retiro.
+      if (item.name === 'claude-access') {
+        const isAdminSomewhere =
+          isSuperadmin ||
+          (auth.userProfile?.roles ?? []).some(
+            (detail) => detail.role?.name === 'admin' && (detail.retreats?.length ?? 0) > 0,
+          );
+        if (!isAdminSomewhere) return false;
       }
 
       if (item.name === 'domain-audit' && !canReadDomainAudit.value) return false;

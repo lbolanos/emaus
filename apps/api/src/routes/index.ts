@@ -50,6 +50,7 @@ import preRetreatTaskTemplateRoutes from './preRetreatTaskTemplateRoutes';
 import retreatPreRetreatTaskRoutes from './retreatPreRetreatTaskRoutes';
 import retreatPreparationRoutes from './retreatPreparationRoutes';
 import shirtTypeRoutes from './shirtTypeRoutes';
+import apiTokenRoutes from './apiTokenRoutes';
 import letterRoutes from './letterRoutes';
 import letterWebhookRoutes from './letterWebhookRoutes';
 import { applyCsrfProtectionExcept } from '../middleware/routeCsrf';
@@ -103,6 +104,8 @@ router.use('/permission-overrides', permissionOverrideRoutes);
 router.use('/permission-inheritance', permissionInheritanceRoutes);
 router.use('/audit', auditRoutes);
 router.use('/domain-audit', domainAuditRoutes);
+// MCP tokens (specs/mcp-server): ANTES de shirtTypeRoutes (blanket gate).
+router.use('/api-tokens', apiTokenRoutes);
 router.use('/responsibilities', responsabilityRoutes);
 router.use('/retreat-responsibilities', retreatResponsabilityRoutes);
 router.use(retreatBedRoutes);

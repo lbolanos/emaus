@@ -562,6 +562,12 @@ const router = createRouter({
 					meta: { requiresRetreat: false },
 				},
 				{
+					path: 'settings/claude-access',
+					name: 'claude-access',
+					component: () => import('../views/ClaudeAccessView.vue'),
+					meta: { requiresRetreat: false, requiresAdmin: true },
+				},
+				{
 					path: 'retreats/:id/role-management',
 					name: 'role-management',
 					component: RetreatRoleManagementView,

@@ -24,6 +24,12 @@ function patternToRegex(pattern: string): RegExp {
  */
 export function applyCsrfProtectionExcept(router: Router, excludedPaths: string[]): void {
 	router.use((req, res, next) => {
+		// A bearer token carries no cookie: with no session there is no CSRF
+		// (specs/mcp-server D4). The condition is "authenticated by bearer"
+		// (bearerAuth already validated the token), never "sends a header".
+		if ((req as any).mcpAuth) {
+			return next();
+		}
 		const path = req.path;
 
 		// Si la ruta está en la lista de exclusiones, no aplicar CSRF

@@ -2,6 +2,7 @@ import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-
 import { TestDataFactory } from '../test-utils/testDataFactory';
 import { AppDataSource } from '@/data-source';
 import { DomainAuditLog } from '@/entities/domainAuditLog.entity';
+import { Responsability } from '@/entities/responsability.entity';
 import {
 	createResponsability,
 	updateResponsability,
@@ -87,6 +88,12 @@ describe('responsabilidades — auditoría de dominio', () => {
 		await assignResponsabilityToParticipant(resp.id, participant.id);
 		await assignResponsabilityToParticipant(resp.id, other.id);
 		await removeResponsabilityFromParticipant(resp.id, other.id);
+
+		// The assignee must really be gone from the column: save() skips
+		// undefined properties, so clearing with undefined answered 200 and
+		// left the participant assigned.
+		const afterRemove = await AppDataSource.getRepository(Responsability).findOneBy({ id: resp.id });
+		expect(afterRemove?.participantId).toBeNull();
 
 		const rows = await waitForLogs(
 			(r) => rowsOf(r, 'responsability.remove').length > 0,

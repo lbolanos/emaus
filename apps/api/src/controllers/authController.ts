@@ -3,6 +3,7 @@ import passport from 'passport';
 import { linkParticipantsToVerifiedUser } from '../services/authService';
 import { AppDataSource } from '../data-source';
 import { User } from '../entities/user.entity';
+import { revokeAllForUser } from '../services/apiTokenService';
 import { Role } from '../entities/role.entity';
 import { UserRole } from '../entities/userRole.entity';
 import { Participant } from '../entities/participant.entity';
@@ -516,6 +517,8 @@ export const changePassword = async (req: Request, res: Response, next: NextFunc
 		// contraseña se cambia por sospecha de robo, las sesiones del atacante
 		// deben morir de inmediato, no sobrevivir hasta el techo absoluto.
 		await revokeUserSessions(freshUser.id, req.sessionID);
+		// MCP (specs/mcp-server R6): personal tokens die with the password.
+		await revokeAllForUser(freshUser.id);
 
 		// Return appropriate success message based on whether user had a password before
 		const successMessage = userHadPassword
