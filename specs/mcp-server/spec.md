@@ -1,11 +1,12 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.5 (2026-12-14). Estado: **construido (M0-M6) y probado de extremo a
-> extremo sobre el bundle real**; el código llega a master con `MCP_ENABLED` apagado (D10) y el
-> encendido en producción espera A6 y el OK de Leonardo. Modo retroactivo desde v1.5: lo que
-> sigue dice lo que el sistema hace. v1.5 incorporó la revisión de seguridad (M6.1): R5
-> cerrada, R12 con formato de id, R17 por usuario, R25 sin caché, y el criterio 5 leído bajo
-> A1. v1.4 corrigió el criterio 12: con el interruptor apagado, el estado de tokens responde.
+> SDD spec — versión 1.6 (2026-12-14). Estado: **construido (M0-M6) y probado de extremo a
+> extremo sobre el bundle real**; en master. A6 está implementada y el encendido en
+> producción se hace con el runbook de `docs/features/mcp-server.md`. Modo retroactivo desde
+> v1.5: lo que sigue dice lo que el sistema hace. v1.6 cerró A6. v1.5 incorporó la revisión
+> de seguridad (M6.1): R5 cerrada, R12 con formato de id, R17 por usuario, R25 sin caché, y el
+> criterio 5 leído bajo A1.
+> v1.4 corrigió el criterio 12: con el interruptor apagado, el estado de tokens responde.
 > v1.3 cerró D3 con Leonardo.
 > v1.2 incorporó la verificación externa (`research.md` §5 y §10): fija el SDK, confirma el
 > transporte sin estado y reabrió D3. v1.1 cerró A1-A6 (A3: envío asistido por enlace de
@@ -126,6 +127,10 @@ rol, ni uno más**.
 - **A6 — Privacidad: se actualiza el aviso de privacidad y la pantalla de consentimiento dice
   con todas las letras que los datos de participantes pasan por Claude.** El texto lo cierra
   quien firma por la organización; bloquea el encendido en producción, no el desarrollo.
+  *Cerrada el 2026-12-14*: cuatro textos, en español y en inglés —el aviso (Terceros y Uso de
+  la información), el consentimiento del registro de caminantes y de servidores, y el aviso del
+  diálogo de crear token—; todos dicen que Claude consulta datos de participantes y que salud
+  y contactos de emergencia nunca se envían.
 
 ## Requerimientos
 

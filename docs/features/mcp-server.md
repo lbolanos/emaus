@@ -77,8 +77,9 @@ variables. **No se enciende sin el OK explícito de Leonardo**, y antes tienen q
 cosas:
 
 1. El aviso de privacidad y la pantalla de consentimiento ya dicen, con todas las letras, que
-   los datos de participantes pasan por Claude (decisión A6 de la spec); el texto lo cierra
-   quien firma por la organización.
+   los datos de participantes pasan por Claude (decisión A6 de la spec). Están desde el
+   2026-12-14, en los dos idiomas: el aviso (`/privacy`), el consentimiento del registro y el
+   aviso del diálogo de crear token. Si alguno deja de decirlo, una prueba del web falla.
 2. Hay un respaldo reciente de la base (el `backup-db.sh` de siempre).
 
 Pasos:

@@ -4,6 +4,11 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { shouldUseTransaction } from './transaction-policy';
 import { computeMigrationStats } from './migration-stats';
+import {
+	MigrationChainMissingError,
+	locateMigrationChain,
+	missingChainIsFatal,
+} from './migration-chain-location';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -322,47 +327,68 @@ export class ${this.camelize(timestamp)}${this.camelize(name)} implements Migrat
 	}
 
 	protected async getAllMigrations(): Promise<MigrationInfo[]> {
-		try {
-			const isProd = __filename.includes('/dist/');
-			const fileExtension = isProd ? '.js' : '.ts';
-			const migrationsDir = isProd
-				? this.migrationsPath.replace('/src/', '/dist/')
-				: this.migrationsPath;
-
-			const absolutePath = path.resolve(process.cwd(), migrationsDir);
-			if (!fs.existsSync(absolutePath)) {
-				console.warn(`Migrations directory not found: ${absolutePath}`);
-				return [];
-			}
-
-			const migrationFiles = fs
-				.readdirSync(absolutePath)
-				.filter((file: string) => file.endsWith(fileExtension))
-				.sort();
-
-			const migrations: MigrationInfo[] = [];
-			const matchRegex = new RegExp(`(\\d{14})_(.+)\\${fileExtension}$`);
-
-			for (const file of migrationFiles) {
-				const filePath = path.join(absolutePath, file);
-				const match = file.match(matchRegex);
-
-				if (match) {
-					const [, timestamp, name] = match;
-					migrations.push({
-						name: name.replace(/_/g, ' '),
-						timestamp,
-						fileName: file,
-						filePath,
-					});
-				}
-			}
-
-			return migrations;
-		} catch (error) {
-			console.warn(`Could not read migrations directory: ${(error as Error).message}`);
+		const isProd = __filename.includes('/dist/');
+		const fileExtension = isProd ? '.js' : '.ts';
+		const location = locateMigrationChain({
+			migrationsPath: this.migrationsPath,
+			fileDir: __dirname,
+			fromBundle: isProd,
+			cwd: process.cwd(),
+		});
+		if (!location.dir) {
+			await this.refuseToStartWithoutMigrations(location.tried);
 			return [];
 		}
+
+		let migrationFiles: string[];
+		try {
+			migrationFiles = fs.readdirSync(location.dir).filter((file: string) => file.endsWith(fileExtension)).sort();
+		} catch (error) {
+			// A folder that cannot be read is judged like a folder that is not there.
+			await this.refuseToStartWithoutMigrations([`${location.dir} (${(error as Error).message})`]);
+			return [];
+		}
+
+		const migrations: MigrationInfo[] = [];
+		const matchRegex = new RegExp(`(\\d{14})_(.+)\\${fileExtension}$`);
+
+		for (const file of migrationFiles) {
+			const filePath = path.join(location.dir, file);
+			const match = file.match(matchRegex);
+
+			if (match) {
+				const [, timestamp, name] = match;
+				migrations.push({
+					name: name.replace(/_/g, ' '),
+					timestamp,
+					fileName: file,
+					filePath,
+				});
+			}
+		}
+
+		// A folder with no migration in it is as good as no folder.
+		if (migrations.length === 0) {
+			await this.refuseToStartWithoutMigrations([location.dir]);
+		}
+
+		return migrations;
+	}
+
+	/**
+	 * Until 2026-12-14 a missing chain was logged and taken as empty, and the
+	 * verifier answered "All migrations are up to date": the API came up on a
+	 * database with pending schema changes (seen with 85 of 164 migrations).
+	 * A database that already records migrations has a chain; not finding it
+	 * is a fault to stop on, not a state to serve from.
+	 */
+	private async refuseToStartWithoutMigrations(tried: string[]): Promise<void> {
+		const executed = await this.getExecutedMigrations();
+		if (!missingChainIsFatal(executed.length)) {
+			console.warn(`Migrations directory not found or empty (looked in: ${tried.join('; ')}); nothing is recorded as executed either`);
+			return;
+		}
+		throw new MigrationChainMissingError(tried, executed.length, this.migrationsTable);
 	}
 
 	protected async recordMigration(migration: MigrationInfo): Promise<void> {
