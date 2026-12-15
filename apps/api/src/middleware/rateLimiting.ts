@@ -105,11 +105,16 @@ export const loginIpLimiter = rateLimit({
  * who fails an account's password this many times locks its password sign-in
  * for the window; its owner still gets in by resetting the password or with
  * Google, which this limiter does not touch.
+ *
+ * Only a refused password counts (401). A failed reCAPTCHA answers 400 before
+ * any password is checked: counting it would let anyone lock an account they
+ * only know the address of, with junk tokens and no guess at all.
  */
 export const loginAccountLimiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
 	max: 20,
 	skipSuccessfulRequests: true,
+	requestWasSuccessful: (_req: Request, res) => res.statusCode !== 401,
 	message: LOGIN_LIMITED,
 	keyGenerator: (req: Request) => `login-account:${loginAccountKey(req)}`,
 	skip: (req: Request) => {

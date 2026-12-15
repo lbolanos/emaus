@@ -29,7 +29,12 @@ jest.mock('../../controllers/authController', () => {
 		getAuthStatus: ok,
 		logout: ok,
 		register: ok,
-		login: (req: any, res: any) => res.status(req.body.password === RIGHT_PASSWORD ? 200 : 401).end(),
+		// As the real handler: 400 when reCAPTCHA fails (before any password check),
+		// 401 for a refused password.
+		login: (req: any, res: any) =>
+			req.body.recaptchaToken === 'junk'
+				? res.status(400).end()
+				: res.status(req.body.password === RIGHT_PASSWORD ? 200 : 401).end(),
 		requestPasswordReset: ok,
 		resetPassword: ok,
 		changePassword: ok,
@@ -94,5 +99,17 @@ describe('login: failures per account from any address (round 5, M1)', () => {
 			expect((await attempt('walker@example.com', RIGHT_PASSWORD)).status).toBe(200);
 		}
 		expect((await attempt('walker@example.com')).status).toBe(401);
+	});
+
+	it('does not count failed reCAPTCHA checks: junk tokens cannot lock someone else out', async () => {
+		for (let i = 0; i < 25; i += 1) {
+			const res = await request(server)
+				.post('/api/auth/login')
+				.set('X-Forwarded-For', `10.9.${i >> 8}.${i & 255}`)
+				.send({ email: 'leader@example.com', password: 'whatever', recaptchaToken: 'junk' });
+			expect(res.status).toBe(400);
+		}
+		expect((await attempt('leader@example.com', RIGHT_PASSWORD)).status).toBe(200);
+		expect((await attempt('leader@example.com')).status).toBe(401);
 	});
 });
