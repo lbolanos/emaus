@@ -5,7 +5,12 @@
  * loaded) and with fictional data seeded by the harness itself. Nothing here
  * depends on a developer database, so the run is the same locally and in CI.
  *
- *   startHarnessApi() → { base, dbFile, child, stop() }
+ *   startHarnessApi() → { base, dbFile, root, child, stop() }
+ *
+ * The pieces are exported for suites that need a boot of their own (a
+ * bundle with something taken away, a database prepared beforehand):
+ * prepareHarnessRoot, launchBundle, stopBundle, snapshotDatabase, freePort,
+ * waitForHealth.
  */
 import { ChildProcess, spawn, spawnSync } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
@@ -82,23 +87,33 @@ async function withBuildLock<T>(critical: () => T): Promise<T> {
 
 /**
  * Builds dist/ from the current source (a stale bundle would test stale
- * code), takes a private copy of it under `scratchDir`, and links next to it
- * what the bundle looks up around itself. Returns the folder to run from.
+ * code), takes a private copy of it under a scratch folder, links next to it
+ * what the bundle looks up around itself, and gives `mutateRoot` the chance
+ * to take something away from the copy before anything runs from it.
+ * Returns the folder to run from.
  */
-async function buildPrivateRoot(scratchDir: string): Promise<string> {
-	return withBuildLock(() => {
-		const run = spawnSync('pnpm', ['run', 'build'], { cwd: API_ROOT, encoding: 'utf8' });
-		if (run.status !== 0 || !fs.existsSync(path.join(DIST_DIR, 'index.js'))) {
-			throw new Error(`api build failed (exit ${run.status}):\n${(run.stderr || run.stdout).slice(-3000)}`);
-		}
-		fs.cpSync(DIST_DIR, path.join(scratchDir, 'dist'), { recursive: true });
-		// Node resolves packages from the bundle's own folder upwards, and the
-		// bundle reads the seed files of `src/` against its working directory.
-		for (const entry of ['node_modules', 'src']) {
-			fs.symlinkSync(path.join(API_ROOT, entry), path.join(scratchDir, entry), 'dir');
-		}
-		return scratchDir;
-	});
+export async function prepareHarnessRoot(options: Pick<HarnessOptions, 'mutateRoot'> = {}): Promise<string> {
+	const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emaus-mcp-harness-'));
+	try {
+		await withBuildLock(() => {
+			const run = spawnSync('pnpm', ['run', 'build'], { cwd: API_ROOT, encoding: 'utf8' });
+			if (run.status !== 0 || !fs.existsSync(path.join(DIST_DIR, 'index.js'))) {
+				throw new Error(`api build failed (exit ${run.status}):\n${(run.stderr || run.stdout).slice(-3000)}`);
+			}
+			fs.cpSync(DIST_DIR, path.join(scratchDir, 'dist'), { recursive: true });
+			// Node resolves packages from the bundle's own folder upwards, and the
+			// bundle reads the seed files of `src/` against its working directory.
+			for (const entry of ['node_modules', 'src']) {
+				fs.symlinkSync(path.join(API_ROOT, entry), path.join(scratchDir, entry), 'dir');
+			}
+			return scratchDir;
+		});
+	} catch (error) {
+		fs.rmSync(scratchDir, { recursive: true, force: true });
+		throw error;
+	}
+	options.mutateRoot?.(scratchDir);
+	return scratchDir;
 }
 
 /**
@@ -117,11 +132,14 @@ export interface MigrationFile {
 export interface HarnessApi {
 	base: string;
 	dbFile: string;
+	/** The private folder the bundle runs from: its copy of dist, the database and the log. */
+	root: string;
 	child: ChildProcess;
 	/** Everything the bundle wrote to stdout and stderr since it booted. */
 	logFile: string;
 	skippedMigrations: string[];
-	stop(): Promise<void>;
+	/** Stops the bundle and deletes its folder, unless asked to keep the files. */
+	stop(keepFiles?: boolean): Promise<void>;
 }
 
 export interface HarnessOptions {
@@ -132,6 +150,29 @@ export interface HarnessOptions {
 	 * slow and would trip the ceilings; limits.setup.test.ts turns them on.
 	 */
 	rateLimits?: boolean;
+	/** `MIGRATIONS_WARN_ONLY=true`, as production runs: a failed verification must not stop the boot. */
+	warnOnly?: boolean;
+	/** Runs on the private copy before anything is booted from it: to take something away from it. */
+	mutateRoot?: (root: string) => void;
+}
+
+/** A bundle started by `launchBundle`, with the promise of how it ends. */
+export interface LaunchedBundle {
+	child: ChildProcess;
+	/** The exit code, or null when the process was killed by a signal. */
+	exited: Promise<number | null>;
+	logFile: string;
+	/** How many bytes the log had when this bundle started: what follows is its own. */
+	logFrom: number;
+	closeLog(): void;
+}
+
+export interface LaunchSettings {
+	port: number;
+	dbFile: string;
+	mcpEnabled?: boolean;
+	rateLimits?: boolean;
+	warnOnly?: boolean;
 }
 
 export function listMigrations(): MigrationFile[] {
@@ -180,17 +221,23 @@ function markApplied(dbFile: string, migration: MigrationFile): void {
  * 127.0.0.1 is not enough: on macOS a second harness server in the same
  * process got the FIRST one's port — the probe bound, the child then failed,
  * and the first server answered the health check for it.
+ *
+ * The range is disjoint from `listenForTests`'s (25000 and up): that one
+ * keys on the worker's pid and this one used to sit one pid-step away from
+ * it, so with jest in parallel a harness landed on the port another suite's
+ * express app was about to take (2026-12-14, twice in pre-push runs).
  */
-const freePort = () =>
+const FIRST_PORT = 21000 + ((process.pid + 1) % 2000) * 2;
+
+export const freePort = () =>
 	new Promise<number>((resolve, reject) => {
-		const firstPort = 25000 + ((process.pid + 1) % 2000) * 2;
 		const attempt = (offset: number) => {
 			const probe = net.createServer();
 			probe.once('error', (error: NodeJS.ErrnoException) => {
 				if (error.code === 'EADDRINUSE' && offset < 40) return attempt(offset + 1);
 				reject(error);
 			});
-			probe.listen(firstPort + offset, () => {
+			probe.listen(FIRST_PORT + offset, () => {
 				const { port } = probe.address() as net.AddressInfo;
 				probe.close(() => resolve(port));
 			});
@@ -210,14 +257,36 @@ const isHealthy = (url: string) =>
 		req.on('error', () => resolve(false));
 	});
 
-async function waitForHealth(url: string, child: ChildProcess): Promise<boolean> {
+/** Whether the bundle has announced, in its own log, that it is listening on `port`. */
+const announced = (launched: LaunchedBundle, port: number) => {
+	try {
+		return fs
+			.readFileSync(launched.logFile)
+			.subarray(launched.logFrom)
+			.toString('utf8')
+			.includes(`Server is running on http://localhost:${port}`);
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * True once THIS bundle answers its health. The port is free for the whole
+ * boot (seconds: the bundle loads, opens the database, runs its migrations),
+ * and another server can take it in that window — its health answer then
+ * reads as ours. So the bundle's own announcement is required too: only the
+ * process that bound the port writes it.
+ */
+export async function waitForHealth(url: string, launched: LaunchedBundle, port: number): Promise<boolean> {
+	const { child } = launched;
 	const deadline = Date.now() + BOOT_TIMEOUT_MS;
 	while (Date.now() < deadline) {
 		if (child.exitCode !== null) return false;
-		if (await isHealthy(url)) {
-			// Whoever answered must be THIS child: a child that failed to bind
-			// exits within moments, while another server keeps answering.
-			await new Promise((resolve) => setTimeout(resolve, 750));
+		if (announced(launched, port)) {
+			if (!(await isHealthy(url))) return false;
+			// A child that failed to bind dies within moments of the other
+			// server's first answer.
+			await new Promise((resolve) => setTimeout(resolve, 250));
 			return child.exitCode === null && child.signalCode === null;
 		}
 		await new Promise((resolve) => setTimeout(resolve, 250));
@@ -230,7 +299,13 @@ async function waitForHealth(url: string, child: ChildProcess): Promise<boolean>
  * does not exist: the developer's apps/api/.env (real keys) is never loaded,
  * so the harness proves the bundle boots on exactly these variables.
  */
-function harnessEnv(port: number, dbFile: string, mcpEnabled: boolean, rateLimits = false): NodeJS.ProcessEnv {
+function harnessEnv(
+	port: number,
+	dbFile: string,
+	mcpEnabled: boolean,
+	rateLimits = false,
+	warnOnly = false,
+): NodeJS.ProcessEnv {
 	return {
 		PATH: process.env.PATH ?? '',
 		HOME: process.env.HOME ?? '',
@@ -242,6 +317,7 @@ function harnessEnv(port: number, dbFile: string, mcpEnabled: boolean, rateLimit
 		// Above the default of 10 the verifier logs "Too many pending" as an
 		// error BEFORE auto-running them, and shuts down after applying them.
 		MIGRATIONS_MAX_PENDING: '1000',
+		MIGRATIONS_WARN_ONLY: warnOnly ? 'true' : 'false',
 		MCP_ENABLED: String(mcpEnabled),
 		MCP_PUBLIC_URL: mcpEnabled ? `http://127.0.0.1:${port}/api/mcp` : '',
 		// "development" is what makes SKIP_RATE_LIMIT effective: the limiters
@@ -272,17 +348,69 @@ const settlesWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
 		});
 	});
 
+/**
+ * Starts the bundle from a prepared root. The caller owns the outcome: read
+ * the log, wait for `exited`, and free the port.
+ */
+export function launchBundle(root: string, settings: LaunchSettings): LaunchedBundle {
+	const logFile = path.join(root, 'api.log');
+	const logFrom = fs.existsSync(logFile) ? fs.statSync(logFile).size : 0;
+	const logFd = fs.openSync(logFile, 'a');
+	let logOpen = true;
+	const closeLog = () => {
+		if (!logOpen) return;
+		logOpen = false;
+		fs.closeSync(logFd);
+	};
+	const child = spawn(process.execPath, [path.join(root, 'dist', 'index.js')], {
+		cwd: root,
+		env: harnessEnv(settings.port, settings.dbFile, settings.mcpEnabled ?? true, settings.rateLimits ?? false, settings.warnOnly ?? false),
+		stdio: ['ignore', logFd, logFd],
+	});
+	const exited = new Promise<number | null>((resolve) => child.on('exit', resolve)).then((code) => {
+		closeLog();
+		return code;
+	});
+	return { child, exited, logFile, logFrom, closeLog };
+}
+
+/**
+ * Stops a launched bundle if it is still running; resolves with its exit code
+ * (null when it was killed) once its log is closed.
+ */
+export async function stopBundle(launched: LaunchedBundle): Promise<number | null> {
+	const { child, exited } = launched;
+	if (child.exitCode === null && child.signalCode === null) {
+		child.kill('SIGTERM');
+		if ((await settlesWithin(exited, 10_000)) === null) {
+			child.kill('SIGKILL');
+			await settlesWithin(exited, 10_000);
+		}
+	}
+	const code = await settlesWithin(exited, 10_000);
+	launched.closeLog();
+	return code;
+}
+
+/** What this bundle wrote to its own log (earlier boots in the same folder stay out). */
+export const logOf = (launched: LaunchedBundle): string => fs.readFileSync(launched.logFile).subarray(launched.logFrom).toString('utf8');
+
+/** A consistent copy of a live sqlite database: the online backup API, WAL included. */
+export function snapshotDatabase(from: string, to: string): Promise<void> {
+	const db = new Database(from, { readonly: true });
+	return new Promise<void>((resolve, reject) => {
+		db.backup(to)
+			.then(() => resolve(), reject)
+			.finally(() => db.close());
+	});
+}
+
 export async function startHarnessApi(options: HarnessOptions = {}): Promise<HarnessApi> {
 	const mcpEnabled = options.mcpEnabled ?? true;
 	const rateLimits = options.rateLimits ?? false;
-	const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emaus-mcp-harness-'));
-	const root = await buildPrivateRoot(scratchDir);
-	const bundle = path.join(root, 'dist', 'index.js');
-	const dbFile = path.join(scratchDir, 'harness.sqlite');
-	const logFile = path.join(scratchDir, 'api.log');
-	const logFd = fs.openSync(logFile, 'a');
-	const port = await freePort();
-	const base = `http://127.0.0.1:${port}`;
+	const root = await prepareHarnessRoot(options);
+	const dbFile = path.join(root, 'harness.sqlite');
+	const logFile = path.join(root, 'api.log');
 	const migrations = listMigrations();
 	const skippedMigrations: string[] = [];
 	const failure = (reason: string) =>
@@ -291,19 +419,9 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 			'--- api.log tail ---',
 			fs.readFileSync(logFile, 'utf8').trim().split('\n').slice(-60).join('\n'),
 		].join('\n');
-	const cleanup = async (child?: ChildProcess) => {
-		if (child && child.exitCode === null && child.signalCode === null) {
-			child.kill('SIGTERM');
-			await new Promise((resolve) => {
-				const kill = setTimeout(() => child.kill('SIGKILL'), 10_000);
-				child.on('exit', () => {
-					clearTimeout(kill);
-					resolve(undefined);
-				});
-			});
-		}
-		fs.closeSync(logFd);
-		fs.rmSync(scratchDir, { recursive: true, force: true });
+	const cleanup = async (launched: LaunchedBundle, keepFiles = false) => {
+		await stopBundle(launched);
+		if (!keepFiles) fs.rmSync(root, { recursive: true, force: true });
 	};
 
 	// The bundle applies the chain with its own runner (atomic per migration)
@@ -311,28 +429,28 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 	// as applied and the boot repeats. A boot that fails with nothing left to
 	// skip gets ONE retry (a boot that applied everything can still exit on
 	// the pending threshold above); a second one is a real startup failure.
+	let takenPorts = 0;
 	for (let idleRetries = 0; ; ) {
-		const child = spawn(process.execPath, [bundle], {
-			cwd: root,
-			env: harnessEnv(port, dbFile, mcpEnabled, rateLimits),
-			stdio: ['ignore', logFd, logFd],
-		});
-		const exited = new Promise<number | null>((resolve) => child.on('exit', resolve));
-		if (await waitForHealth(`${base}/api/health`, child)) {
-			return { base, dbFile, child, logFile, skippedMigrations, stop: () => cleanup(child) };
+		// A fresh port on every attempt: one that another server took between
+		// the probe and the bind is left behind, not fought over.
+		const port = await freePort();
+		const base = `http://127.0.0.1:${port}`;
+		const launched = launchBundle(root, { port, dbFile, mcpEnabled, rateLimits, warnOnly: options.warnOnly });
+		if (await waitForHealth(`${base}/api/health`, launched, port)) {
+			return { base, dbFile, root, child: launched.child, logFile, skippedMigrations, stop: (keepFiles = false) => cleanup(launched, keepFiles) };
 		}
 		// It is not serving: make sure it is gone before the database is read.
-		if ((await settlesWithin(exited, 10_000)) === null) {
-			child.kill('SIGKILL');
+		const exitCode = await stopBundle(launched);
+		if (exitCode !== null && logOf(launched).includes('EADDRINUSE') && takenPorts++ < 5) {
+			continue;
 		}
-		await exited;
 		const next = firstUnapplied(dbFile, migrations);
 		const message = next
 			? `Migration "${next.name}" cannot run on an empty database (the harness DB is built from empty).`
 			: 'Harness API did not come up.';
 		if (next && !DATA_BOUND_MIGRATIONS.includes(next.name)) {
 			const detail = failure(message);
-			await cleanup();
+			await cleanup(launched);
 			throw new Error(detail);
 		}
 		if (next) {
@@ -341,7 +459,7 @@ export async function startHarnessApi(options: HarnessOptions = {}): Promise<Har
 			idleRetries = 0;
 		} else if (++idleRetries > 1) {
 			const detail = failure(message);
-			await cleanup();
+			await cleanup(launched);
 			throw new Error(detail);
 		}
 	}

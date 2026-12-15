@@ -88,7 +88,9 @@ falta un campo de los vetados por A2; o la tool necesitaría datos de más de un
 - [x] **D3 cerrada (2026-12-08): D3-a, token de acceso personal.** Estas fichas asumen D3-a ✓.
       D3-b queda como hito M7 con su diseño en `plan.md` §10.
 - [x] Prerrequisito de seguridad: fusionado a master el 2026-12-08 (S1-S4 + H1-H6 + ronda 2).
-- [ ] Texto de privacidad de A6, con quien firma por la organización. Bloquea M6.4.
+- [x] Texto de privacidad de A6, con quien firma por la organización. Bloquea M6.4. Aprobado
+      por Leonardo el 2026-12-14 e implementado el mismo día en los dos idiomas: el aviso
+      (Terceros y Uso), el consentimiento de los dos registros y el aviso del token.
 
 ## M0 — Verificación externa ✅ (2026-12-08)
 
@@ -347,7 +349,11 @@ Verificación: `pnpm --filter web test src/views/__tests__/ClaudeAccessView.test
       (basura, no fuga). Costo por petición: el SDK arma y cierra un servidor MCP por cada una.
 - [x] **M6.3** `docs/features/mcp-server.md` (existe; el 2026-12-14 se corrigió la dirección de
       conexión a `https` y se amplió la sección de seguridad).
-- [ ] **M6.4** Texto de privacidad de A6 en el diálogo de creación (lo aprueba quien firma).
+- [x] **M6.4** Texto de privacidad de A6 en el diálogo de creación (lo aprueba quien firma).
+      Hecho el 2026-12-14: `mcpAccess.create.warning` dice que los datos que Claude consulta
+      pasan por los servidores de Anthropic y que salud y contactos de emergencia nunca salen.
+      `PrivacyPolicyView.test.ts` exige en los dos idiomas que los cuatro sitios nombren a
+      Claude, para que ninguno lo deje de decir en silencio.
 - [x] **M6.5** Reconciliación: repasar `spec.md`, `research.md` y `plan.md` enteros contra lo
       construido; borrar de `plan.md` los fragmentos de diseño; escribir lo descartado y por qué.
       Hecha el 2026-12-14: `spec.md` v1.5 en modo retroactivo (R5, R10, R12, R15, R17, R25 y el
@@ -475,6 +481,9 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
     la ronda 5 de seguridad; al fusionar master (`7757e076`) se conservó la versión de master.
   - El arnés, al pedir un segundo servidor, daba por arrancado al primero: con el MCP
     «apagado» se probaba el encendido. Ahora exige que el hijo siga vivo tras el health.
+  - El mismo destape mostró que el verificador de migraciones tomaba una cadena ausente como
+    «nada pendiente» y el API arrancaba sobre una base a medias. Se arregló aparte del MCP:
+    `docs/features/migration-verification.md`.
   - El arnés no soportaba correr sus suites a la vez (el hook pre-push lo hace: corre jest sin
     `--detectOpenHandles`). El bundle resuelve sus migraciones contra su directorio de trabajo;
     un arnés que arrancaba mientras otro recompilaba `dist/` no las encontraba por un instante,

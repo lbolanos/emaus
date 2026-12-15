@@ -134,6 +134,7 @@
 							<ul class="list-disc pl-6 space-y-2">
 								<li>{{ $t('privacy.thirdParties.google') }}</li>
 								<li>{{ $t('privacy.thirdParties.recaptcha') }}</li>
+								<li>{{ $t('privacy.thirdParties.anthropic') }}</li>
 							</ul>
 						</div>
 					</section>
@@ -221,6 +222,7 @@ const useItems = computed(() => [
 	t('privacy.use.items.registration'),
 	t('privacy.use.items.communication'),
 	t('privacy.use.items.improvement'),
+	t('privacy.use.items.claude'),
 ]);
 
 // Sensitive data items

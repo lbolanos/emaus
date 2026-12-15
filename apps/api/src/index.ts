@@ -257,7 +257,10 @@ async function main() {
 	const result = await verifier.verify();
 	verifier.logResult(result);
 
-	if (!result.success && !config.migrations.warnOnly) {
+	// warnOnly tolerates pending migrations, not a missing chain: with no
+	// migration files to read, nothing can be said about the schema, and the
+	// API would serve new code on an old one.
+	if (!result.success && (!config.migrations.warnOnly || result.fatal)) {
 		console.error('❌ Migration verification failed. Shutting down.');
 		process.exit(1);
 	}
