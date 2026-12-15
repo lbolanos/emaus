@@ -64,7 +64,14 @@ Tres cosas que muerden (verificadas 2026-08-17):
   producción, insertarle el cambio y subir eso.
 - **El backup no va en `sites-enabled/`**: nginx incluye `sites-enabled/*`, así que un
   `emaus.bak.<fecha>` ahí dentro se carga como server duplicado y aparecen warnings de
-  `conflicting server name`. Guardarlo en `/etc/nginx/backups/`.
+  `conflicting server name`. Guardarlo en `/etc/nginx/backups/`. Volvió a pasar el 2026-12-15
+  con un guion que no leyó esta sección: gana el archivo que va primero en orden alfabético, así
+  que prod siguió sirviendo bien y solo lo delataron los warnings de `nginx -t`.
+- **En un guion remoto, el heredoc le gana a la tubería**: dentro de `ssh $HOST 'bash -s' <<'REMOTE'`,
+  un `sudo cat archivo | python3 - <<'PY'` le da a Python el heredoc (su código) como stdin y la
+  tubería se pierde: lee vacío y no da error. Pasar el contenido por archivo
+  (`sudo cat archivo > "$tmp"; python3 - "$tmp" <<'PY'`) y probar el cuerpo del heredoc en local
+  contra una copia antes de mandarlo.
 
 ```bash
 KEY=~/.ssh/lightsail-emaus.pem; HOST=ubuntu@18.116.102.104

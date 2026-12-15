@@ -51,7 +51,8 @@ Cuando el usuario reporta un problema, primero ubicá el **síntoma** en la tabl
 | "importé miembros de un retiro y salió Request failed with status code 500", "agregué un miembro y dio error 500", "entraron unos sí y otros no", "no me deja importar a un familiar" | [#38 Alta de miembro de comunidad que choca por teléfono](#38-alta-de-miembro-de-comunidad-que-choca-por-teléfono) |
 | "veo doble scroll vertical", "hay dos barras de scroll", "la página sigue bajando después del final de la lista" | [#39 Doble barra de scroll: un `<select>` oculto de reka-ui fuera de `<main>`](#39-doble-barra-de-scroll-un-select-oculto-de-reka-ui-fuera-de-main) |
 | "la página se recarga sola en bucle", "no puedo abrir /app/help", "la vista parpadea y recarga infinito" | [#40 Bucle infinito de recarga: RouterLink que resuelve ruta con `:id` sin params](#40-bucle-infinito-de-recarga-routerlink-que-resuelve-ruta-con-id-sin-params) |
-| "el test de sanitización revienta con un eval de mi script de prueba", "el href javascript: sobrevive al sanitize solo en vitest" | [#41 Quirks de happy-dom + DOMPurify en tests de sanitización](#41-quirks-de-happy-dom--dompurify-en-tests-de-sanitización) |
+| "el test de sanitización revienta con un eval de mi script de prueba", "el href javascript: sobrevive al sanitize solo en vitest", "tras subir DOMPurify el `onerror` sobrevive en el test" | [#41 Quirks de happy-dom + DOMPurify en tests de sanitización](#41-quirks-de-happy-dom--dompurify-en-tests-de-sanitización) |
+| "al pegar en el editor sale `Can not convert <> to a Fragment`", "el editor de plantillas dejó de pegar tras subir tiptap" | [#42 Dos copias de prosemirror en el editor](#42-dos-copias-de-prosemirror-en-el-editor) |
 
 ---
 
@@ -1858,3 +1859,44 @@ segundo, mismo URL). En sesión con retiro ya seleccionado puede verse estable; 
 **Fix**: en payloads de test usar `type="application/json"` para el script, y **no mezclar**
 `<script>` y atributos peligrosos en el mismo HTML — aserciones separadas. Caso: 2026-11-07,
 `helpMarkdown.test.ts` (spec `help-inline-videos`, research.md sección de quirks).
+
+**DOMPurify 3.5 lo empeora** (2026-12-14, subida de dependencias de la ronda 5 de seguridad): bajo
+happy-dom 14 deja pasar `onerror` aunque no haya ningún `<script>` antes, y se come etiquetas.
+`sanitize('<p><strong>b</strong> <img src=x onerror=alert(1)></p>')` devuelve
+`<strong>b</strong> <img src="x" onerror="alert" 1="">`; en jsdom 24 y en Chromium sale limpio, y
+con DOMPurify 3.3 happy-dom no fallaba. Para confirmarlo en Chromium: `@playwright/test` de
+`apps/web` cargando `node_modules/dompurify/dist/purify.min.js` en una página vacía. Las suites que afirman **qué se sanitiza** corren en jsdom con un comentario en la
+primera línea del archivo, sin tocar la config global:
+
+```ts
+// @vitest-environment jsdom
+```
+
+Hoy son seis (`useFlyerContent`, `usePrintableDocument`, `helpStore`, `helpMarkdown`, `sanitize`,
+`RetreatFlyerView`) más `ResponsabilityAttachmentsDialog`. Una suite nueva de sanitización
+nace en jsdom; si una existente empieza a fallar tras subir DOMPurify, comprobar el mismo input
+en jsdom antes de tocar el sanitizador.
+
+---
+
+## 42. Dos copias de prosemirror en el editor
+
+**Síntoma**: tras subir `@tiptap/*`, pegar HTML en el editor de plantillas falla con
+`Can not convert <> to a Fragment (looks like multiple versions of prosemirror-model were loaded)`.
+Escribir y dar formato siguen funcionando, así que ni los tests ni un vistazo lo detectan.
+
+**Causa**: tiptap fija rangos de `prosemirror-*` distintos de los que ya había en el lockfile, y pnpm
+deja dos copias de `prosemirror-model` y `prosemirror-transform`. Un nodo creado por una copia no
+es instancia de la clase de la otra.
+
+**Fix**: un override por versión en el `package.json` raíz que lleve las viejas a la nueva
+(`"prosemirror-model@<1.25.13": "^1.25.13"`, igual con `prosemirror-transform`), y comprobar que
+queda una sola:
+
+```bash
+/usr/bin/grep -cE '^  /prosemirror-(model|transform)@' pnpm-lock.yaml   # 2 = una de cada
+```
+
+Un override con selector de versión puede reescribir rangos de peer ajenos: comparar los peers del
+lockfile contra master antes de commitear. La prueba que lo detecta es manual: build de
+producción con `vite preview`, abrir una plantilla HTML y **pegar** HTML. Caso: `f2fe139f`.
