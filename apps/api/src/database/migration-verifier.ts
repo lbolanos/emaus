@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import { MigrationManagerFactory } from './migration-manager-factory';
+import { MigrationChainMissingError } from './migration-chain-location';
 
 export interface MigrationVerificationOptions {
 	autoRun?: boolean;
@@ -20,6 +21,12 @@ export interface MigrationVerificationOptions {
 
 export interface VerificationResult {
 	success: boolean;
+	/**
+	 * A fault to stop on even where warnings are tolerated (`MIGRATIONS_WARN_ONLY`):
+	 * the migration files could not be read on a database that has migrations.
+	 * Serving from there means new code on an old schema.
+	 */
+	fatal: boolean;
 	migrationsTableExists: boolean;
 	pendingMigrations: number;
 	executedMigrations: number;
@@ -67,6 +74,7 @@ export class MigrationVerifier {
 	async verify(): Promise<VerificationResult> {
 		const result: VerificationResult = {
 			success: true,
+			fatal: false,
 			migrationsTableExists: false,
 			pendingMigrations: 0,
 			executedMigrations: 0,
@@ -174,6 +182,9 @@ export class MigrationVerifier {
 			return result;
 		} catch (error) {
 			result.success = false;
+			if (error instanceof MigrationChainMissingError) {
+				result.fatal = true;
+			}
 			result.errors.push(
 				`Migration verification failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
 			);
