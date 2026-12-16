@@ -900,6 +900,12 @@
     "notEnabled": "El acceso desde Claude aún no está activado en este sitio. Cuando lo esté, aquí podrás crear tu token.",
     "copy": "Copiar",
     "copied": "¡Copiado!",
+    "blocked": {
+      "title": "Retiros que el asistente no puede operar",
+      "item": "{parish}: {count} personas pidieron no usar el asistente con sus datos.",
+      "itemOne": "{parish}: una persona pidió no usar el asistente con sus datos.",
+      "hint": "Mientras siga la marca, ese retiro se trabaja desde la web. Para quitarla, abre la ficha de la persona."
+    },
     "connect": {
       "title": "Conectar",
       "how": "En Claude Code corre:  claude mcp add --transport http emaus-dev «la URL» con tu token en la cabecera Authorization. En claude.ai añádelo como conector personalizado con la misma URL y cabecera."
@@ -916,7 +922,13 @@
       "creating": "Creando…",
       "shownOnce": "Copia tu token ahora — no se muestra de nuevo.",
       "hideHint": "Guarda el token en un lugar seguro. Si lo pierdes, revoca este y crea otro.",
-      "warning": "El token da a Claude acceso a los retiros donde eres administrador. No lo compartas: en una organización de Claude tipo Team o Enterprise, todos sus miembros usarían el mismo token. Al conectarte, los datos de los participantes de tus retiros que Claude consulta pasan por los servidores de Anthropic. Los datos de salud y los contactos de emergencia nunca salen."
+      "warning": "El token da a Claude acceso a los retiros donde eres administrador. No lo compartas: en una organización de Claude tipo Team o Enterprise, todos sus miembros usarían el mismo token. Al conectarte, los datos de los participantes de tus retiros que Claude consulta pasan a Anthropic PBC, que los trata fuera de México conforme a su propia política. Los datos de salud y los contactos de emergencia nunca salen.",
+      "ruleTitle": "Regla de uso",
+      "rule1": "Conéctate con una cuenta donde Anthropic no entrene con los datos: API, Team o Enterprise, o Pro o Max con la mejora del modelo apagada. Nunca el plan gratuito.",
+      "rule2": "Solo con Claude de Anthropic. No uses otro proveedor de modelos, aunque el cliente sea Claude Code.",
+      "rule3": "No uses /feedback, /bug ni /share en sesiones con datos de participantes.",
+      "rule4": "Usa tu propia computadora, con candado: Claude Code guarda ahí la conversación durante 30 días.",
+      "acceptRule": "Confirmo que leí la regla y que mi cuenta cumple los cuatro puntos."
     },
     "list": {
       "title": "Tus tokens",
@@ -2416,7 +2428,7 @@
       "otherInfo": "Otra Información"
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic (ver «Terceros» del aviso).",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic PBC (ver «Terceros» del aviso). Sé que puedo pedir que el asistente no se use con mis datos escribiendo a leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "firstName": "Nombre",
       "lastName": "Apellido",
@@ -2594,7 +2606,7 @@
       "restoredDesc": "Continuamos donde lo dejaste. Cierra y vuelve a abrir si quieres empezar de cero."
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic (ver «Terceros» del aviso).",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic PBC (ver «Terceros» del aviso). Sé que puedo pedir que el asistente no se use con mis datos escribiendo a leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "sensitiveDataConsent": "Autorizo expresamente que se registre y use la información de salud que acabo de indicar, con el único fin de cuidarme durante el retiro.",
       "sensitiveDataConsentHint": "Es un dato sensible: solo lo consulta el equipo de coordinación de tu retiro y se elimina si pides que borremos tu información. Si prefieres no darlo, responde \"No\" en las preguntas anteriores.",
@@ -3371,7 +3383,7 @@
       "content": "Compartimos tu información con terceros solo en las siguientes circunstancias:",
       "google": "Google: Utilizamos Google Maps y Google reCAPTCHA. Consulta la política de privacidad de Google.",
       "recaptcha": "reCAPTCHA: Utilizamos reCAPTCHA v3 de Google para proteger nuestros formularios contra bots y abuso. El servicio analiza el comportamiento del dispositivo para verificar que eres humano.",
-      "anthropic": "Anthropic (Claude). Los administradores de un retiro pueden conectar Emaús con Claude, un asistente de inteligencia artificial hecho por Anthropic. Cuando lo hacen, Claude consulta datos de los participantes de ese retiro —nombre, contacto, mesa, pagos y tareas— y esa información se procesa en los servidores de Anthropic, fuera de México. Los datos de salud y los contactos de emergencia nunca se envían a Claude. Puedes consultar la política de privacidad de Anthropic en su sitio."
+      "anthropic": "Anthropic PBC (Claude). Los administradores de un retiro pueden conectar Emaús con Claude, un asistente de inteligencia artificial hecho por Anthropic PBC, una empresa de Estados Unidos. Cuando lo hacen, se envían a Anthropic datos de los participantes de ese retiro —nombre y contacto, fecha de nacimiento, parroquia, mesa y cama, tallas y pagos, tareas y equipos— para consultarlo y organizar el retiro, y se procesan en sus servidores, fuera de México, conforme a su propia política de privacidad. Los datos de salud y los contactos de emergencia nunca se envían. Puedes negarte a esta transferencia en cualquier momento: escríbenos al correo de contacto y no conectaremos el asistente a tu retiro."
     },
     "rights": {
       "title": "Tus Derechos",
@@ -3384,12 +3396,16 @@
       },
       "howTo": "Para ejercer cualquiera de estos derechos escríbenos al correo que aparece al final de este aviso; responderemos en un plazo máximo de 20 días hábiles. También puedes eliminar toda tu información por tu cuenta, desde el enlace personal que incluimos en el correo de aviso de privacidad que te enviamos."
     },
+    "changes": {
+      "title": "Cambios a este aviso",
+      "content": "La versión vigente se publica siempre en esta página, con su fecha de actualización. Si un cambio afecta los datos de personas ya inscritas en un retiro, además se lo haremos saber por correo electrónico."
+    },
     "contact": {
       "title": "Contáctanos",
       "content": "Si tienes preguntas sobre esta política de privacidad o cómo manejamos tus datos, por favor contáctanos:",
       "email": "Correo electrónico"
     },
-    "lastUpdatedDate": "14 de diciembre de 2026"
+    "lastUpdatedDate": "16 de diciembre de 2026"
   },
   "terms": {
     "title": "Términos y Condiciones",
@@ -4769,6 +4785,17 @@
       "button": "Preparar para trabajar sin conexión",
       "running": "Descargando… {done}/{total}"
     }
+  },
+  "aiAssistantOptOut": {
+    "mark": "No usar con asistentes de IA",
+    "remove": "Quitar la marca de «sin asistente de IA»",
+    "markTitle": "No usar los datos de {name} con asistentes de inteligencia artificial",
+    "markDescription": "Marca esto solo si la persona lo pidió. Mientras la marca siga puesta, Claude no podrá operar ningún retiro en el que esté inscrita; los coordinadores siguen trabajando desde la web.",
+    "confirmMark": "Marcar",
+    "confirmRemove": "¿Quitar la marca de {name}? Claude volverá a operar sus retiros. Hazlo solo si la persona cambió de opinión o la marca se puso por error.",
+    "error": "No se pudo guardar la marca. Los datos de esta persona siguen llegando al asistente: inténtalo de nuevo.",
+    "queued": "Sin señal: la marca se enviará cuando vuelva la conexión. Hasta entonces, el asistente sigue operando el retiro.",
+    "badge": "Sin asistente de IA"
   },
   "specialCases": {
     "title": "Casos especiales",

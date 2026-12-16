@@ -153,6 +153,16 @@
 						</div>
 					</section>
 
+					<!-- Changes to this notice -->
+					<section>
+						<h2 class="text-2xl font-medium text-stone-900 mb-4">
+							{{ $t('privacy.changes.title') }}
+						</h2>
+						<p class="text-stone-600 leading-relaxed">
+							{{ $t('privacy.changes.content') }}
+						</p>
+					</section>
+
 					<!-- Contact -->
 					<section>
 						<h2 class="text-2xl font-medium text-stone-900 mb-4">

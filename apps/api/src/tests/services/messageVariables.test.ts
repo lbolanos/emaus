@@ -191,6 +191,42 @@ describe('Message variable replacement', () => {
 		});
 	});
 
+	// specs/mcp-server, A7: the privacy notice email links to the notice itself.
+	describe('Privacy notice URL variable', () => {
+		const ORIGINAL_FRONTEND = process.env.FRONTEND_URL;
+		const ORIGINAL_PUBLIC = process.env.PUBLIC_WEB_URL;
+
+		afterEach(() => {
+			process.env.FRONTEND_URL = ORIGINAL_FRONTEND;
+			process.env.PUBLIC_WEB_URL = ORIGINAL_PUBLIC;
+		});
+
+		it('builds the link from the public web URL, whatever the participant carries', () => {
+			process.env.PUBLIC_WEB_URL = 'https://emaus.example.com';
+			expect(replaceParticipantVariables('Lee el aviso en {participant.privacyNoticeUrl}', buildParticipant())).toBe(
+				'Lee el aviso en https://emaus.example.com/privacy',
+			);
+			// Sequences render for a person without a delete token too.
+			expect(replaceParticipantVariables('{participant.privacyNoticeUrl}', buildParticipant({ dataDeleteToken: null }))).toBe(
+				'https://emaus.example.com/privacy',
+			);
+		});
+
+		it('falls back to FRONTEND_URL when PUBLIC_WEB_URL is not set', () => {
+			delete process.env.PUBLIC_WEB_URL;
+			process.env.FRONTEND_URL = 'https://legacy.example.com';
+			expect(replaceParticipantVariables('{participant.privacyNoticeUrl}', buildParticipant())).toBe(
+				'https://legacy.example.com/privacy',
+			);
+		});
+
+		it('is never reported as an empty variable', () => {
+			expect(findEmptyVariables('{participant.privacyNoticeUrl} {participant.dataDeleteUrl}', buildParticipant({ dataDeleteToken: null }), null)).toEqual([
+				'participant.dataDeleteUrl',
+			]);
+		});
+	});
+
 	describe('replaceAllVariables', () => {
 		const retreat: RetreatData = {
 			parish: 'San José',

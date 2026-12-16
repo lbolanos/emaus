@@ -16,6 +16,7 @@ import {
 	filterByRetreatAccess,
 	authorizationService,
 } from '../middleware/authorization';
+import { answerAiAssistantRefusal } from '../services/aiAssistantService';
 
 interface WhereClause {
 	retreatId?: string;
@@ -198,6 +199,7 @@ export class PaymentController {
 
 			res.status(201).json((await presignPaymentReceipts([savedPayment]))[0]);
 		} catch (error) {
+			if (answerAiAssistantRefusal(res, error)) return;
 			console.error('Error creating payment:', error);
 			res.status(500).json({ message: 'Error al crear pago' });
 		}
@@ -432,10 +434,12 @@ export class PaymentController {
 			// A participant can appear in several retreats: return only the payments
 			// of retreats the caller has access to and where the payment-read
 			// permission holds (prevents cross-retreat IDOR; fix 2026-12-08).
-			const accessible = await filterByRetreatAccess(userId, payments, 'payment:read');
+			const accessible = await filterByRetreatAccess(userId, payments, 'payment:read', req);
 
 			res.json(await presignPaymentReceipts(accessible));
 		} catch (error) {
+			// A refusal of the assistant is an answer with its own message (specs/mcp-server, A8).
+			if (answerAiAssistantRefusal(res, error)) return;
 			console.error('Error getting participant payments:', error);
 			res.status(500).json({ message: 'Error al obtener pagos del participante' });
 		}

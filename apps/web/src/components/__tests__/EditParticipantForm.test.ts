@@ -32,6 +32,7 @@ vi.mock('lucide-vue-next', () => ({
 	Briefcase: { name: 'Briefcase', template: '<svg></svg>' },
 	FileText: { name: 'FileText', template: '<svg></svg>' },
 	Shield: { name: 'Shield', template: '<svg></svg>' },
+	ShieldOff: { name: 'ShieldOff', template: '<svg></svg>' },
 	Tag: { name: 'Tag', template: '<svg></svg>' },
 	// Others used across the app
 	Search: { name: 'Search', template: '<svg></svg>' },

@@ -25,7 +25,8 @@ describe('session tools', () => {
 	it('list_my_retreats reads the operable set (GET /retreats) and takes the role from whoami', async () => {
 		const api = fakeApiClient({
 			'/retreats': [
-				{ id: 'r-1', parish: 'Buen Despacho', startDate: '2026-10-02', endDate: '2026-10-04', house: { id: 'h-1', name: 'Casa' } },
+				// A8: the count of people who refused the assistant travels with the retreat.
+				{ id: 'r-1', parish: 'Buen Despacho', startDate: '2026-10-02', endDate: '2026-10-04', house: { id: 'h-1', name: 'Casa' }, aiAssistantRefusals: 2 },
 				{ id: 'r-2', parish: 'Creado por él', startDate: '2026-11-02', endDate: '2026-11-04', house: null },
 			],
 			'/api-tokens/whoami': { globalRoles: ['regular'], retreats: [{ retreatId: 'r-1', role: 'admin' }] },
@@ -33,8 +34,8 @@ describe('session tools', () => {
 		const result = await listMyRetreats.handler({}, api);
 		expect(routes(api)).toEqual(['GET /api-tokens/whoami', 'GET /retreats']);
 		expect(result).toEqual([
-			{ id: 'r-1', parish: 'Buen Despacho', startDate: '2026-10-02', endDate: '2026-10-04', house: 'Casa', role: 'admin' },
-			{ id: 'r-2', parish: 'Creado por él', startDate: '2026-11-02', endDate: '2026-11-04', house: null, role: null },
+			{ id: 'r-1', parish: 'Buen Despacho', startDate: '2026-10-02', endDate: '2026-10-04', house: 'Casa', role: 'admin', aiAssistantRefusals: 2 },
+			{ id: 'r-2', parish: 'Creado por él', startDate: '2026-11-02', endDate: '2026-11-04', house: null, role: null, aiAssistantRefusals: 0 },
 		]);
 	});
 

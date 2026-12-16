@@ -26,9 +26,19 @@ A token is the key that identifies your account when Claude connects. To create 
    - **Read only**: Claude only consults information.
    - **Read and write**: it can also record payments, move walkers between tables, assign beds, etc.
 4. Choose the **expiration**: 30 or 90 days.
-5. Click **Create token** and **copy it right then**: for security, it is shown only once.
+5. Read the **usage rule** and tick the box that says you accept it. Without it, the button stays off.
+6. Click **Create token** and **copy it right then**: for security, it is shown only once.
 
 You can have up to 10 active tokens. If you need another one, revoke one first.
+
+## Usage rule
+
+Every token comes from accepting these four rules. What the provider does with the data depends on the account you connect with, and that account is yours, not Emaús's:
+
+1. Connect with an account where Anthropic does not train on the data: API, Team or Enterprise, or Pro or Max with model improvement turned off. Never the Free plan.
+2. Only with Anthropic's Claude. Do not use another model provider, even if the client is Claude Code.
+3. Do not use `/feedback`, `/bug` or `/share` in sessions with participant data: they upload the conversation.
+4. Use your own computer, with a lock screen: Claude Code keeps the conversation there for 30 days.
 
 ## Connecting it to Claude
 
@@ -54,7 +64,13 @@ Every change it makes is recorded in the audit trail, marked as made from Claude
 
 ## Privacy
 
-When you use this connection, the participant data that Claude consults leaves Emaús and passes through the servers of Anthropic, the company that makes Claude. Connect it only if that is right for your community.
+When you use this connection, the participant data that Claude consults leaves Emaús and goes to Anthropic PBC, the US company that makes Claude, which processes it outside Mexico under its own privacy policy. Connect it only if that is right for your community.
+
+## When someone does not want their data used
+
+The privacy notice says a person can ask for the assistant not to be used with their data. If they ask you, open their record and click **Do not use with AI assistants**. While the mark stays, Claude cannot operate any retreat that person is enrolled in: it will tell you the retreat is worked from the web. The "Claude access" page lists those retreats.
+
+Only you can remove the mark, from the record. Do it only if the person changed their mind or the mark was a mistake.
 
 ## Take care of the token
 
@@ -71,4 +87,5 @@ Claude can make 60 calls per minute with your account. If it answers that there 
 
 - **"Invalid, expired or revoked token"**: the token expired or you revoked it. Create a new one and connect it again.
 - **"You do not have permission for this in this retreat"**: Claude has your permissions. Ask an administrator of the retreat to grant them to you first.
+- **"This retreat cannot be operated from the assistant"**: someone in that retreat asked that their data not be used with Claude. Work that retreat from the web. If the mark was a mistake, remove it from that person's record.
 - **The page cannot load its settings**: the server could not be reached. Reload it in a moment.

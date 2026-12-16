@@ -95,4 +95,13 @@ describe('mcp errors (M1.7)', () => {
 		expect(messageFor(new ApiError(504, 'x'))).toContain('Revisa si el cambio ya se aplicó');
 		expect(messageFor(new TypeError('boom'))).toBe('Error inesperado.');
 	});
+
+	// A8: not a permission the caller lacks — the message already says what to
+	// do, and "no tienes permiso" would send an admin looking for a role.
+	it('a refusal of the assistant reaches the model as its own message, not as a missing permission', () => {
+		const refusal = 'Este retiro no se puede operar desde el asistente: una persona pidió que sus datos no se usen con él.';
+		const mapped = messageFor(new ApiError(403, refusal, 'AI_ASSISTANT_OPT_OUT'));
+		expect(mapped).toBe(refusal);
+		expect(mapped).not.toContain('No tienes permiso');
+	});
 });

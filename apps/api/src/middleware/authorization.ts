@@ -8,6 +8,7 @@ import { RolePermission } from '../entities/rolePermission.entity';
 import { Permission } from '../entities/permission.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { ROLES } from '@repo/types';
+import { assertRetreatAllowsAiAssistant, isAiAssistantRefusal, isAiAssistantRequest } from '../services/aiAssistantService';
 import { performanceOptimizationService } from '../services/performanceOptimizationService';
 import { getRepositories } from '../utils/repositoryHelpers';
 
@@ -588,6 +589,10 @@ export const authorizationService = AuthorizationService.getInstance();
  * shape of the 403. Used by the route guards (via
  * `crossPermissionsWithRetreat`) and by controller-level helpers that keep
  * their own 403 message.
+ *
+ * Throws `AiAssistantRefusalError` for an MCP-tool request on a retreat where
+ * someone refused the assistant (specs/mcp-server, A8): the refusal must
+ * reach the tool with its own message whatever 403 the caller would shape.
  */
 export async function checkRetreatPermission(req: any, retreatId: string): Promise<boolean> {
 	const userId = (req.user)?.id;;
@@ -597,6 +602,7 @@ export async function checkRetreatPermission(req: any, retreatId: string): Promi
 	if (!(await authorizationService.hasRetreatAccess(userId, retreatId))) {
 		return false;
 	}
+	await assertRetreatAllowsAiAssistant(req, retreatId);
 	req.checkedRetreatIds = [...new Set([...(req.checkedRetreatIds ?? []), retreatId])];
 	for (const requiredPermission of req.requiredPermissions ?? []) {
 		const scoped = await authorizationService.hasPermissionInRetreat(
@@ -701,11 +707,15 @@ export async function ensureRetreatAccessAny(
  *
  * With `permission`, the filter also demands that the permission hold IN that
  * retreat (hasPermissionInRetreat) instead of access alone.
+ *
+ * With `req`, a call made by an MCP tool on rows of a retreat where someone
+ * refused the assistant is rejected instead of filtered (specs/mcp-server, A8).
  */
 export async function filterByRetreatAccess<T extends { retreatId: string }>(
 	userId: string,
 	rows: T[],
 	permission?: string,
+	req?: any,
 ): Promise<T[]> {
 	const uniqueRetreatIds = [...new Set(rows.map((r) => r.retreatId))];
 	const accessible = new Set<string>();
@@ -719,6 +729,11 @@ export async function filterByRetreatAccess<T extends { retreatId: string }>(
 			}
 		}),
 	);
+	if (req && isAiAssistantRequest(req)) {
+		for (const retreatId of accessible) {
+			await assertRetreatAllowsAiAssistant(req, retreatId);
+		}
+	}
 	return rows.filter((r) => accessible.has(r.retreatId));
 }
 
@@ -843,6 +858,10 @@ export const requireRetreatAccess = (
 
 			next();
 		} catch (error) {
+			// A refusal is an answer, not a failure (specs/mcp-server, A8).
+			if (isAiAssistantRefusal(error)) {
+				return next(error);
+			}
 			console.error('Retreat access check error:', error);
 			return res.status(500).json({ message: 'Internal server error' });
 		}
@@ -935,6 +954,9 @@ export const requireRetreatAccessOrCreator = (
 
 			next();
 		} catch (error) {
+			if (isAiAssistantRefusal(error)) {
+				return next(error);
+			}
 			console.error('Retreat access/creator check error:', error);
 			return res.status(500).json({ message: 'Internal server error' });
 		}

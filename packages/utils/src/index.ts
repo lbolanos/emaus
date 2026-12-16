@@ -1042,6 +1042,8 @@ const buildParticipantReplacements = (
 		'participant.dataDeleteUrl': participantData.dataDeleteToken
 			? `${getPublicWebUrl()}/eliminar-datos/${participantData.dataDeleteToken}`
 			: '',
+		// The privacy notice itself. A constant: it never counts as an empty variable.
+		'participant.privacyNoticeUrl': `${getPublicWebUrl()}/privacy`,
 		// URL completa pre-construida por el caller (ver comentario en
 		// ParticipantData): aquí solo se pasa.
 		'participant.santisimoGuardiaLink': participantData.santisimoGuardiaLink || '',

@@ -688,6 +688,9 @@ export const participantSchema = z.object({
 	// viaja desde el formulario; el sello de tiempo es la constancia persistida.
 	acceptedSensitiveDataConsent: z.boolean().optional(),
 	sensitiveDataConsentAt: z.coerce.date().nullable().optional(),
+	// Set from the participant form, never at registration: the public create
+	// schemas omit it.
+	aiAssistantOptOut: z.boolean().optional(),
 });
 export type Participant = z.infer<typeof participantSchema>;
 
@@ -821,7 +824,7 @@ export const emailProofVerifySchema = z.object({
 // Here we relax them so server/partial_server registrations pass route-level validation.
 export const createParticipantSchema = z.object({
 	body: participantSchema
-		.omit({ id: true, lastUpdatedDate: true, registrationDate: true })
+		.omit({ id: true, lastUpdatedDate: true, registrationDate: true, aiAssistantOptOut: true })
 		.extend({
 			emergencyContact1Name: z.string().optional(),
 			emergencyContact1Relation: z.string().optional(),
@@ -908,6 +911,7 @@ const coupleSpouseSchema = participantSchema
 		tags: true,
 		acceptedPrivacyNotice: true,
 		acceptedPrivacyNoticeAt: true,
+		aiAssistantOptOut: true,
 		attendanceConfirmation: true,
 		totalDebt: true,
 		chargeBreakdown: true,

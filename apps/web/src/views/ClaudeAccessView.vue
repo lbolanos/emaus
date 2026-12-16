@@ -42,6 +42,21 @@
 				<p class="text-sm text-gray-600 mt-2">{{ t('mcpAccess.connect.how') }}</p>
 			</div>
 
+			<!-- Retreats someone refused the assistant for: said here, so a refusal inside Claude is understood -->
+			<div v-if="blockedRetreats.length > 0" class="max-w-2xl bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 text-sm text-yellow-900">
+				<p class="font-medium">{{ t('mcpAccess.blocked.title') }}</p>
+				<ul class="list-disc pl-5 mt-1">
+					<li v-for="retreat in blockedRetreats" :key="retreat.id">
+						{{
+							retreat.aiAssistantRefusals === 1
+								? t('mcpAccess.blocked.itemOne', { parish: retreat.parish, count: 1 })
+								: t('mcpAccess.blocked.item', { parish: retreat.parish, count: retreat.aiAssistantRefusals })
+						}}
+					</li>
+				</ul>
+				<p class="mt-1 text-yellow-800">{{ t('mcpAccess.blocked.hint') }}</p>
+			</div>
+
 			<!-- Create token -->
 			<div class="max-w-2xl bg-white rounded-lg shadow-md border border-gray-200 p-6 mb-6">
 				<h2 class="font-semibold text-gray-900 mb-2">{{ t('mcpAccess.create.title') }}</h2>
@@ -71,10 +86,23 @@
 						</label>
 					</div>
 					<p class="text-xs text-gray-500">{{ t('mcpAccess.create.warning') }}</p>
+					<div class="rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+						<p class="font-medium text-gray-900">{{ t('mcpAccess.create.ruleTitle') }}</p>
+						<ol class="list-decimal pl-5 mt-1 space-y-1">
+							<li>{{ t('mcpAccess.create.rule1') }}</li>
+							<li>{{ t('mcpAccess.create.rule2') }}</li>
+							<li>{{ t('mcpAccess.create.rule3') }}</li>
+							<li>{{ t('mcpAccess.create.rule4') }}</li>
+						</ol>
+					</div>
+					<label class="flex items-start gap-2 text-sm">
+						<input v-model="ruleAccepted" type="checkbox" class="mt-0.5" />
+						{{ t('mcpAccess.create.acceptRule') }}
+					</label>
 					<button
 						type="button"
 						class="px-4 py-2 bg-primary text-primary-foreground rounded text-sm disabled:opacity-50"
-						:disabled="!newName.trim() || creating"
+						:disabled="!newName.trim() || !ruleAccepted || creating"
 						@click="create"
 					>
 						{{ creating ? t('mcpAccess.create.creating') : t('mcpAccess.create.submit') }}
@@ -150,6 +178,7 @@ import { Label } from '@repo/ui';
 import {
 	getMcpStatus,
 	getMcpTokens,
+	getMcpBlockedRetreats,
 	createMcpToken,
 	revokeMcpToken,
 	type McpTokenRecord,
@@ -160,9 +189,12 @@ const { t } = useI18n();
 const eligible = ref(true);
 const mcpUrl = ref('');
 const tokens = ref<McpTokenRecord[]>([]);
+const blockedRetreats = ref<Array<{ id: string; parish: string; aiAssistantRefusals: number }>>([]);
 const newName = ref('');
 const newWrite = ref(false);
 const newDays = ref<30 | 90>(30);
+// Every token is created on its own acceptance of the usage rule (A9).
+const ruleAccepted = ref(false);
 const creating = ref(false);
 const newToken = ref('');
 const copiedUrl = ref(false);
@@ -194,6 +226,13 @@ async function load() {
 		mcpUrl.value = status.mcpUrl;
 		if (eligible.value) {
 			tokens.value = await getMcpTokens();
+			// A courtesy listing: failing to get it must not turn the page into
+			// a "could not load" error.
+			try {
+				blockedRetreats.value = await getMcpBlockedRetreats();
+			} catch {
+				blockedRetreats.value = [];
+			}
 		}
 	} catch {
 		// Not "not eligible": the server could not be asked.
@@ -218,9 +257,10 @@ async function create() {
 	newToken.value = '';
 	actionError.value = '';
 	try {
-		const { token } = await createMcpToken(newName.value.trim(), newWrite.value, newDays.value);
+		const { token } = await createMcpToken(newName.value.trim(), newWrite.value, newDays.value, ruleAccepted.value);
 		newToken.value = token;
 		newName.value = '';
+		ruleAccepted.value = false;
 		tokens.value = await getMcpTokens();
 	} catch (error: any) {
 		actionError.value = error?.response?.data?.message ?? t('mcpAccess.errors.create');

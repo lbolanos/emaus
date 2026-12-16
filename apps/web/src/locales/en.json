@@ -799,6 +799,12 @@
     "notEnabled": "Claude access is not enabled on this site yet. Once it is, you will be able to create your token here.",
     "copy": "Copy",
     "copied": "Copied!",
+    "blocked": {
+      "title": "Retreats the assistant cannot operate",
+      "item": "{parish}: {count} people asked that the assistant not be used with their data.",
+      "itemOne": "{parish}: one person asked that the assistant not be used with their data.",
+      "hint": "While the mark stays, that retreat is worked from the web. To remove it, open the person's record."
+    },
     "connect": {
       "title": "Connect",
       "how": "In Claude Code run: claude mcp add --transport http emaus-dev «the URL» with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
@@ -815,7 +821,13 @@
       "creating": "Creating…",
       "shownOnce": "Copy your token now — it will not be shown again.",
       "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another.",
-      "warning": "The token gives Claude access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token. When you connect, the data of the participants in your retreats that Claude consults passes through Anthropic's servers. Health data and emergency contacts never leave."
+      "warning": "The token gives Claude access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token. When you connect, the data of the participants in your retreats that Claude consults goes to Anthropic PBC, which processes it outside Mexico under its own policy. Health data and emergency contacts never leave.",
+      "ruleTitle": "Usage rule",
+      "rule1": "Connect with an account where Anthropic does not train on the data: API, Team or Enterprise, or Pro or Max with model improvement turned off. Never the Free plan.",
+      "rule2": "Only with Anthropic's Claude. Do not use another model provider, even if the client is Claude Code.",
+      "rule3": "Do not use /feedback, /bug or /share in sessions with participant data.",
+      "rule4": "Use your own computer, with a lock screen: Claude Code keeps the conversation there for 30 days.",
+      "acceptRule": "I confirm that I read the rule and that my account meets all four points."
     },
     "list": {
       "title": "Your tokens",
@@ -2324,7 +2336,7 @@
       "otherInfo": "Other Information"
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic's artificial intelligence assistant (see “Third Parties” in the notice).",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic PBC's artificial intelligence assistant (see “Third Parties” in the notice). I know I can ask for the assistant not to be used with my data by writing to leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "firstName": "First Name",
       "lastName": "Last Name",
@@ -2502,7 +2514,7 @@
       "restoredDesc": "We picked up where you left off. Close and reopen to start fresh."
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic's artificial intelligence assistant (see “Third Parties” in the notice).",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic PBC's artificial intelligence assistant (see “Third Parties” in the notice). I know I can ask for the assistant not to be used with my data by writing to leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "sensitiveDataConsent": "I expressly authorize the recording and use of the health information I just provided, for the sole purpose of looking after me during the retreat.",
       "sensitiveDataConsentHint": "This is sensitive data: only your retreat coordination team can see it, and it is deleted if you ask us to remove your information. If you prefer not to share it, answer \"No\" to the questions above.",
@@ -3259,7 +3271,7 @@
       "content": "We share your information with third parties only in the following circumstances:",
       "google": "Google: We use Google Maps and Google reCAPTCHA. See Google's privacy policy.",
       "recaptcha": "reCAPTCHA: We use Google's reCAPTCHA v3 to protect our forms from bots and abuse. The service analyzes device behavior to verify you are human.",
-      "anthropic": "Anthropic (Claude). Retreat administrators can connect Emaús with Claude, an artificial intelligence assistant made by Anthropic. When they do, Claude consults data of the participants of that retreat — name, contact details, table, payments and tasks — and that information is processed on Anthropic's servers, outside Mexico. Health data and emergency contacts are never sent to Claude. You can consult Anthropic's privacy policy on its website."
+      "anthropic": "Anthropic PBC (Claude). Retreat administrators can connect Emaús with Claude, an artificial intelligence assistant made by Anthropic PBC, a company based in the United States. When they do, data of the participants in that retreat — name and contact details, date of birth, parish, table and bed, shirts and payments, tasks and teams — is sent to Anthropic so the retreat can be consulted and organized, and is processed on its servers, outside Mexico, under its own privacy policy. Health data and emergency contacts are never sent. You can refuse this transfer at any time: write to the contact email and we will not connect the assistant to your retreat."
     },
     "rights": {
       "title": "Your Rights",
@@ -3272,12 +3284,16 @@
       },
       "howTo": "To exercise any of these rights, write to the email address at the end of this notice; we will respond within a maximum of 20 business days. You can also delete all of your information yourself, using the personal link we include in the privacy notice email we send you."
     },
+    "changes": {
+      "title": "Changes to this notice",
+      "content": "The current version is always published on this page, with its update date. If a change affects the data of people already enrolled in a retreat, we will also let them know by email."
+    },
     "contact": {
       "title": "Contact Us",
       "content": "If you have questions about this privacy policy or how we handle your data, please contact us:",
       "email": "Email"
     },
-    "lastUpdatedDate": "December 14, 2026"
+    "lastUpdatedDate": "December 16, 2026"
   },
   "terms": {
     "title": "Terms and Conditions",
@@ -4446,6 +4462,17 @@
       "button": "Prepare to work without a connection",
       "running": "Downloading… {done}/{total}"
     }
+  },
+  "aiAssistantOptOut": {
+    "mark": "Do not use with AI assistants",
+    "remove": "Remove the “no AI assistant” mark",
+    "markTitle": "Do not use {name}'s data with artificial intelligence assistants",
+    "markDescription": "Mark this only if the person asked. While the mark stays, Claude cannot operate any retreat the person is enrolled in; coordinators keep working from the web.",
+    "confirmMark": "Mark",
+    "confirmRemove": "Remove the mark from {name}? Claude will operate their retreats again. Do it only if the person changed their mind or the mark was a mistake.",
+    "error": "The mark could not be saved. This person's data still reaches the assistant: try again.",
+    "queued": "No signal: the mark will be sent when the connection returns. Until then, the assistant keeps operating the retreat.",
+    "badge": "No AI assistant"
   },
   "specialCases": {
     "title": "Special cases",

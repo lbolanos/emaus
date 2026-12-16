@@ -13,6 +13,7 @@ import {
 } from "../services/retreatService";
 import { isRetreatPast } from "../services/participantService";
 import { listShirtTypes } from "../services/shirtTypeService";
+import { countAiAssistantRefusals, countAiAssistantRefusalsByRetreat } from "../services/aiAssistantService";
 import {
   AuthenticatedRequest,
   authorizationService,
@@ -49,7 +50,13 @@ export const getAllRetreats = async (
     // Only return retreats the user has access to
     const retreats = await getRetreatsForUser(userId);
     await Promise.all(retreats.map(presignRetreatMemoryUrls));
-    res.json(retreats);
+    const refusals = await countAiAssistantRefusalsByRetreat(retreats.map((retreat: any) => retreat.id));
+    res.json(
+      retreats.map((retreat: any) => ({
+        ...retreat,
+        aiAssistantRefusals: refusals.get(retreat.id) ?? 0,
+      })),
+    );
   } catch (error) {
     next(error);
   }
@@ -65,7 +72,8 @@ export const getRetreatById = async (
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
-    res.json(await presignRetreatMemoryUrls(retreat));
+    const found = await presignRetreatMemoryUrls(retreat);
+    res.json({ ...found, aiAssistantRefusals: await countAiAssistantRefusals(retreat.id) });
   } catch (error) {
     next(error);
   }

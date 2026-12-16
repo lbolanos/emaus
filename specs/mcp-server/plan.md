@@ -361,3 +361,33 @@ Queda diseñado para no rehacer la investigación. Hechos verificados en `resear
 - Reutiliza `api_token` (`kind = 'oauth'`) y todo §3-§4; añade tablas de solicitud y de
   familia de refresh en su propia migración. El 401 de `/api/mcp` pasa a incluir
   `resource_metadata` y `scope`.
+
+## 11. Negativa al asistente y regla de uso (M6.5, 2026-12-16)
+
+Especificación: A7-A10 y R26-R27 de `spec.md`.
+
+- **La marca.** `participants.aiAssistantOptOut` (booleano, falso por defecto) se escribe con
+  el `PUT /participants/:id` de siempre; solo la ficha la ofrece y el registro público no la
+  admite (`PUBLIC_REGISTRATION_FIELDS`). Es de la persona, no del retiro: alcanza a todos los
+  retiros donde está inscrita, por su retiro primario o por su fila de `retreat_participants`.
+- **El guard.** `bearerAuth` marca con `mcpAuth.fromTools` las llamadas al REST que salen de
+  una tool. `assertRetreatAllowsAiAssistant(req, retreatId)` se pregunta dentro de
+  `checkRetreatPermission` y de `filterByRetreatAccess`, que es donde el REST ya resuelve de
+  qué retiro es cada recurso, y lanza `AiAssistantRefusalError` (403, código
+  `AI_ASSISTANT_OPT_OUT`). `errorHandler` la convierte en la respuesta y `mcp/errors.ts` deja
+  pasar el mensaje tal cual, sin el prefijo de permiso. Las rutas que no pasan por esos helpers
+  la preguntan a mano (`retreatBedController`, que autoriza dentro de la transacción) o dejan
+  salir el error en su `catch` (`paymentController`, `participantDebtController`,
+  `retreatScheduleController`). `tests/mcp/optOut.setup.test.ts` recorre el catálogo entero
+  contra el bundle real: una ruta que se olvide hace fallar la prueba.
+- **Lo que ven el modelo y el administrador.** `GET /retreats` y `GET /retreats/:id` traen
+  `aiAssistantRefusals`; `list_my_retreats` y `get_retreat` lo devuelven, y
+  «Acceso desde Claude» lista los retiros con alguna negativa.
+- **La regla de uso.** `POST /api/api-tokens` exige `acceptedUsageRule: true`; el servicio la
+  exige también y guarda `usageRuleAcceptedAt`. Los tokens anteriores a la regla siguen
+  valiendo.
+- **El correo del aviso.** Variable `{participant.privacyNoticeUrl}` en `@repo/utils`
+  (`PUBLIC_WEB_URL` o `FRONTEND_URL` más `/privacy`), resuelta en los tres caminos. La
+  migración reemplaza la frase sembrada solo donde aparece tal cual.
+- **Migración única.** `…_AiAssistantPrivacyRule.ts`: dos `ADD COLUMN` con guarda y la frase
+  del correo. Sin recrear tablas.

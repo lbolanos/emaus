@@ -8,6 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 const mocks = {
 	getMcpStatus: vi.fn(),
 	getMcpTokens: vi.fn(),
+	getMcpBlockedRetreats: vi.fn(),
 	createMcpToken: vi.fn(),
 	revokeMcpToken: vi.fn(),
 };
@@ -15,6 +16,7 @@ const mocks = {
 vi.mock('@/services/mcpApi', () => ({
 	getMcpStatus: (...a: unknown[]) => mocks.getMcpStatus(...(a as [])),
 	getMcpTokens: (...a: unknown[]) => mocks.getMcpTokens(...(a as [])),
+	getMcpBlockedRetreats: (...a: unknown[]) => mocks.getMcpBlockedRetreats(...(a as [])),
 	createMcpToken: (...a: unknown[]) => mocks.createMcpToken(...(a as [])),
 	revokeMcpToken: (...a: unknown[]) => mocks.revokeMcpToken(...(a as [])),
 }));
@@ -40,6 +42,7 @@ describe('ClaudeAccessView (M4.2)', () => {
 		vi.clearAllMocks();
 		mocks.getMcpStatus.mockResolvedValue(statusOk);
 		mocks.getMcpTokens.mockResolvedValue([tokenRow]);
+		mocks.getMcpBlockedRetreats.mockResolvedValue([]);
 	});
 
 	it('loads status and tokens; shows the URL and the token list', async () => {
@@ -61,10 +64,11 @@ describe('ClaudeAccessView (M4.2)', () => {
 			.mockResolvedValueOnce([tokenRow, { ...tokenRow, id: 't-2', name: 'Nuevo' }]);
 		const wrapper = await mountView();
 		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('input[type="checkbox"]').setValue(true);
 		await wrapper.find('button.bg-primary').trigger('click');
 		await flushPromises();
 		expect(wrapper.text()).toContain('emaus_pat_new');
-		expect(mocks.createMcpToken).toHaveBeenCalledWith('Claude', false, 30);
+		expect(mocks.createMcpToken).toHaveBeenCalledWith('Claude', false, 30, true);
 	});
 
 	it('revoke asks for confirmation and calls the API', async () => {
@@ -108,6 +112,7 @@ describe('ClaudeAccessView (M4.2)', () => {
 		mocks.createMcpToken.mockRejectedValue({ response: { data: { message: 'Ya tienes 10 tokens activos; revoca uno primero' } } });
 		const wrapper = await mountView();
 		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('input[type="checkbox"]').setValue(true);
 		await wrapper.find('button.bg-primary').trigger('click');
 		await flushPromises();
 		expect(wrapper.find('[role="alert"]').text()).toContain('Ya tienes 10 tokens activos');
@@ -119,6 +124,7 @@ describe('ClaudeAccessView (M4.2)', () => {
 		mocks.createMcpToken.mockRejectedValue(new Error('Network Error'));
 		const wrapper = await mountView();
 		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('input[type="checkbox"]').setValue(true);
 		await wrapper.find('button.bg-primary').trigger('click');
 		await flushPromises();
 		expect(wrapper.find('[role="alert"]').text()).toBe('mcpAccess.errors.create');
@@ -140,5 +146,46 @@ describe('ClaudeAccessView (M4.2)', () => {
 	it('the token warning about not sharing it is on the page', async () => {
 		const wrapper = await mountView();
 		expect(wrapper.text()).toContain('mcpAccess.create.warning');
+	});
+
+	// A9 (specs/mcp-server): the usage rule is what keeps participant data off
+	// accounts that train on it. A token costs one explicit acceptance.
+	it('the usage rule is on the page and gates the create button', async () => {
+		const wrapper = await mountView();
+		for (const key of ['ruleTitle', 'rule1', 'rule2', 'rule3', 'rule4', 'acceptRule']) {
+			expect(wrapper.text()).toContain(`mcpAccess.create.${key}`);
+		}
+		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		const button = wrapper.find('button.bg-primary');
+		expect(button.attributes('disabled')).toBeDefined();
+		await button.trigger('click');
+		await flushPromises();
+		expect(mocks.createMcpToken).not.toHaveBeenCalled();
+	});
+
+	it('every token asks for the rule again', async () => {
+		mocks.createMcpToken.mockResolvedValue({ token: 'raw', record: tokenRow });
+		const wrapper = await mountView();
+		await wrapper.find('input#mcp-token-name').setValue('Claude');
+		await wrapper.find('input[type="checkbox"]').setValue(true);
+		await wrapper.find('button.bg-primary').trigger('click');
+		await flushPromises();
+		expect(mocks.createMcpToken).toHaveBeenCalledTimes(1);
+
+		await wrapper.find('input#mcp-token-name').setValue('Otro');
+		expect(wrapper.find('button.bg-primary').attributes('disabled')).toBeDefined();
+	});
+
+	// A8: a refusal inside Claude is understood only if the page says which
+	// retreats have one.
+	it('retreats where someone refused the assistant are listed with their count', async () => {
+		mocks.getMcpBlockedRetreats.mockResolvedValue([
+			{ id: 'r-1', parish: 'Buen Despacho', aiAssistantRefusals: 1 },
+			{ id: 'r-2', parish: 'La Joaquina', aiAssistantRefusals: 3 },
+		]);
+		const wrapper = await mountView();
+		for (const key of ['title', 'itemOne', 'item', 'hint']) {
+			expect(wrapper.text()).toContain(`mcpAccess.blocked.${key}`);
+		}
 	});
 });
