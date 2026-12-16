@@ -754,6 +754,7 @@ const participantVariables = computed(() => [
     label: 'Link de comprobante de pago (se resuelve en secuencias; para envío manual usar la bandeja de comprobantes)',
   },
   { key: 'santisimoGuardiaLink', label: 'Enlace personal de guardia del Santísimo (servidor)' },
+  { key: 'privacyNoticeUrl', label: 'Enlace al aviso de privacidad' },
 ]);
 
 const retreatVariables = computed(() => [

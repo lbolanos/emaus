@@ -119,7 +119,9 @@ export async function bearerAuth(req: Request, res: Response, next: NextFunction
 	// passport.session usually attaches this; for bearer requests it never ran
 	// (skipForBearer), but route guards downstream call req.isAuthenticated().
 	(req as any).isAuthenticated = () => true;
-	(req as any).mcpAuth = { tokenId: verified.tokenId, scopes: verified.scopes, rawToken: raw };
+	// `fromTools`: the call came from an MCP tool of this process. The routes
+	// the tools use read it to enforce refusals (services/aiAssistantService).
+	(req as any).mcpAuth = { tokenId: verified.tokenId, scopes: verified.scopes, rawToken: raw, fromTools };
 	next();
 }
 

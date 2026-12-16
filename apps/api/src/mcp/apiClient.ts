@@ -11,6 +11,8 @@ export class ApiError extends Error {
 	constructor(
 		public status: number,
 		message: string,
+		/** `error` of the REST body when it carries one (a refusal of the assistant, a rate limit). */
+		public code?: string,
 	) {
 		super(message);
 		this.name = 'ApiError';
@@ -83,7 +85,11 @@ export function createApiClient(rawToken: string, opts?: { baseUrl?: string; for
 					: typeof body === 'string' && body
 						? body
 						: `Error ${response.status}`;
-			throw new ApiError(response.status, message);
+			throw new ApiError(
+				response.status,
+				message,
+				typeof body?.error === 'string' ? body.error : undefined,
+			);
 		}
 		return body;
 	};

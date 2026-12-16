@@ -283,6 +283,12 @@ export class Participant {
 	@Column({ type: 'datetime', nullable: true })
 	sensitiveDataConsentAt?: Date | null;
 
+	// The person asked that AI assistants not be used with their data. Read on
+	// every MCP-tool request against each retreat they are in
+	// (services/aiAssistantService); the web is never blocked by it.
+	@Column({ type: 'boolean', default: false })
+	aiAssistantOptOut!: boolean;
+
 	@Column({ type: 'varchar', length: 64, nullable: true })
 	dataDeleteToken?: string | null;
 

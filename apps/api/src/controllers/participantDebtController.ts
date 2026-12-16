@@ -5,6 +5,7 @@ import { Participant } from '../entities/participant.entity';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { domainAuditService } from '../services/domainAuditService';
 import { ensureRetreatAccess, filterByRetreatAccess } from '../middleware/authorization';
+import { answerAiAssistantRefusal } from '../services/aiAssistantService';
 
 /**
  * CRUD de deudas manuales (espejo de PaymentController). Las deudas solo aplican a
@@ -111,9 +112,11 @@ export class ParticipantDebtController {
 			});
 			// Solo las deudas de retiros a los que el usuario tiene acceso (evita IDOR
 			// cross-retiro: `payment:read` es un permiso global, no scopeado al retiro).
-			const accessible = await filterByRetreatAccess(userId, debts);
+			const accessible = await filterByRetreatAccess(userId, debts, undefined, req);
 			res.json(accessible);
 		} catch (error) {
+			// A refusal of the assistant is an answer with its own message (specs/mcp-server, A8).
+			if (answerAiAssistantRefusal(res, error)) return;
 			console.error('Error getting participant debts:', error);
 			res.status(500).json({ message: 'Error al obtener deudas del participante' });
 		}

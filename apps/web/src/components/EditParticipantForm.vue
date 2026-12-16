@@ -7,6 +7,7 @@ import AngelitoAvailabilityEditor from './AngelitoAvailabilityEditor.vue';
 import ParticipantQuickPhoneEditor from './ParticipantQuickPhoneEditor.vue';
 import ParticipantEmailChangeDialog from './ParticipantEmailChangeDialog.vue';
 import ParticipantPaysAtHouseToggle from './ParticipantPaysAtHouseToggle.vue';
+import ParticipantAiAssistantOptOutToggle from './ParticipantAiAssistantOptOutToggle.vue';
 import { getParticipantTags, assignTagToParticipant, removeTagFromParticipant, getPalanqueroOptions as fetchPalanqueroOptions, santisimoApi, type ParticipantEmailChangeResult } from '@/services/api';
 import { useAuthPermissions } from '@/composables/useAuthPermissions';
 import { PICKUP_LOCATIONS } from '@/constants/pickupLocations';
@@ -87,6 +88,13 @@ const participantCountry = computed<string | null>(
 // the dialog syncs its copy (participantToEdit) with the server's canonical
 // response.
 const onQuickPhonesSaved = (result: unknown) => emit('participant-patched', result);
+
+// The refusal mark was toggled from the ficha header: this copy and the one
+// the hosting view holds must show the new state before the form is saved.
+const onAiAssistantOptOutSaved = (change: { id: string; aiAssistantOptOut: boolean }) => {
+  localParticipant.value.aiAssistantOptOut = change.aiAssistantOptOut;
+  emit('participant-patched', change);
+};
 
 // Email is the participant's global identity (D1): read-only in this form,
 // corrected through its own dialog behind participant:identity:update. The
@@ -604,6 +612,18 @@ const calculateAge = (birthDate: string | Date) => {
                   <ParticipantPaysAtHouseToggle v-if="isPalancasView" :participant="participant" />
                 </span>
               </div>
+              <!-- specs/mcp-server, A8: the refusal mark, next to the other
+                   per-walker actions of this card. -->
+              <span class="mt-1 flex items-center gap-2">
+                <span
+                  v-if="participant.aiAssistantOptOut"
+                  class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
+                  data-testid="ai-assistant-opt-out-badge"
+                >
+                  {{ t('aiAssistantOptOut.badge') }}
+                </span>
+                <ParticipantAiAssistantOptOutToggle :participant="participant" @saved="onAiAssistantOptOutSaved" />
+              </span>
             </div>
           </div>
           <!-- Status Badge -->
@@ -817,6 +837,19 @@ const calculateAge = (birthDate: string | Date) => {
             <span v-if="participant.birthDate">{{ calculateAge(participant.birthDate) }} a&ntilde;os</span>
             <span v-if="participant.cellPhone">{{ participant.cellPhone }}</span>
           </div>
+        </div>
+        <!-- specs/mcp-server, A8: the person asked that AI assistants not be
+             used with their data. Visible while it holds, not only on hover.
+             Clear of the scrollbar: this header scrolls with the form. -->
+        <div class="ml-auto mr-4 flex items-center gap-2">
+          <span
+            v-if="participant.aiAssistantOptOut"
+            class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
+            data-testid="ai-assistant-opt-out-badge"
+          >
+            {{ t('aiAssistantOptOut.badge') }}
+          </span>
+          <ParticipantAiAssistantOptOutToggle :participant="participant" @saved="onAiAssistantOptOutSaved" />
         </div>
       </div>
 

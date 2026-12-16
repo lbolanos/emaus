@@ -50,6 +50,8 @@ describe('reading tools', () => {
 		expect(await byName('get_retreat').handler({ retreatId: 'r-1' }, api)).toEqual({
 			id: 'r-1', parish: 'Buen Despacho', startDate: '2026-10-02', endDate: undefined,
 			house: { id: 'h-1', name: 'Casa' }, communityId: null, retreatType: 'varones',
+			// A8: how many people of the retreat refused the assistant.
+			aiAssistantRefusals: 0,
 		});
 		expect(calls(api)).toEqual(['GET /retreats/r-1']);
 	});

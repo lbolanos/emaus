@@ -1,4 +1,5 @@
 import { ApiError } from './apiClient';
+import { AI_ASSISTANT_OPT_OUT } from '../services/aiAssistantService';
 
 /**
  * REST status → Spanish tool message (plan §4.4). A denied tool is a normal
@@ -17,6 +18,11 @@ export function messageFor(error: unknown): string {
 			? (error as ApiError)
 			: null;
 	if (apiError) {
+		// Not a permission the caller lacks: someone in the retreat refused the
+		// assistant (A8). The message already says what to do.
+		if (apiError.status === 403 && apiError.code === AI_ASSISTANT_OPT_OUT) {
+			return apiError.message;
+		}
 		switch (apiError.status) {
 			case 401:
 				return 'Sesión de Claude vencida o revocada. Genera un token nuevo en Emaús.';

@@ -48,6 +48,10 @@ export class ApiToken {
 	@Column({ type: 'datetime', nullable: true })
 	lastUsedAt?: Date | null;
 
+	/** When the user accepted the usage rule (specs/mcp-server, A9). Null on tokens created before it existed. */
+	@Column({ type: 'datetime', nullable: true })
+	usageRuleAcceptedAt?: Date | null;
+
 	@Column({ type: 'datetime', default: () => 'CURRENT_TIMESTAMP' })
 	createdAt!: Date;
 }

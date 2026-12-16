@@ -16,7 +16,7 @@ export const whoami = defineTool({
 export const listMyRetreats = defineTool({
 	name: 'list_my_retreats',
 	description:
-		'Lista los retiros que puedes operar (rol activo o retiros que creaste): id, nombre, fechas, casa y tu rol. De aquí salen los retreatId que piden las demás herramientas.',
+		'Lista los retiros que puedes operar (rol activo o retiros que creaste): id, nombre, fechas, casa, tu rol y cuántas personas de cada retiro pidieron no usar el asistente. De aquí salen los retreatId que piden las demás herramientas. Si aiAssistantRefusals es mayor que 0, las demás herramientas no pueden operar ese retiro: díselo al administrador, que sí puede trabajar en la web.',
 	input: z.object({}),
 	permission: 'retreat:read',
 	write: false,
@@ -36,6 +36,7 @@ export const listMyRetreats = defineTool({
 			endDate: r.endDate,
 			house: r.house?.name ?? null,
 			role: roleByRetreat.get(r.id) ?? (isSuperadmin ? 'superadmin' : null),
+			aiAssistantRefusals: r.aiAssistantRefusals ?? 0,
 		}));
 	},
 });

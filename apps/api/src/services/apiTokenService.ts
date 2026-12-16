@@ -20,6 +20,7 @@ export interface ApiTokenDTO {
 	expiresAt: Date;
 	revokedAt: Date | null;
 	lastUsedAt: Date | null;
+	usageRuleAcceptedAt: Date | null;
 	createdAt: Date;
 }
 
@@ -71,6 +72,7 @@ function toDto(t: ApiToken): ApiTokenDTO {
 		expiresAt: t.expiresAt,
 		revokedAt: t.revokedAt ?? null,
 		lastUsedAt: t.lastUsedAt ?? null,
+		usageRuleAcceptedAt: t.usageRuleAcceptedAt ?? null,
 		createdAt: t.createdAt,
 	};
 }
@@ -88,8 +90,13 @@ const MAX_ACTIVE_TOKENS = 10;
 
 export async function createToken(
 	userId: string,
-	input: { name: string; write: boolean; days: 30 | 90 },
+	input: { name: string; write: boolean; days: 30 | 90; acceptedUsageRule: boolean },
 ): Promise<{ token: string; record: ApiTokenDTO }> {
+	if (input.acceptedUsageRule !== true) {
+		// A9: the rule is what keeps participant data off accounts that train
+		// on it. No token without the administrator's explicit acceptance.
+		throw new ApiTokenError(400, 'Debes aceptar la regla de uso para crear un token');
+	}
 	if (!(await isEligible(userId))) {
 		throw new ApiTokenError(
 			403,
@@ -117,6 +124,7 @@ export async function createToken(
 			tokenPrefix: raw.slice(0, 14),
 			scopes: scopesFor(input.write),
 			kind: 'pat',
+			usageRuleAcceptedAt: new Date(),
 			expiresAt: new Date(Date.now() + input.days * 24 * 60 * 60 * 1000),
 		}),
 	);

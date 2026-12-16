@@ -165,6 +165,7 @@ describe('tools against the real API — reading, as the retreat admin', () => {
 				endDate: readRow(api.dbFile, 'SELECT endDate FROM retreat WHERE id = ?', seed.retreatId).endDate,
 				house: 'Casa Harness',
 				role: 'admin',
+				aiAssistantRefusals: 0,
 			},
 		]);
 		const superadmin = ok(await call(seed.tokens.superadmin, 'list_my_retreats'));

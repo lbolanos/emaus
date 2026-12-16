@@ -65,6 +65,76 @@ describe('A6: el paso de datos por Claude se dice donde debe', () => {
 	});
 });
 
+/**
+ * A7-A10 (specs/mcp-server): lo que siguió de las cinco preguntas de A6. El
+ * tercero va con razón social y país, la transferencia dice cómo negarse, el
+ * aviso dice cómo comunica sus cambios (LFPDPPP art. 15, fr. VI) y el token
+ * nace de una regla de uso aceptada.
+ */
+describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla de uso', () => {
+	const PRIVACY_EMAIL = 'leonardo.bolanos@gmail.com';
+	const PLACES = {
+		noticeThirdParty: 'privacy.thirdParties.anthropic',
+		walkerConsent: 'walkerRegistration.fields.acceptedPrivacyNotice',
+		serverConsent: 'serverRegistration.fields.acceptedPrivacyNotice',
+	};
+
+	it.each([
+		['es', es, /Estados Unidos/],
+		['en', en, /United States/],
+	])('el tercero lleva razón social y país en %s', (_name, messages, country) => {
+		const notice = textAt(messages, PLACES.noticeThirdParty);
+		expect(notice).toMatch(/Anthropic PBC/);
+		expect(notice).toMatch(country);
+	});
+
+	it.each([
+		['es', es, /negarte/i, /correo de contacto/],
+		['en', en, /refuse/i, /contact email/],
+	])('el aviso dice cómo negarse a la transferencia en %s', (_name, messages, refuse, contact) => {
+		const notice = textAt(messages, PLACES.noticeThirdParty);
+		expect(notice).toMatch(refuse);
+		expect(notice).toMatch(contact);
+	});
+
+	it.each([
+		['es', es, /asistente no se use con mis datos/],
+		['en', en, /assistant not to be used with my data/],
+	])('la casilla del registro nombra el correo para pedirlo en %s', (_name, messages, phrase) => {
+		for (const place of ['walkerConsent', 'serverConsent']) {
+			const consent = textAt(messages, PLACES[place]);
+			expect(consent, place).toContain(PRIVACY_EMAIL);
+			expect(consent, place).toMatch(phrase);
+		}
+	});
+
+	it.each([
+		['es', es],
+		['en', en],
+	])('el aviso dice cómo se entera la gente de sus cambios en %s', (_name, messages) => {
+		expect(textAt(messages, 'privacy.changes.title')).toBeTypeOf('string');
+		expect(textAt(messages, 'privacy.changes.content')).toMatch(/correo|email/);
+	});
+
+	it('la vista trae la cláusula de cambios', async () => {
+		const wrapper = await mountView();
+		expect(wrapper.text()).toContain('es::privacy.changes.title');
+		expect(wrapper.text()).toContain('es::privacy.changes.content');
+	});
+
+	it.each([
+		['es', es],
+		['en', en],
+	])('la regla de uso tiene cuatro puntos y su casilla en %s', (_name, messages) => {
+		const rule = [1, 2, 3, 4].map((n) => textAt(messages, `mcpAccess.create.rule${n}`));
+		for (const point of rule) expect(point).toBeTypeOf('string');
+		// No account that trains on the data, and no other provider behind Claude Code.
+		expect(rule[0]).toMatch(/gratuito|Free/);
+		expect(rule[1]).toMatch(/proveedor|provider/);
+		expect(textAt(messages, 'mcpAccess.create.acceptRule')).toBeTypeOf('string');
+	});
+});
+
 vi.mock('vue-i18n', async () => {
 	const { ref } = await import('vue');
 	const locale = ref('es');

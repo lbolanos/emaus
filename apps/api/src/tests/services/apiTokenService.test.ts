@@ -104,15 +104,30 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('createToken returns an emaus_pat_ token of 53 chars', async () => {
-		const { token, record } = await createToken(eligibleUserId, { name: 'Claude', write: false, days: 30 });
+		const { token, record } = await createToken(eligibleUserId, { name: 'Claude', write: false, days: 30, acceptedUsageRule: true });
 		expect(token).toMatch(/^emaus_pat_[A-Za-z0-9_-]{43}$/);
 		expect(token).toHaveLength(53);
 		expect(record.name).toBe('Claude');
 		expect(record.scopes).toEqual(['emaus:read']);
 	});
 
+	// A9: the usage rule is what keeps participant data off accounts that train
+	// on it. The token is the record that the administrator accepted it.
+	it('createToken refuses without an explicit acceptance of the usage rule, and records when it was accepted', async () => {
+		for (const acceptedUsageRule of [undefined, false, 'yes', 1]) {
+			await expect(
+				createToken(eligibleUserId, { name: 'sin regla', write: false, days: 30, acceptedUsageRule } as any),
+			).rejects.toMatchObject({ httpStatus: 400, message: 'Debes aceptar la regla de uso para crear un token' });
+		}
+		expect(await listTokens(eligibleUserId)).toEqual([]);
+
+		const { record } = await createToken(eligibleUserId, { name: 'con regla', write: false, days: 30, acceptedUsageRule: true });
+		expect(record.usageRuleAcceptedAt).toBeInstanceOf(Date);
+		expect(new Date(record.usageRuleAcceptedAt!).getTime()).toBeLessThanOrEqual(Date.now());
+	});
+
 	it('stores the hash, never the token; listTokens hides the hash', async () => {
-		const { token, record } = await createToken(eligibleUserId, { name: 'x', write: true, days: 90 });
+		const { token, record } = await createToken(eligibleUserId, { name: 'x', write: true, days: 90, acceptedUsageRule: true });
 		const row = (await AppDataSource.getRepository(ApiToken).find({ where: { userId: eligibleUserId } }))[0];
 		expect(row.tokenHash).toBe(hashToken(token));
 		expect(row.tokenHash).not.toContain(token);
@@ -123,13 +138,13 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('verifyToken accepts a fresh token and returns userId + scopes', async () => {
-		const { token } = await createToken(eligibleUserId, { name: 'v', write: false, days: 30 });
+		const { token } = await createToken(eligibleUserId, { name: 'v', write: false, days: 30, acceptedUsageRule: true });
 		expect(await verifyToken(token)).toMatchObject({ userId: eligibleUserId, scopes: ['emaus:read'] });
 	});
 
 	it('verifyToken returns null for unknown, revoked and expired tokens', async () => {
 		expect(await verifyToken('emaus_pat_unknown')).toBeNull();
-		const { token, record } = await createToken(eligibleUserId, { name: 'rev', write: false, days: 30 });
+		const { token, record } = await createToken(eligibleUserId, { name: 'rev', write: false, days: 30, acceptedUsageRule: true });
 		await revokeToken(eligibleUserId, record.id);
 		expect(await verifyToken(token)).toBeNull();
 
@@ -146,7 +161,7 @@ describe('apiTokenService (M1.3)', () => {
 		// The token is created while superadmin and the user stops being one.
 		// The permission cache is warm and still says superadmin: that must not
 		// keep the token alive.
-		const { token } = await createToken(eligibleUserId, { name: 'pre', write: false, days: 30 });
+		const { token } = await createToken(eligibleUserId, { name: 'pre', write: false, days: 30, acceptedUsageRule: true });
 		expect((await authorizationService.getUserPermissions(eligibleUserId)).roles).toContain('superadmin');
 		await takeGlobalRoles(eligibleUserId);
 		expect(await verifyToken(token)).toBeNull();
@@ -166,7 +181,7 @@ describe('apiTokenService (M1.3)', () => {
 		// The token follows the same rule, on the very next use.
 		await retreatRoleRepo().delete({ userId: ineligibleUserId });
 		await makeRetreatAdmin(ineligibleUserId);
-		const { token } = await createToken(ineligibleUserId, { name: 'adm', write: false, days: 30 });
+		const { token } = await createToken(ineligibleUserId, { name: 'adm', write: false, days: 30, acceptedUsageRule: true });
 		await retreatRoleRepo().delete({ userId: ineligibleUserId });
 		expect(await verifyToken(token)).toBeNull();
 	});
@@ -178,36 +193,36 @@ describe('apiTokenService (M1.3)', () => {
 
 	it('createToken rejects a non-eligible user with 403', async () => {
 		await expect(
-			createToken(ineligibleUserId, { name: 'x', write: false, days: 30 }),
+			createToken(ineligibleUserId, { name: 'x', write: false, days: 30, acceptedUsageRule: true }),
 		).rejects.toBeInstanceOf(ApiTokenError);
 		await expect(
-			createToken(ineligibleUserId, { name: 'x', write: false, days: 30 }),
+			createToken(ineligibleUserId, { name: 'x', write: false, days: 30, acceptedUsageRule: true }),
 		).rejects.toMatchObject({ httpStatus: 403 });
 	});
 
 	it('caps active tokens at 10 with 409', async () => {
 		for (let i = 0; i < 10; i++) {
-			await createToken(eligibleUserId, { name: `cap-${i}`, write: false, days: 30 });
+			await createToken(eligibleUserId, { name: `cap-${i}`, write: false, days: 30, acceptedUsageRule: true });
 		}
 		await expect(
-			createToken(eligibleUserId, { name: 'cap-11', write: false, days: 30 }),
+			createToken(eligibleUserId, { name: 'cap-11', write: false, days: 30, acceptedUsageRule: true }),
 		).rejects.toMatchObject({ httpStatus: 409 });
 	});
 
 	it('a lapsed token does not count toward the cap', async () => {
 		// verifyToken already rejects it: it must not block the replacement either.
 		for (let i = 0; i < 10; i++) {
-			await createToken(eligibleUserId, { name: `lapsed-${i}`, write: false, days: 30 });
+			await createToken(eligibleUserId, { name: `lapsed-${i}`, write: false, days: 30, acceptedUsageRule: true });
 		}
 		await expireTokensNamed(eligibleUserId, Array.from({ length: 10 }, (_, i) => `lapsed-${i}`), 1000);
-		await expect(createToken(eligibleUserId, { name: 'fresh', write: false, days: 30 })).resolves.toMatchObject({
+		await expect(createToken(eligibleUserId, { name: 'fresh', write: false, days: 30, acceptedUsageRule: true })).resolves.toMatchObject({
 			token: expect.stringMatching(/^emaus_pat_/),
 		});
 	});
 
 	it('purgeExpired deletes the tokens lapsed beyond the retention, and only those', async () => {
 		for (const name of ['ancient', 'recent', 'valid']) {
-			await createToken(eligibleUserId, { name, write: false, days: 30 });
+			await createToken(eligibleUserId, { name, write: false, days: 30, acceptedUsageRule: true });
 		}
 		await expireTokensNamed(eligibleUserId, ['ancient'], (config.mcp.tokenMaxDays + 1) * DAY_MS);
 		await expireTokensNamed(eligibleUserId, ['recent'], 5 * DAY_MS);
@@ -238,7 +253,7 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('revokeToken of a foreign token returns false and leaves it active', async () => {
-		const { record } = await createToken(eligibleUserId, { name: 'mine', write: false, days: 30 });
+		const { record } = await createToken(eligibleUserId, { name: 'mine', write: false, days: 30, acceptedUsageRule: true });
 		const revoked = await revokeToken(ineligibleUserId, record.id);
 		expect(revoked).toBe(false);
 		const still = await listTokens(eligibleUserId);
@@ -246,9 +261,9 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('revokeAllForUser revokes all of the user and none of another', async () => {
-		await createToken(eligibleUserId, { name: 'bulk-1', write: false, days: 30 });
+		await createToken(eligibleUserId, { name: 'bulk-1', write: false, days: 30, acceptedUsageRule: true });
 		await makeSuperadmin(ineligibleUserId);
-		await createToken(ineligibleUserId, { name: 'theirs', write: false, days: 30 });
+		await createToken(ineligibleUserId, { name: 'theirs', write: false, days: 30, acceptedUsageRule: true });
 		const n = await revokeAllForUser(eligibleUserId);
 		expect(n).toBeGreaterThan(0);
 		const mine = await listTokens(eligibleUserId);
@@ -259,7 +274,7 @@ describe('apiTokenService (M1.3)', () => {
 	});
 
 	it('lastUsedAt is set on first use and stable on immediate second use', async () => {
-		const { token } = await createToken(eligibleUserId, { name: 'lu', write: false, days: 30 });
+		const { token } = await createToken(eligibleUserId, { name: 'lu', write: false, days: 30, acceptedUsageRule: true });
 		expect(await verifyToken(token)).not.toBeNull();
 		const first = (await listTokens(eligibleUserId)).find((t) => t.name === 'lu')!.lastUsedAt;
 		expect(first).not.toBeNull();

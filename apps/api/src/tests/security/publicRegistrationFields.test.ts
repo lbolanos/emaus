@@ -152,6 +152,8 @@ const STAFF_ONLY = {
 	palancasNotes: 'staff note',
 	acceptedPrivacyNoticeAt: '2026-01-01T00:00:00.000Z',
 	sensitiveDataConsentAt: '2026-01-01T00:00:00.000Z',
+	// specs/mcp-server, A8: only the participant form may set the refusal.
+	aiAssistantOptOut: true,
 } as const;
 
 const stored = (call: unknown[][]): Record<string, unknown> => call[0][0] as Record<string, unknown>;

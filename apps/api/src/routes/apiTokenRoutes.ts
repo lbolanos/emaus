@@ -44,7 +44,7 @@ export const apiTokenController = {
 
 	create: async (req: Request, res: Response, next: NextFunction) => {
 		try {
-			const { name, write, days } = req.body ?? {};
+			const { name, write, days, acceptedUsageRule } = req.body ?? {};
 			// Shown in the list and in prompts: bounded, and never blank.
 			const label = typeof name === 'string' ? name.trim() : '';
 			if (!label) {
@@ -58,6 +58,7 @@ export const apiTokenController = {
 				name: label,
 				write: write === true,
 				days: validDays as 30 | 90,
+				acceptedUsageRule: acceptedUsageRule === true,
 			});
 			res.status(201).json({ token, record });
 		} catch (error) {

@@ -962,6 +962,7 @@ const onParticipantPatched = (result: {
     cellPhone?: string;
     emergencyContact1CellPhone?: string;
     emergencyContact2CellPhone?: string | null;
+    aiAssistantOptOut?: boolean;
 }) => {
     if (participantToEdit.value?.id === result.id) {
         Object.assign(participantToEdit.value, result);

@@ -1,9 +1,20 @@
 import { Request, Response, NextFunction } from 'express';
+import { AI_ASSISTANT_OPT_OUT } from '../services/aiAssistantService';
 
 export const errorHandler = (err: Error, req: Request, res: Response, next: NextFunction) => {
+	const anyErr = err as any;
+
+	// A person refused the AI assistant for this retreat (specs/mcp-server,
+	// A8): a refusal with its own message, not a server failure.
+	if (anyErr?.code === AI_ASSISTANT_OPT_OUT) {
+		if (res.headersSent) {
+			return next(err);
+		}
+		return res.status(403).json({ message: err.message, error: AI_ASSISTANT_OPT_OUT });
+	}
+
 	// Body demasiado grande (body-parser lanza con type 'entity.too.large'/status 413).
 	// Mapear a 413 explícito en vez del 500 genérico.
-	const anyErr = err as any;
 	if (anyErr?.type === 'entity.too.large' || anyErr?.status === 413 || anyErr?.statusCode === 413) {
 		console.warn(`[PAYLOAD TOO LARGE] ${req.method} ${req.originalUrl}`);
 		if (res.headersSent) {

@@ -5,6 +5,7 @@ import {
 	ScheduleForeignReferenceError,
 } from '../services/retreatScheduleService';
 import { checkRetreatPermission } from '../middleware/authorization';
+import { answerAiAssistantRefusal } from '../services/aiAssistantService';
 import { assignmentDocumentsService } from '../services/assignmentDocumentsService';
 import { emitScheduleBell } from '../realtime';
 import { suggestForItems } from '../services/responsabilityMatcher';
@@ -20,6 +21,8 @@ const checkRetreatAccess = async (req: Request, retreatId: string): Promise<bool
 };
 
 const mapError = (res: Response, err: unknown) => {
+	// A refusal of the assistant is an answer with its own message (specs/mcp-server, A8).
+	if (answerAiAssistantRefusal(res, err)) return;
 	if (err instanceof ScheduleNotFoundError)
 		return res.status(404).json({ message: err.message });
 	if (err instanceof InvalidOccurredAtError)

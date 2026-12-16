@@ -4,6 +4,7 @@ import { Participant } from '../entities/participant.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { autoAssignBedsForRetreat } from '../services/participantService';
+import { answerAiAssistantRefusal, assertRetreatAllowsAiAssistant } from '../services/aiAssistantService';
 import { authorizationService, ensureRetreatAccess } from '../middleware/authorization';
 import { sortRetreatBedsNaturally } from '../utils/naturalSort';
 import { domainAuditService, DomainAuditAction } from '../services/domainAuditService';
@@ -126,6 +127,9 @@ export const assignParticipantToBed = async (req: Request, res: Response, next: 
 			if (!scopedPermission) {
 				throw new Error('No access to this retreat');
 			}
+			// This route authorizes here, not through the retreat helpers: the
+			// refusal has to be asked on its own (specs/mcp-server, A8).
+			await assertRetreatAllowsAiAssistant(req, bedCheck.retreatId);
 
 			// If unassigning
 			if (participantId === null) {
@@ -245,6 +249,7 @@ export const assignParticipantToBed = async (req: Request, res: Response, next: 
 		const bedPayload = coupleWarning ? { ...updatedBed, warning: coupleWarning } : updatedBed;
 		res.json(canSeeHealth ? bedPayload : bedsWithoutHealth(bedPayload));
 	} catch (error: any) {
+		if (answerAiAssistantRefusal(res, error)) return;
 		// Convert errors to appropriate HTTP responses
 		let statusCode = 400;
 		let message = error.message || 'Unknown error occurred';
