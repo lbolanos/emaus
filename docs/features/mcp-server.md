@@ -20,8 +20,24 @@ con su ruta REST está en `specs/mcp-server/plan.md` §5.
   de tokens que responde con el MCP apagado (solo devuelve el indicador y si el usuario es
   elegible); las demás siguen en 404.
 - Con `MCP_ENABLED` activo, crear el primer token exige sesión web: «Acceso desde Claude» en
-  Configuración (solo superadmin o admin de retiro).
+  Configuración (solo superadmin o admin de retiro), y aceptar la **regla de uso** que muestra
+  el diálogo. Sin aceptarla el API responde 400 y guarda en el token cuándo se aceptó.
 - La ayuda dentro de la app para esa página es `apps/web/src/docs/{es,en}/claude-access.md`.
+
+## Regla de uso
+
+Cada administrador la acepta al crear un token. Lo que hace el proveedor con los datos depende
+de la cuenta con la que se conecte, y esa cuenta no es de Emaús (especificación A7-A9):
+
+1. Cuenta donde Anthropic no entrene con los datos: API, Team o Enterprise, o Pro o Max con la
+   mejora del modelo apagada. Nunca el plan gratuito.
+2. Solo con Claude de Anthropic. Otro proveedor de modelos, aunque el cliente sea Claude Code,
+   es otro destinatario que el aviso de privacidad no nombra.
+3. Sin `/feedback`, `/bug` ni `/share` en sesiones con datos de participantes: suben la
+   conversación.
+4. Computadora propia y con candado: Claude Code guarda ahí la conversación durante 30 días.
+
+Los tokens creados antes de la regla siguen valiendo.
 
 ## Conectar Claude Code
 
@@ -34,6 +50,11 @@ Siempre con `https`: por `http://` el token viajaría en claro en la primera pet
 cualquier redirección. El token se crea en Configuración → «Acceso desde Claude» (se muestra una
 sola vez). En claude.ai: añadir como conector personalizado la URL `https://emaus.cc/api/mcp` con
 la misma cabecera.
+
+Cuando una persona pide que sus datos no se usen con el asistente, el coordinador abre su ficha
+y marca «No usar con asistentes de IA». Desde ese momento Claude no puede operar ningún retiro
+en el que esa persona esté inscrita: las tools responden que el retiro se trabaja desde la web, y
+«Acceso desde Claude» lista esos retiros. Solo la ficha quita la marca; una tool no puede.
 
 ## Seguridad (qué hereda y qué garantiza)
 
@@ -51,6 +72,12 @@ la misma cabecera.
 - Toda escritura queda en la auditoría de dominio con `channel: 'mcp'` y el id del token en
   `metadata.apiTokenId`.
 - Cambiar la contraseña revoca todos los tokens del usuario.
+- Tokens creados antes del 2026-12-16, cuando empezó a pedirse la regla de uso, siguen valiendo.
+- **Negativa (R26):** en un retiro donde alguien pidió no usar el asistente, toda tool falla
+  antes de leer o escribir, con un mensaje que dice por qué. Alcanza al superadmin y a todos
+  los retiros donde esa persona esté inscrita. Se impone junto a la autorización por retiro del
+  REST, no tool por tool: `apps/api/src/tests/mcp/optOut.setup.test.ts` recorre las 39 tools y
+  hace fallar a cualquier ruta que se olvide.
 - Tokens guardados hasheados (SHA-256); el valor se muestra una vez al crear.
 - WhatsApp asistido NO envía: devuelve el enlace y registra el intento en el historial.
 - Tope del transporte: 60 llamadas por usuario por minuto; la siguiente recibe 429. Antes de
@@ -65,7 +92,8 @@ una base construida desde cero con las migraciones reales y con datos ficticios,
 tools contra el API real (~6 s); no necesita ninguna base de desarrollo, así que corre igual en
 CI. `boundary.setup.test.ts` hace lo mismo con la frontera del token: qué responde el REST a un
 token válido fuera del MCP, qué hacen las tools con un id hostil, la revocación, el vencimiento y
-el MCP apagado. `limits.setup.test.ts` lo repite con los limitadores encendidos. Las suites de
+el MCP apagado. `limits.setup.test.ts` lo repite con los limitadores encendidos. `optOut.setup.test.ts` lo repite con una persona que se
+negó al asistente: las 39 tools responden la negativa y la base no cambia. Las suites de
 contrato de cada tool usan un cliente simulado y aceptan cualquier petición: lo que prueba que una
 tool llama la ruta correcta con la forma correcta es el arnés. Para medir memoria y latencia,
 `MCP_MEASURE=1 pnpm --filter api test -- src/tests/mcp/measure.setup.test.ts`.
@@ -117,6 +145,28 @@ Pasos:
    - Revocar los dos: la llamada siguiente recibe 401.
 5. Los primeros días: memoria del API en `pm2 monit` (pm2 lo reinicia al pasar de 700 MB), y
    los 429 en sus logs. Lo medido en local está en `specs/mcp-server/tasks.md` (M6.2).
+6. **Retiros con inscritos anteriores al aviso.** El consentimiento del registro solo nombra a
+   Claude desde el 14 de diciembre de 2026. Antes de conectar Claude a los datos de un retiro
+   que tenga inscritos de antes de esa fecha, mándales el aviso actualizado con el texto de
+   abajo (desde la web, a los inscritos del retiro). Mientras no se les avise, ese retiro se
+   trabaja desde la web.
+
+   > **Asunto: Actualización del aviso de privacidad de Emaús**
+   >
+   > Hola {nombre}:
+   >
+   > Te escribimos porque estás inscrito en {retiro} y actualizamos nuestro aviso de
+   > privacidad. Los administradores del retiro ahora pueden usar un asistente de inteligencia
+   > artificial (Claude, de Anthropic PBC) para consultarlo y organizarlo. Si lo hacen, se envían
+   > a Anthropic datos como tu nombre y contacto, mesa y cama, tallas y pagos, tareas y equipos,
+   > que se procesan fuera de México. Los datos de salud y los contactos de emergencia nunca se
+   > envían.
+   >
+   > Puedes leer el aviso completo en https://emaus.cc/privacy. Si no quieres que el asistente se
+   > use con tus datos, responde a este correo y no lo conectaremos a tu retiro.
+
+   Si alguien responde pidiendo que no se use, se marca su ficha («No usar con asistentes de
+   IA») y el retiro queda fuera del alcance de Claude.
 
 Apagarlo es al revés y surte efecto en el reinicio: `MCP_ENABLED=false`. Los tokens no se
 borran, dejan de autenticar. Para cortar uno solo, revocarlo en la página; para todos los de un

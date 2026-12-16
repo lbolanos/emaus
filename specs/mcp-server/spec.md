@@ -1,9 +1,11 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.6 (2026-12-14). Estado: **construido (M0-M6) y probado de extremo a
+> SDD spec — versión 1.7 (2026-12-16). Estado: **construido (M0-M7) y probado de extremo a
 > extremo sobre el bundle real**; en master. A6 está implementada y el encendido en
 > producción se hace con el runbook de `docs/features/mcp-server.md`. Modo retroactivo desde
-> v1.5: lo que sigue dice lo que el sistema hace. v1.6 cerró A6. v1.5 incorporó la revisión
+> v1.5: lo que sigue dice lo que el sistema hace. v1.7 cerró lo que siguió de A6 (A7-A10: el
+> tercero nombrado, la forma de negarse, la regla de uso y los cambios al aviso). v1.6 cerró A6.
+> v1.5 incorporó la revisión
 > de seguridad (M6.1): R5 cerrada, R12 con formato de id, R17 por usuario, R25 sin caché, y el
 > criterio 5 leído bajo A1.
 > v1.4 corrigió el criterio 12: con el interruptor apagado, el estado de tokens responde.
@@ -131,6 +133,23 @@ rol, ni uno más**.
   la información), el consentimiento del registro de caminantes y de servidores, y el aviso del
   diálogo de crear token—; todos dicen que Claude consulta datos de participantes y que salud
   y contactos de emergencia nunca se envían.
+- **A7 — Anthropic es un tercero, no un encargado** (cerrada el 2026-12-16). Emaús no tiene
+  contrato con él: la cuenta es del administrador. El aviso lo nombra con razón social y país
+  («Anthropic PBC, Estados Unidos»), lista los datos que se envían y dice que la transferencia
+  se basa en el consentimiento de la persona. *Descartado*: llamarlo encargado; solo lo sería
+  si la comunidad abriera su propia cuenta con condiciones comerciales.
+- **A8 — Una persona puede negarse, y su negativa alcanza al retiro entero.** La marca
+  `aiAssistantOptOut` vive en la ficha y la pone el coordinador desde la web cuando la persona
+  lo pide. Mientras alguien del retiro la tenga, ninguna tool del MCP puede operar ese retiro:
+  ni lecturas, ni escrituras, ni el superadmin. La web sigue igual. *Descartado*: excluir solo
+  a esa persona de los resultados — es una disciplina por tool que una tool nueva olvida, y un
+  descuido le entrega al modelo justamente lo que la persona no quiso compartir.
+- **A9 — Regla de uso aceptada por token.** Sin aceptarla el API no crea el token y guarda
+  cuándo se aceptó. La regla: cuenta donde el proveedor no entrene con los datos (nunca el
+  plan gratuito), solo Claude de Anthropic, sin `/feedback`, `/bug` ni `/share` en sesiones con
+  datos de participantes, y computadora propia con candado.
+- **A10 — El aviso dice cómo se entera la gente de sus cambios**, y cuando un cambio afecta a
+  personas ya inscritas se les avisa por correo (LFPDPPP, artículo 15, fracción VI).
 
 ## Requerimientos
 
@@ -157,7 +176,8 @@ Solo D3-a (token personal):
 
 - **R3a** — El usuario crea el token eligiendo nombre, alcance (lectura por defecto) y
   vencimiento (30 o 90 días). El valor se muestra una sola vez. El diálogo muestra el aviso
-  de privacidad de A6 y la advertencia sobre organizaciones Team/Enterprise de Claude.
+  de privacidad de A6, la advertencia sobre organizaciones Team/Enterprise de Claude y la
+  regla de uso de A9, que hay que aceptar para crear el token.
 
 Solo D3-b (OAuth):
 
@@ -181,6 +201,16 @@ Solo D3-b (OAuth):
   barrera: la barrera es R7. *Sin implementar el filtro por permiso*: con A1 todo titular de
   token es superadmin o admin de algún retiro, así que los permisos no ocultan nada; el filtro
   que hay es el alcance. Se retoma si A1 se amplía (desviación en `tasks.md`).
+- **R26** — En un retiro donde alguien se negó (A8), toda tool que lo toca falla antes de leer
+  o escribir, con un mensaje propio que dice por qué y que se puede trabajar desde la web. Se
+  impone junto a la autorización por retiro del REST, no tool por tool. `list_my_retreats` y
+  `get_retreat` siguen respondiendo y traen `aiAssistantRefusals`, el número de personas que
+  se negaron. Una tool no puede quitar la marca.
+
+**Privacidad**
+
+- **R27** — El aviso de privacidad dice quién recibe los datos (A7), cómo negarse y cómo se
+  comunica sus cambios (A10). El consentimiento del registro también dice cómo negarse.
 
 **Tools**
 
@@ -268,14 +298,19 @@ Datos: la base de desarrollo ya tiene usuarios activos con rol `admin` (18), `co
     pantalla le explica por qué, y el endpoint lo rechaza aunque se le llame directo.
 19. Un `admin` con token válido al que se le quita su último rol de `admin`: su siguiente
     llamada recibe 401 (R25).
+20. Con una persona del retiro marcada como negada (A8): las 39 tools responden la negativa
+    con su mensaje, la base no cambia, el `superadmin` también recibe la negativa, la marca
+    alcanza a todos los retiros donde esa persona está inscrita, y al quitarla desde la web el
+    retiro vuelve a responder. Crear un token sin aceptar la regla de uso responde 400 (A9).
 
-**Cómo se verifican (2026-12-14).** Salvo los manuales, todos contra el bundle real, en
+**Cómo se verifican (2026-12-16).** Salvo los manuales, todos contra el bundle real, en
 `apps/api/src/tests/mcp/`: `harness.setup.test.ts` cubre 3, 4, 7, 8, 9, 17 y 18 (y el transporte
 del 1); `boundary.setup.test.ts` cubre 10, 11, 12, 14 y 19, y R5; `limits.setup.test.ts` cubre
-R17 con los limitadores encendidos; `measure.setup.test.ts` (a petición) mide memoria y
-latencia; el 13 tiene su prueba unitaria y el 15 es la suite de CI. El 1 se probó a mano con
-Claude Code el 2026-12-09. Quedan manuales: el 2 (conector de claude.ai, exige URL pública) y
-la mitad del 16 que abre WhatsApp.
+R17 con los limitadores encendidos; `optOut.setup.test.ts` cubre la primera mitad del 20, tool
+por tool; `measure.setup.test.ts` (a petición) mide memoria y latencia; el 13 tiene su prueba
+unitaria, la regla de uso del 20 la tiene en `apiTokenService.test.ts` y el 15 es la suite de
+CI. El 1 se probó a mano con Claude Code el 2026-12-09. Quedan manuales: el 2 (conector de
+claude.ai, exige URL pública) y la mitad del 16 que abre WhatsApp.
 
 ## Fuera de alcance (v1)
 

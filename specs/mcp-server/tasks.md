@@ -496,3 +496,42 @@ Tandas: (1) PRE; (2) M1 en serie; (3) M2 y M4 a la vez; (4) M3; (5) M5; (6) M6.
   admin de algún retiro, así que ocultar tools por permiso no oculta nada; el filtro es el
   alcance y la barrera es el REST. Por lo mismo los criterios 5 y 6 se leen bajo A1. Se retoma
   si A1 se amplía.
+
+## M6.5 — Privacidad: lo que siguió de A6 (hecho el 2026-12-16)
+
+Las cinco preguntas que quedaron abiertas en A6 se explicaron y recomendaron; Leonardo aprobó
+las cinco y los textos. Se llama M6.5 para no tomar el nombre de M7, que es D3-b (OAuth).
+
+- [x] **A7 — Tercero nombrado.** El aviso dice «Anthropic PBC, una empresa de Estados Unidos»,
+  la lista completa de lo que envían las tools y que la transferencia va con el consentimiento
+  de la persona.
+- [x] **A8 — Forma de negarse.** Columna `participants.aiAssistantOptOut`; se marca desde la
+  ficha (`ParticipantAiAssistantOptOutToggle`). El guard vive junto a la autorización por
+  retiro del REST (`services/aiAssistantService.ts`, `middleware/authorization.ts`), no tool
+  por tool. Las tools reciben la negativa con su mensaje; `list_my_retreats` y `get_retreat`
+  traen `aiAssistantRefusals`.
+- [x] **A9 — Regla de uso por token.** Columna `api_token.usageRuleAcceptedAt`; sin aceptación
+  el servicio responde 400. El diálogo la muestra y pide la casilla.
+- [x] **A10 — Cambios al aviso.** Cláusula nueva en el aviso. El correo del aviso enlaza al
+  aviso con la variable `{participant.privacyNoticeUrl}`; la migración reemplaza solo la frase
+  sembrada.
+- [x] Una sola migración para todo: `…_AiAssistantPrivacyRule.ts` (dos columnas y la frase).
+- [x] `docs/features/mcp-server.md`: negativas, regla de uso y el paso para los inscritos
+  anteriores.
+
+**Desviaciones respecto a lo planeado**
+
+- La negativa se impuso primero solo en los helpers centrales de acceso por retiro. La prueba
+  de las 39 tools contra el bundle real encontró tres rutas que no pasan por ahí y seguían
+  operando el retiro: asignar o liberar una cama (autoriza dentro de la transacción), crear un
+  pago y actualizar un item del Minuto a Minuto (las dos convierten todo error en 500). Cada
+  una preguntó la negativa por su lado. Esa prueba es la que garantiza que una ruta nueva no
+  la olvide: si una tool no recibe la negativa, falla.
+- Los textos aprobados cambiaron dos cosas respecto a la propuesta: la casilla del registro no
+  dice «si no lo acepto» (es obligatoria), sino que dice que puede pedirse; y el aviso dice
+  «puedes negarte en cualquier momento» en vez de «es opcional».
+- El aviso no enlaza todavía a la política de Anthropic: dice que se trata conforme a ella.
+- En el navegador, el interruptor de la ficha quedó debajo de la barra de desplazamiento del
+  formulario (el encabezado scrollea con él): se le dio margen. Ninguna prueba unitaria lo veía.
+- `apiTokenRoutes.simple.test.ts` pasó a `listenForTests`: con `request(app)` fallaba al azar en
+  la corrida por shards, por el puerto efímero que contesta otra aplicación de la Mac.
