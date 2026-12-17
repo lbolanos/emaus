@@ -28,7 +28,7 @@ const textAt = (messages: any, path: string) =>
 
 describe('A6: el paso de datos por Claude se dice donde debe', () => {
 	const PLACES = {
-		noticeThirdParty: 'privacy.thirdParties.anthropic',
+		noticeThirdParty: 'privacy.thirdParties.aiAssistants',
 		noticeUse: 'privacy.use.items.claude',
 		walkerConsent: 'walkerRegistration.fields.acceptedPrivacyNotice',
 		serverConsent: 'serverRegistration.fields.acceptedPrivacyNotice',
@@ -60,7 +60,7 @@ describe('A6: el paso de datos por Claude se dice donde debe', () => {
 
 	it('la vista lista a Anthropic entre los terceros y el uso por Claude', async () => {
 		const wrapper = await mountView();
-		expect(wrapper.text()).toContain('es::privacy.thirdParties.anthropic');
+		expect(wrapper.text()).toContain('es::privacy.thirdParties.aiAssistants');
 		expect(wrapper.text()).toContain('es::privacy.use.items.claude');
 	});
 });
@@ -74,7 +74,7 @@ describe('A6: el paso de datos por Claude se dice donde debe', () => {
 describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla de uso', () => {
 	const PRIVACY_EMAIL = 'leonardo.bolanos@gmail.com';
 	const PLACES = {
-		noticeThirdParty: 'privacy.thirdParties.anthropic',
+		noticeThirdParty: 'privacy.thirdParties.aiAssistants',
 		walkerConsent: 'walkerRegistration.fields.acceptedPrivacyNotice',
 		serverConsent: 'serverRegistration.fields.acceptedPrivacyNotice',
 	};
@@ -88,6 +88,16 @@ describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla d
 		expect(notice).toMatch(country);
 	});
 
+	// El aviso se abrió a ChatGPT el 2026-12-16: el segundo proveedor va igual de nombrado.
+	it.each([
+		['es', es],
+		['en', en],
+	])('el aviso nombra también a OpenAI en %s', (_name, messages) => {
+		const notice = textAt(messages, PLACES.noticeThirdParty);
+		expect(notice).toMatch(/OpenAI OpCo, LLC/);
+		expect(notice).toMatch(/ChatGPT/);
+	});
+
 	it.each([
 		['es', es, /negarte/i, /correo de contacto/],
 		['en', en, /refuse/i, /contact email/],
@@ -98,8 +108,8 @@ describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla d
 	});
 
 	it.each([
-		['es', es, /asistente no se use con mis datos/],
-		['en', en, /assistant not to be used with my data/],
+		['es', es, /asistentes? no se (use|usen) con mis datos/],
+		['en', en, /assistants? not to be used with my data/],
 	])('la casilla del registro nombra el correo para pedirlo en %s', (_name, messages, phrase) => {
 		for (const place of ['walkerConsent', 'serverConsent']) {
 			const consent = textAt(messages, PLACES[place]);
@@ -130,6 +140,7 @@ describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla d
 		for (const point of rule) expect(point).toBeTypeOf('string');
 		// No account that trains on the data, and no other provider behind Claude Code.
 		expect(rule[0]).toMatch(/gratuito|Free/);
+		expect(rule[0]).toMatch(/Business/);
 		expect(rule[1]).toMatch(/proveedor|provider/);
 		expect(textAt(messages, 'mcpAccess.create.acceptRule')).toBeTypeOf('string');
 	});

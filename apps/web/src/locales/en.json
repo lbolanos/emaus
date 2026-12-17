@@ -807,7 +807,7 @@
     },
     "connect": {
       "title": "Connect",
-      "how": "In Claude Code run: claude mcp add --transport http emaus-dev «the URL» with your token in the Authorization header. In claude.ai add it as a custom connector with the same URL and header."
+      "how": "In Claude Code run: claude mcp add --transport http emaus «the URL» with your token in the Authorization header. In claude.ai and in ChatGPT add it as a connector with the same URL; the steps are in the help."
     },
     "create": {
       "title": "Create token",
@@ -821,11 +821,11 @@
       "creating": "Creating…",
       "shownOnce": "Copy your token now — it will not be shown again.",
       "hideHint": "Store the token somewhere safe. If you lose it, revoke this one and create another.",
-      "warning": "The token gives Claude access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token. When you connect, the data of the participants in your retreats that Claude consults goes to Anthropic PBC, which processes it outside Mexico under its own policy. Health data and emergency contacts never leave.",
+      "warning": "The token gives the assistant access to the retreats you administer. Do not share it: in a Team or Enterprise Claude organization, every member would use the same token. When you connect, the data of the participants in your retreats that the assistant consults goes to the provider you connect with (Anthropic PBC or OpenAI OpCo, LLC), which processes it outside Mexico under its own policy. Health data and emergency contacts never leave.",
       "ruleTitle": "Usage rule",
-      "rule1": "Connect with an account where Anthropic does not train on the data: API, Team or Enterprise, or Pro or Max with model improvement turned off. Never the Free plan.",
-      "rule2": "Only with Anthropic's Claude. Do not use another model provider, even if the client is Claude Code.",
-      "rule3": "Do not use /feedback, /bug or /share in sessions with participant data.",
+      "rule1": "Connect only with accounts where the provider does not train on the data. Anthropic: API, Team or Enterprise, or Pro or Max with model improvement turned off; never the Free plan. OpenAI: a Business or Enterprise workspace.",
+      "rule2": "Only with Claude and with ChatGPT. Do not use another assistant or another model provider, even if the program is Claude Code.",
+      "rule3": "Do not use Claude Code's /feedback, /bug or /share in sessions with participant data.",
       "rule4": "Use your own computer, with a lock screen: Claude Code keeps the conversation there for 30 days.",
       "acceptRule": "I confirm that I read the rule and that my account meets all four points."
     },
@@ -2336,7 +2336,7 @@
       "otherInfo": "Other Information"
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic PBC's artificial intelligence assistant (see “Third Parties” in the notice). I know I can ask for the assistant not to be used with my data by writing to leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "firstName": "First Name",
       "lastName": "Last Name",
@@ -2514,7 +2514,7 @@
       "restoredDesc": "We picked up where you left off. Close and reopen to start fresh."
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through Claude, Anthropic PBC's artificial intelligence assistant (see “Third Parties” in the notice). I know I can ask for the assistant not to be used with my data by writing to leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "sensitiveDataConsent": "I expressly authorize the recording and use of the health information I just provided, for the sole purpose of looking after me during the retreat.",
       "sensitiveDataConsentHint": "This is sensitive data: only your retreat coordination team can see it, and it is deleted if you ask us to remove your information. If you prefer not to share it, answer \"No\" to the questions above.",
@@ -3255,7 +3255,7 @@
         "registration": "Process your registration for Emmaus retreats and communities",
         "communication": "Communicate with you about retreats, events, and updates",
         "improvement": "Improve our services and user experience",
-        "claude": "Help the retreat administrators organize the retreat through Claude, when an administrator connects their account (see “Third Parties”)"
+        "claude": "Help the retreat administrators organize the retreat through an artificial intelligence assistant (Claude or ChatGPT), when an administrator connects their account (see “Third Parties”)"
       }
     },
     "protection": {
@@ -3271,7 +3271,7 @@
       "content": "We share your information with third parties only in the following circumstances:",
       "google": "Google: We use Google Maps and Google reCAPTCHA. See Google's privacy policy.",
       "recaptcha": "reCAPTCHA: We use Google's reCAPTCHA v3 to protect our forms from bots and abuse. The service analyzes device behavior to verify you are human.",
-      "anthropic": "Anthropic PBC (Claude). Retreat administrators can connect Emaús with Claude, an artificial intelligence assistant made by Anthropic PBC, a company based in the United States. When they do, data of the participants in that retreat — name and contact details, date of birth, parish, table and bed, shirts and payments, tasks and teams — is sent to Anthropic so the retreat can be consulted and organized, and is processed on its servers, outside Mexico, under its own privacy policy. Health data and emergency contacts are never sent. You can refuse this transfer at any time: write to the contact email and we will not connect the assistant to your retreat."
+      "aiAssistants": "Artificial intelligence assistants. Retreat administrators can connect Emaús with an artificial intelligence assistant: Claude, made by Anthropic PBC, or ChatGPT, made by OpenAI OpCo, LLC, both companies based in the United States. When they do, data of the participants in that retreat — name and contact details, date of birth, parish, table and bed, shirts and payments, tasks and teams — is sent to the provider so the retreat can be consulted and organized, and is processed on its servers, outside Mexico, under its own privacy policy. Health data and emergency contacts are never sent. You can refuse this transfer at any time: write to the contact email and we will not connect any assistant to your retreat."
     },
     "rights": {
       "title": "Your Rights",
@@ -3293,7 +3293,7 @@
       "content": "If you have questions about this privacy policy or how we handle your data, please contact us:",
       "email": "Email"
     },
-    "lastUpdatedDate": "December 16, 2026"
+    "lastUpdatedDate": "December 17, 2026"
   },
   "terms": {
     "title": "Terms and Conditions",

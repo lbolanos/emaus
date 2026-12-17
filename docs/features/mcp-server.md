@@ -29,17 +29,25 @@ con su ruta REST está en `specs/mcp-server/plan.md` §5.
 Cada administrador la acepta al crear un token. Lo que hace el proveedor con los datos depende
 de la cuenta con la que se conecte, y esa cuenta no es de Emaús (especificación A7-A9):
 
-1. Cuenta donde Anthropic no entrene con los datos: API, Team o Enterprise, o Pro o Max con la
-   mejora del modelo apagada. Nunca el plan gratuito.
-2. Solo con Claude de Anthropic. Otro proveedor de modelos, aunque el cliente sea Claude Code,
-   es otro destinatario que el aviso de privacidad no nombra.
-3. Sin `/feedback`, `/bug` ni `/share` en sesiones con datos de participantes: suben la
-   conversación.
+1. Cuenta donde el proveedor no entrene con los datos. Anthropic: API, Team o Enterprise, o Pro o
+   Max con la mejora del modelo apagada; nunca el plan gratuito. OpenAI: un espacio de trabajo
+   Business o Enterprise (OpenAI publica que no entrena por defecto con el contenido de esos
+   planes; con las cuentas personales entrena salvo que uno lo apague).
+2. Solo con Claude y con ChatGPT. Otro asistente u otro proveedor de modelos, aunque el programa
+   sea Claude Code, es otro destinatario que el aviso de privacidad no nombra.
+3. Sin `/feedback`, `/bug` ni `/share` de Claude Code en sesiones con datos de participantes:
+   suben la conversación.
 4. Computadora propia y con candado: Claude Code guarda ahí la conversación durante 30 días.
 
-Los tokens creados antes de la regla siguen valiendo.
+Los tokens creados antes de la regla siguen valiendo. Lo que publica cada proveedor sobre
+entrenamiento cambia: antes de tocar esta regla o el aviso, volver a leerlo (el 2026-12-16 se
+leyeron las políticas de Anthropic y de OpenAI).
 
-## Conectar Claude Code
+## Conectar
+
+El servidor habla MCP, así que acepta cualquier cliente que hable ese protocolo con una cabecera
+de portador. Los pasos para cada programa están en la ayuda de la app
+(`apps/web/src/docs/{es,en}/claude-access.md`). Resumen:
 
 ```bash
 claude mcp add --transport http emaus https://emaus.cc/api/mcp \
@@ -48,13 +56,15 @@ claude mcp add --transport http emaus https://emaus.cc/api/mcp \
 
 Siempre con `https`: por `http://` el token viajaría en claro en la primera petición, antes de
 cualquier redirección. El token se crea en Configuración → «Acceso desde Claude» (se muestra una
-sola vez). En claude.ai: añadir como conector personalizado la URL `https://emaus.cc/api/mcp` con
-la misma cabecera.
+sola vez). En claude.ai y en la app de escritorio se añade como conector personalizado con la
+URL `https://emaus.cc/api/mcp` y «Authorization: Bearer». En ChatGPT es un plugin con servidor
+MCP propio; según la ayuda de OpenAI (leída el 2026-12-16) exige un plan Business, Enterprise o
+Edu, y la conexión con Emaús todavía no se probó desde ahí.
 
 Cuando una persona pide que sus datos no se usen con el asistente, el coordinador abre su ficha
-y marca «No usar con asistentes de IA». Desde ese momento Claude no puede operar ningún retiro
-en el que esa persona esté inscrita: las tools responden que el retiro se trabaja desde la web, y
-«Acceso desde Claude» lista esos retiros. Solo la ficha quita la marca; una tool no puede.
+y marca «No usar con asistentes de IA». Desde ese momento ningún asistente puede operar ningún
+retiro en el que esa persona esté inscrita: las tools responden que el retiro se trabaja desde la
+web, y «Acceso desde Claude» lista esos retiros. Solo la ficha quita la marca; una tool no puede.
 
 ## Seguridad (qué hereda y qué garantiza)
 
