@@ -535,3 +535,34 @@ las cinco y los textos. Se llama M6.5 para no tomar el nombre de M7, que es D3-b
   formulario (el encabezado scrollea con él): se le dio margen. Ninguna prueba unitaria lo veía.
 - `apiTokenRoutes.simple.test.ts` pasó a `listenForTests`: con `request(app)` fallaba al azar en
   la corrida por shards, por el puerto efímero que contesta otra aplicación de la Mac.
+
+## M6.6 — Conectarse también desde ChatGPT (2026-12-16)
+
+Leonardo pidió que la ayuda explicara cómo conectarse desde varias plataformas y no solo desde
+Claude, y eligió las apps de Claude y ChatGPT. Eso abre el aviso a un segundo proveedor, porque
+desde ChatGPT los datos los trata OpenAI y no Anthropic.
+
+- [x] **Textos** (es/en), aprobados por Leonardo el 2026-12-17 («si va bien así, dale»); la fecha
+  de vigencia del aviso pasa al 17 de diciembre de 2026:
+  - el aviso pasa la entrada de Anthropic a una sola, `privacy.thirdParties.aiAssistants`, que
+    nombra a Anthropic PBC y a OpenAI OpCo, LLC, ambas de Estados Unidos;
+  - el uso, la casilla del registro y el aviso del token hablan de «asistente» en vez de Claude;
+  - la regla de uso: punto 1 por proveedor (OpenAI: un espacio Business o Enterprise) y punto 2
+    «solo con Claude y con ChatGPT».
+- [x] **Ayuda de la app**: una sección por programa (Claude Code, Claude en claude.ai y sus apps,
+  ChatGPT) y la regla actualizada.
+- [x] Runbook y spec v1.8 (A7 y A9 ampliadas).
+
+**Lo que se apoyó en fuentes y lo que no**
+
+- Cómo se crea la conexión en ChatGPT, y que exige un plan Business, Enterprise o Edu en la web:
+  la ayuda de OpenAI leída el 2026-12-16. Los nombres exactos de los campos de autenticación con
+  clave de API no aparecen ahí; la ayuda de Emaús los describe como se ven en pantalla y hay que
+  confirmarlos con la primera conexión real.
+- Que OpenAI entrena con el contenido de las cuentas personales salvo que se apague, y que con
+  los productos de negocios (ChatGPT Team o Business, Enterprise y la API) no entrena por defecto:
+  su política «How your data is used to improve model performance». No dice nada específico sobre
+  conectores. La razón social y el país salen de su política de privacidad.
+- **Sin probar:** una conexión real desde ChatGPT a Emaús. Nadie del equipo tiene confirmado un
+  plan que lo permita. La sección se publicó tal como se escribió, con su OK: la primera persona
+  que la siga confirma los nombres de los campos de autenticación, y si algo no casa se corrige.

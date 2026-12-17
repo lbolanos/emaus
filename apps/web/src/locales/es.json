@@ -908,7 +908,7 @@
     },
     "connect": {
       "title": "Conectar",
-      "how": "En Claude Code corre:  claude mcp add --transport http emaus-dev «la URL» con tu token en la cabecera Authorization. En claude.ai añádelo como conector personalizado con la misma URL y cabecera."
+      "how": "En Claude Code corre: claude mcp add --transport http emaus «la URL» con tu token en la cabecera Authorization. En claude.ai y en ChatGPT se añade como conector con la misma URL; los pasos están en la ayuda."
     },
     "create": {
       "title": "Crear token",
@@ -922,11 +922,11 @@
       "creating": "Creando…",
       "shownOnce": "Copia tu token ahora — no se muestra de nuevo.",
       "hideHint": "Guarda el token en un lugar seguro. Si lo pierdes, revoca este y crea otro.",
-      "warning": "El token da a Claude acceso a los retiros donde eres administrador. No lo compartas: en una organización de Claude tipo Team o Enterprise, todos sus miembros usarían el mismo token. Al conectarte, los datos de los participantes de tus retiros que Claude consulta pasan a Anthropic PBC, que los trata fuera de México conforme a su propia política. Los datos de salud y los contactos de emergencia nunca salen.",
+      "warning": "El token da al asistente acceso a los retiros donde eres administrador. No lo compartas: en una organización de Claude tipo Team o Enterprise, todos sus miembros usarían el mismo token. Al conectarte, los datos de los participantes de tus retiros que el asistente consulta pasan al proveedor con el que lo conectes (Anthropic PBC o OpenAI OpCo, LLC), que los trata fuera de México conforme a su propia política. Los datos de salud y los contactos de emergencia nunca salen.",
       "ruleTitle": "Regla de uso",
-      "rule1": "Conéctate con una cuenta donde Anthropic no entrene con los datos: API, Team o Enterprise, o Pro o Max con la mejora del modelo apagada. Nunca el plan gratuito.",
-      "rule2": "Solo con Claude de Anthropic. No uses otro proveedor de modelos, aunque el cliente sea Claude Code.",
-      "rule3": "No uses /feedback, /bug ni /share en sesiones con datos de participantes.",
+      "rule1": "Conéctate solo con cuentas donde el proveedor no entrene con los datos. Anthropic: API, Team o Enterprise, o Pro o Max con la mejora del modelo apagada; nunca el plan gratuito. OpenAI: un espacio de trabajo Business o Enterprise.",
+      "rule2": "Solo con Claude y con ChatGPT. No uses otro asistente ni otro proveedor de modelos, aunque el programa sea Claude Code.",
+      "rule3": "No uses /feedback, /bug ni /share de Claude Code en sesiones con datos de participantes.",
       "rule4": "Usa tu propia computadora, con candado: Claude Code guarda ahí la conversación durante 30 días.",
       "acceptRule": "Confirmo que leí la regla y que mi cuenta cumple los cuatro puntos."
     },
@@ -2428,7 +2428,7 @@
       "otherInfo": "Otra Información"
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic PBC (ver «Terceros» del aviso). Sé que puedo pedir que el asistente no se use con mis datos escribiendo a leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "firstName": "Nombre",
       "lastName": "Apellido",
@@ -2606,7 +2606,7 @@
       "restoredDesc": "Continuamos donde lo dejaste. Cierra y vuelve a abrir si quieres empezar de cero."
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de Claude, el asistente de inteligencia artificial de Anthropic PBC (ver «Terceros» del aviso). Sé que puedo pedir que el asistente no se use con mis datos escribiendo a leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos@gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "sensitiveDataConsent": "Autorizo expresamente que se registre y use la información de salud que acabo de indicar, con el único fin de cuidarme durante el retiro.",
       "sensitiveDataConsentHint": "Es un dato sensible: solo lo consulta el equipo de coordinación de tu retiro y se elimina si pides que borremos tu información. Si prefieres no darlo, responde \"No\" en las preguntas anteriores.",
@@ -3367,7 +3367,7 @@
         "registration": "Procesar tu registro en retiros y comunidades de Emaús",
         "communication": "Comunicarnos contigo sobre retiros, eventos y actualizaciones",
         "improvement": "Mejorar nuestros servicios y experiencia del usuario",
-        "claude": "Ayudar a los administradores del retiro a organizarlo por medio de Claude, cuando un administrador conecta su cuenta (ver «Terceros»)"
+        "claude": "Ayudar a los administradores del retiro a organizarlo por medio de un asistente de inteligencia artificial (Claude o ChatGPT), cuando un administrador conecta su cuenta (ver «Terceros»)."
       }
     },
     "protection": {
@@ -3383,7 +3383,7 @@
       "content": "Compartimos tu información con terceros solo en las siguientes circunstancias:",
       "google": "Google: Utilizamos Google Maps y Google reCAPTCHA. Consulta la política de privacidad de Google.",
       "recaptcha": "reCAPTCHA: Utilizamos reCAPTCHA v3 de Google para proteger nuestros formularios contra bots y abuso. El servicio analiza el comportamiento del dispositivo para verificar que eres humano.",
-      "anthropic": "Anthropic PBC (Claude). Los administradores de un retiro pueden conectar Emaús con Claude, un asistente de inteligencia artificial hecho por Anthropic PBC, una empresa de Estados Unidos. Cuando lo hacen, se envían a Anthropic datos de los participantes de ese retiro —nombre y contacto, fecha de nacimiento, parroquia, mesa y cama, tallas y pagos, tareas y equipos— para consultarlo y organizar el retiro, y se procesan en sus servidores, fuera de México, conforme a su propia política de privacidad. Los datos de salud y los contactos de emergencia nunca se envían. Puedes negarte a esta transferencia en cualquier momento: escríbenos al correo de contacto y no conectaremos el asistente a tu retiro."
+      "aiAssistants": "Asistentes de inteligencia artificial. Los administradores de un retiro pueden conectar Emaús con un asistente de inteligencia artificial: Claude, hecho por Anthropic PBC, o ChatGPT, hecho por OpenAI OpCo, LLC, ambas empresas de Estados Unidos. Cuando lo hacen, se envían al proveedor datos de los participantes de ese retiro —nombre y contacto, fecha de nacimiento, parroquia, mesa y cama, tallas y pagos, tareas y equipos— para consultarlo y organizar el retiro, y se procesan en sus servidores, fuera de México, conforme a su propia política de privacidad. Los datos de salud y los contactos de emergencia nunca se envían. Puedes negarte a esta transferencia en cualquier momento: escríbenos al correo de contacto y no conectaremos ningún asistente a tu retiro."
     },
     "rights": {
       "title": "Tus Derechos",
@@ -3405,7 +3405,7 @@
       "content": "Si tienes preguntas sobre esta política de privacidad o cómo manejamos tus datos, por favor contáctanos:",
       "email": "Correo electrónico"
     },
-    "lastUpdatedDate": "16 de diciembre de 2026"
+    "lastUpdatedDate": "17 de diciembre de 2026"
   },
   "terms": {
     "title": "Términos y Condiciones",

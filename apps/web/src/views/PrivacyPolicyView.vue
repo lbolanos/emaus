@@ -134,7 +134,7 @@
 							<ul class="list-disc pl-6 space-y-2">
 								<li>{{ $t('privacy.thirdParties.google') }}</li>
 								<li>{{ $t('privacy.thirdParties.recaptcha') }}</li>
-								<li>{{ $t('privacy.thirdParties.anthropic') }}</li>
+								<li>{{ $t('privacy.thirdParties.aiAssistants') }}</li>
 							</ul>
 						</div>
 					</section>

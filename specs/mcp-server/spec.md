@@ -1,11 +1,11 @@
 # Spec: servidor MCP para operar un retiro desde Claude
 
-> SDD spec — versión 1.7 (2026-12-16). Estado: **construido (M0-M7) y probado de extremo a
+> SDD spec — versión 1.8 (2026-12-16). Estado: **construido (M0-M6 y M6.5) y probado de extremo a
 > extremo sobre el bundle real**; en master. A6 está implementada y el encendido en
 > producción se hace con el runbook de `docs/features/mcp-server.md`. Modo retroactivo desde
-> v1.5: lo que sigue dice lo que el sistema hace. v1.7 cerró lo que siguió de A6 (A7-A10: el
-> tercero nombrado, la forma de negarse, la regla de uso y los cambios al aviso). v1.6 cerró A6.
-> v1.5 incorporó la revisión
+> v1.5: lo que sigue dice lo que el sistema hace. v1.8 abrió A7 y A9 a OpenAI (conectarse desde
+> ChatGPT). v1.7 cerró lo que siguió de A6 (A7-A10: el tercero nombrado, la forma de negarse, la
+> regla de uso y los cambios al aviso). v1.6 cerró A6. v1.5 incorporó la revisión
 > de seguridad (M6.1): R5 cerrada, R12 con formato de id, R17 por usuario, R25 sin caché, y el
 > criterio 5 leído bajo A1.
 > v1.4 corrigió el criterio 12: con el interruptor apagado, el estado de tokens responde.
@@ -133,11 +133,14 @@ rol, ni uno más**.
   la información), el consentimiento del registro de caminantes y de servidores, y el aviso del
   diálogo de crear token—; todos dicen que Claude consulta datos de participantes y que salud
   y contactos de emergencia nunca se envían.
-- **A7 — Anthropic es un tercero, no un encargado** (cerrada el 2026-12-16). Emaús no tiene
-  contrato con él: la cuenta es del administrador. El aviso lo nombra con razón social y país
-  («Anthropic PBC, Estados Unidos»), lista los datos que se envían y dice que la transferencia
-  se basa en el consentimiento de la persona. *Descartado*: llamarlo encargado; solo lo sería
-  si la comunidad abriera su propia cuenta con condiciones comerciales.
+- **A7 — Anthropic y OpenAI son terceros, no encargados** (cerrada el 2026-12-16; ampliada ese
+  mismo día a OpenAI, cuando Leonardo pidió instrucciones para conectarse también desde ChatGPT).
+  Emaús no tiene contrato con ellos: la cuenta es del administrador. El aviso los nombra con
+  razón social y país («Anthropic PBC» y «OpenAI OpCo, LLC, ambas de Estados Unidos»), lista los
+  datos que se envían y dice que la transferencia se basa en el consentimiento de la persona.
+  *Descartado*: llamarlos encargados; solo lo serían si la comunidad abriera su propia cuenta con
+  condiciones comerciales. *Descartado*: abrir el aviso a cualquier proveedor sin nombrarlo; un
+  proveedor nuevo entra cuando se añade al aviso y a la regla, no antes.
 - **A8 — Una persona puede negarse, y su negativa alcanza al retiro entero.** La marca
   `aiAssistantOptOut` vive en la ficha y la pone el coordinador desde la web cuando la persona
   lo pide. Mientras alguien del retiro la tenga, ninguna tool del MCP puede operar ese retiro:
@@ -145,9 +148,11 @@ rol, ni uno más**.
   a esa persona de los resultados — es una disciplina por tool que una tool nueva olvida, y un
   descuido le entrega al modelo justamente lo que la persona no quiso compartir.
 - **A9 — Regla de uso aceptada por token.** Sin aceptarla el API no crea el token y guarda
-  cuándo se aceptó. La regla: cuenta donde el proveedor no entrene con los datos (nunca el
-  plan gratuito), solo Claude de Anthropic, sin `/feedback`, `/bug` ni `/share` en sesiones con
-  datos de participantes, y computadora propia con candado.
+  cuándo se aceptó. La regla: cuenta donde el proveedor no entrene con los datos (Anthropic:
+  API, Team o Enterprise, o Pro o Max con la mejora del modelo apagada, nunca el plan gratuito;
+  OpenAI: un espacio Business o Enterprise), solo Claude y ChatGPT, sin `/feedback`, `/bug` ni
+  `/share` de Claude Code en sesiones con datos de participantes, y computadora propia con
+  candado.
 - **A10 — El aviso dice cómo se entera la gente de sus cambios**, y cuando un cambio afecta a
   personas ya inscritas se les avisa por correo (LFPDPPP, artículo 15, fracción VI).
 
