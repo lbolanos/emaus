@@ -64,6 +64,11 @@ export const flyerImagesSchema = z.object({
 	headerBackground: flyerImageUrlSchema,
 	footerBackground: flyerImageUrlSchema,
 	logo: flyerImageUrlSchema,
+	/** Pictures shown by the retreat flyer's `image1`/`image2` blocks (a saint, a
+	 *  portrait of Jesus). No preset: absent means the block draws nothing. The
+	 *  meeting flyer has no such blocks and ignores them. */
+	image1: flyerImageUrlSchema,
+	image2: flyerImageUrlSchema,
 });
 export type FlyerImages = z.infer<typeof flyerImagesSchema>;
 

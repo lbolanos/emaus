@@ -43,6 +43,9 @@ export interface FlyerContent {
 	catholicRetreatText: string;
 	emausForText: string;
 
+	/** URLs of the pictures the `image1`/`image2` blocks show. */
+	blockImages: { image1?: string; image2?: string };
+
 	// Dates
 	startDate: Date | string | undefined;
 	endDate: Date | string | undefined;
@@ -410,6 +413,11 @@ export function useFlyerContent(
 		quoteText: editableText('hopeQuoteOverride', 'hopeQuote'),
 		catholicRetreatText: editableText('catholicRetreatOverride', 'catholicRetreat'),
 		emausForText: editableText('emausForOverride', 'emausFor'),
+
+		blockImages: computed(() => ({
+			image1: options.value?.images?.image1 || undefined,
+			image2: options.value?.images?.image2 || undefined,
+		})),
 
 		startDate: computed(() => retreat.value?.startDate),
 		endDate: computed(() => retreat.value?.endDate),

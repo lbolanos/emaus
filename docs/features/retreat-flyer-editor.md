@@ -26,8 +26,8 @@ El lienzo mide 850px de ancho (diseño fijo, se escala para móvil e impresión)
 
 - **Chrome fijo**: `FlyerHeader.vue`, `FlyerBanner.vue`, `FlyerFooter.vue`.
 - **Cuerpo**: un grid de tres celdas — `left`, `right` (dos columnas) y `wide` (fila completa) —
-  donde se colocan ocho **bloques**: intro, startTime, endTime, location, contact, payment,
-  whatToBring, registrationQr.
+  donde se colocan diez **bloques**: intro, startTime, endTime, location, contact, payment,
+  whatToBring, registrationQr, y dos de imagen libre, image1 e image2 (ver «Imágenes»).
 
 Cada bloque es un componente "tonto" en `apps/web/src/components/flyer/blocks/` que recibe una
 sola prop `content` (ver `useFlyerContent.ts`). Añadir un bloque nuevo son tres pasos:
@@ -317,6 +317,20 @@ debe conservar lo que no edita:
   sirve **sin firma**: los prefijos privados usan URLs presignadas de una hora, que caducarían en
   un volante abierto en una pestaña, exportado a PDF más tarde o compartido como enlace.
 - Sin S3 (dev): cae a un data URI inline, con tope de 512KB para no llenar la fila del retiro.
+
+### Bloques de imagen (`image1`, `image2`)
+
+Para cuadros sueltos dentro del cuerpo — una Virgen de Guadalupe en recuadro, un retrato de
+Jesús — sin convertirlos en fondo. Nacieron para Veracruz XXIV (2026-12), que pidió la Virgen
+«como en la invitación original» además de una imagen de Jesucristo.
+
+- La URL vive en `images.image1` / `images.image2` (mismo esquema y mismas reglas de esquema que
+  los fondos); el bloque la lee de `content.blockImages`. Sin imagen, el bloque no dibuja nada.
+- Nacen **ocultos** en `FLYER_DEFAULT_LAYOUT`, así que los volantes guardados antes no cambian.
+  Elegir una imagen en la pestaña Imágenes **enciende** su bloque; quitarla lo apaga.
+- El tamaño se ajusta con el borde de redimensionar del bloque (50–100 % de la columna).
+- `kind` de subida: `image1` / `image2` (1600px, como los fondos). Sin presets.
+- El volante de reuniones no tiene estos bloques e ignora esas claves.
 
 Los presets están en `apps/web/src/components/flyer/flyerPresetAssets.ts` y apuntan a
 `apps/web/public/`, así que son same-origin y no tienen problema de CORS con `html-to-image`.

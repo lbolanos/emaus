@@ -1574,7 +1574,7 @@ export async function deleteFlyerTemplate(id: string): Promise<void> {
  * FileReader because the production CSP blocks `blob:` image sources.
  */
 export async function uploadFlyerAsset(
-  kind: 'bodyBackground' | 'headerBackground' | 'footerBackground' | 'logo',
+  kind: 'bodyBackground' | 'headerBackground' | 'footerBackground' | 'logo' | 'image1' | 'image2',
   dataUrl: string,
 ): Promise<string> {
   const response = await api.post('/flyer-assets', { kind, dataUrl });
