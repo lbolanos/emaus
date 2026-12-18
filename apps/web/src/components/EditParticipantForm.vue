@@ -448,6 +448,9 @@ const handleSave = async () => {
   delete participantToSave.responsibilities;
   delete participantToSave.retreat;
   delete participantToSave.user;
+  // The refusal mark changes only through its own toggle, which asks for
+  // confirmation: a form opened before someone refused must not lift it.
+  delete (participantToSave as any).aiAssistantOptOut;
 
   // Log what's being sent for debugging
   //console.log('Saving participant:', JSON.stringify(participantToSave, null, 2));

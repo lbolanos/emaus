@@ -566,3 +566,20 @@ desde ChatGPT los datos los trata OpenAI y no Anthropic.
 - **Sin probar:** una conexión real desde ChatGPT a Emaús. Nadie del equipo tiene confirmado un
   plan que lo permita. La sección se publicó tal como se escribió, con su OK: la primera persona
   que la siga confirma los nombres de los campos de autenticación, y si algo no casa se corrige.
+
+## M6.7 — La marca de negativa no viaja con el guardado de la ficha (2026-12-18)
+
+Hallazgo del cierre de M6.6, sacado a mano sobre el diff del PR #20.
+
+- **Qué pasaba.** `EditParticipantForm` guarda la ficha entera, así que cada «Guardar» mandaba
+  `aiAssistantOptOut` con el valor que el formulario tenía al abrirse. Un formulario abierto
+  antes de que alguien marcara la negativa, o una edición guardada sin señal y reenviada después,
+  la revirtiera sin pasar por la confirmación del interruptor. Reproducido en el navegador sobre
+  el dev: con el formulario abierto en una pestaña y la negativa marcada desde otra, el
+  «Guardar» de la primera respondió 200 y la negativa desapareció.
+- **Arreglo.** El guardado genérico ya no lleva esa clave: solo el interruptor la manda, y él
+  pide confirmación para quitarla. Prueba en `EditParticipantForm.test.ts`: se escribió primero y
+  falló contra el código sin arreglo. El mismo escenario del navegador, con el arreglo, deja la
+  negativa en su lugar. No se tocó el servidor: rechazar la clave cuando llega con otros campos
+  rompería el guardado a quien todavía tenga el bundle anterior en caché.
+- **De paso.** El comando de Claude Code del runbook lleva `--scope user`, como el de la ayuda.

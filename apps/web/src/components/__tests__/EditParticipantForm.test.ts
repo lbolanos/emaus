@@ -797,3 +797,24 @@ describe('EditParticipantForm – email field', () => {
 		wrapper.unmount();
 	});
 });
+
+describe('EditParticipantForm – refusal mark', () => {
+	afterEach(() => {
+		vi.clearAllMocks();
+	});
+
+	// The mark changes only through its own toggle, which asks for confirmation.
+	// A form opened before someone refused must not lift the refusal on save.
+	it('a generic save never carries the refusal mark', async () => {
+		const wrapper = mountForm({ participant: makeParticipant({ aiAssistantOptOut: false }) });
+		await nextTick();
+
+		const save = wrapper.findAll('button').find((btn) => btn.text().trim() === 'Guardar');
+		await save!.trigger('click');
+
+		const saved = wrapper.emitted('save')![0][0] as Record<string, unknown>;
+		expect(saved.firstName).toBe('Ana');
+		expect(saved).not.toHaveProperty('aiAssistantOptOut');
+		wrapper.unmount();
+	});
+});

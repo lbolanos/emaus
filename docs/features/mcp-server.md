@@ -50,9 +50,12 @@ de portador. Los pasos para cada programa están en la ayuda de la app
 (`apps/web/src/docs/{es,en}/claude-access.md`). Resumen:
 
 ```bash
-claude mcp add --transport http emaus https://emaus.cc/api/mcp \
+claude mcp add --scope user --transport http emaus https://emaus.cc/api/mcp \
   --header "Authorization: Bearer <tu-token>"
 ```
+
+`--scope user` deja el servidor disponible en cualquier carpeta; sin él, Claude Code solo lo usa
+en el proyecto donde se corrió el comando.
 
 Siempre con `https`: por `http://` el token viajaría en claro en la primera petición, antes de
 cualquier redirección. El token se crea en Configuración → «Acceso desde Claude» (se muestra una
@@ -64,7 +67,9 @@ Edu, y la conexión con Emaús todavía no se probó desde ahí.
 Cuando una persona pide que sus datos no se usen con el asistente, el coordinador abre su ficha
 y marca «No usar con asistentes de IA». Desde ese momento ningún asistente puede operar ningún
 retiro en el que esa persona esté inscrita: las tools responden que el retiro se trabaja desde la
-web, y «Acceso desde Claude» lista esos retiros. Solo la ficha quita la marca; una tool no puede.
+web, y «Acceso desde Claude» lista esos retiros. La marca solo cambia desde ese interruptor, que
+pide confirmación para quitarla: el guardado normal de la ficha no la envía, así que un
+formulario abierto antes de la negativa no la revierte.
 
 ## Seguridad (qué hereda y qué garantiza)
 
