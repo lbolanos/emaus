@@ -1053,7 +1053,7 @@
       "typePlaceholder": "Selecciona un tipo",
       "messageLabel": "Mensaje",
       "htmlPlaceholder": "Escribe el código HTML aquí...",
-      "placeholdersHelp": "Usa placeholders como {participant.firstName}, {retreat.name}",
+      "placeholdersHelp": "Usa placeholders como {'{'}participant.firstName{'}'}, {'{'}retreat.name{'}'}",
       "searchPlaceholder": "Buscar variables...",
       "categoryAll": "Todas las Categorías",
       "mostUsed": "Más Usados",
@@ -2428,7 +2428,7 @@
       "otherInfo": "Otra Información"
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos{'@'}gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "firstName": "Nombre",
       "lastName": "Apellido",
@@ -2606,7 +2606,7 @@
       "restoredDesc": "Continuamos donde lo dejaste. Cierra y vuelve a abrir si quieres empezar de cero."
     },
     "fields": {
-      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "Acepto el aviso de privacidad y el tratamiento de mis datos personales, incluido que los administradores de mi retiro puedan consultarlos y organizar el retiro por medio de un asistente de inteligencia artificial (Claude o ChatGPT; ver «Terceros» del aviso). Sé que puedo pedir que los asistentes no se usen con mis datos escribiendo a leonardo.bolanos{'@'}gmail.com.",
       "privacyLinkText": "Leer aviso de privacidad",
       "sensitiveDataConsent": "Autorizo expresamente que se registre y use la información de salud que acabo de indicar, con el único fin de cuidarme durante el retiro.",
       "sensitiveDataConsentHint": "Es un dato sensible: solo lo consulta el equipo de coordinación de tu retiro y se elimina si pides que borremos tu información. Si prefieres no darlo, responde \"No\" en las preguntas anteriores.",

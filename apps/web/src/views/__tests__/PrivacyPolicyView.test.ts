@@ -72,7 +72,10 @@ describe('A6: el paso de datos por Claude se dice donde debe', () => {
  * nace de una regla de uso aceptada.
  */
 describe('A7-A10: tercero nombrado, forma de negarse, cambios al aviso y regla de uso', () => {
-	const PRIVACY_EMAIL = 'leonardo.bolanos@gmail.com';
+	// Raw source as it sits in the JSON: a bare `@` is a linked message in vue-i18n and
+	// breaks the production render (2026-12-18), so the literal is written `{'@'}`.
+	// localeMessagesCompile.test.ts checks that every string compiles.
+	const PRIVACY_EMAIL = "leonardo.bolanos{'@'}gmail.com";
 	const PLACES = {
 		noticeThirdParty: 'privacy.thirdParties.aiAssistants',
 		walkerConsent: 'walkerRegistration.fields.acceptedPrivacyNotice',

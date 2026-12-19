@@ -1010,7 +1010,7 @@
       "typePlaceholder": "Select a type",
       "messageLabel": "Message",
       "htmlPlaceholder": "Write the HTML code here...",
-      "placeholdersHelp": "Use placeholders like {participant.firstName}, {retreat.name}",
+      "placeholdersHelp": "Use placeholders like {'{'}participant.firstName{'}'}, {'{'}retreat.name{'}'}",
       "searchPlaceholder": "Search variables...",
       "categoryAll": "All Categories",
       "mostUsed": "Most Used",
@@ -2336,7 +2336,7 @@
       "otherInfo": "Other Information"
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos{'@'}gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "firstName": "First Name",
       "lastName": "Last Name",
@@ -2514,7 +2514,7 @@
       "restoredDesc": "We picked up where you left off. Close and reopen to start fresh."
     },
     "fields": {
-      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos@gmail.com.",
+      "acceptedPrivacyNotice": "I accept the privacy notice and the processing of my personal data, including that the administrators of my retreat may consult it and organize the retreat through an artificial intelligence assistant (Claude or ChatGPT; see “Third Parties” in the notice). I know I can ask for assistants not to be used with my data by writing to leonardo.bolanos{'@'}gmail.com.",
       "privacyLinkText": "Read privacy notice",
       "sensitiveDataConsent": "I expressly authorize the recording and use of the health information I just provided, for the sole purpose of looking after me during the retreat.",
       "sensitiveDataConsentHint": "This is sensitive data: only your retreat coordination team can see it, and it is deleted if you ask us to remove your information. If you prefer not to share it, answer \"No\" to the questions above.",
