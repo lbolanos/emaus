@@ -35,6 +35,11 @@ if ((window as any).__EMAUS_BOOTED) {
 		// for any *other* setup error that surfaces in production.
 		app.config.errorHandler = (err, _instance, info) => {
 			console.error('[Vue errorHandler]', info, err);
+			// Leave a line in the API log ([CLIENT ERROR]); loaded lazily so the
+			// reporter stays off the boot chain.
+			import('./services/clientErrorReport')
+				.then(({ reportVueError }) => reportVueError(err, info))
+				.catch(() => {});
 			const w = window as any;
 			if (!w.__EMAUS_BOOT_RECOVERED && info === 'setup function') {
 				w.__EMAUS_BOOT_RECOVERED = true;

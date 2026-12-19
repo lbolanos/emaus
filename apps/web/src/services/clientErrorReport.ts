@@ -33,6 +33,29 @@ const MAX_PAGE = 200;
 const compact = (value: string, max: number): string =>
   value.replace(/\s+/g, " ").trim().slice(0, max);
 
+/**
+ * Routes whose path carries a live secret (invitation, album, receipt, deletion
+ * tokens…). The segment after the prefix is replaced, so a report never writes a
+ * usable token into the API log.
+ */
+const TOKEN_PATH_PREFIXES = [
+  "/accept-invitation/",
+  "/accept-community-invitation/",
+  "/album/",
+  "/santisimo/servidor/",
+  "/comprobante/",
+  "/eliminar-datos/",
+];
+
+export function redactPagePath(pathname: string): string {
+  for (const prefix of TOKEN_PATH_PREFIXES) {
+    if (pathname.startsWith(prefix)) {
+      return prefix + "<token>" + pathname.slice(prefix.length).replace(/^[^/]*/, "");
+    }
+  }
+  return pathname;
+}
+
 export function reportClientError(report: ClientErrorReport): void {
   try {
     const body = JSON.stringify({
@@ -40,7 +63,7 @@ export function reportClientError(report: ClientErrorReport): void {
       message: compact(report.message || "unknown", MAX_MESSAGE) || "unknown",
       status: typeof report.status === "number" ? report.status : undefined,
       retried: report.retried === true,
-      page: compact(typeof location !== "undefined" ? location.pathname : "-", MAX_PAGE),
+      page: compact(typeof location !== "undefined" ? redactPagePath(location.pathname) : "-", MAX_PAGE),
     });
     const url = `${getApiUrl()}/telemetry/public/client-error`;
 
@@ -61,4 +84,35 @@ export function reportClientError(report: ClientErrorReport): void {
   } catch {
     // Reportar un fallo no puede romper el flujo de la persona que se registra.
   }
+}
+
+/** At most this many render errors are reported per page load. */
+const MAX_VUE_ERROR_REPORTS = 5;
+const reportedVueErrors = new Set<string>();
+
+/**
+ * Report an error caught by Vue's global `errorHandler`.
+ *
+ * Without this, a component that throws while rendering only logs to the
+ * visitor's console and the page silently loses its content. That is how
+ * step 1 of every public registration form rendered empty from 2026-12-16 to
+ * 2026-12-19 (an unescaped `@` in a locale string) without one line in the API
+ * log: it was found through a screenshot on WhatsApp. Each distinct message is
+ * reported once per page load, capped, so a render loop cannot flood the log.
+ */
+export function reportVueError(err: unknown, info: string): void {
+  try {
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    const key = `${info}|${message}`;
+    if (reportedVueErrors.has(key) || reportedVueErrors.size >= MAX_VUE_ERROR_REPORTS) return;
+    reportedVueErrors.add(key);
+    reportClientError({ context: `vue:${info}`, message });
+  } catch {
+    // Reporting must never throw from inside Vue's error handler.
+  }
+}
+
+/** Test-only: forget which errors were already reported. */
+export function resetReportedVueErrors(): void {
+  reportedVueErrors.clear();
 }
