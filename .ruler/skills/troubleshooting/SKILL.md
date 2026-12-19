@@ -53,6 +53,7 @@ Cuando el usuario reporta un problema, primero ubicá el **síntoma** en la tabl
 | "la página se recarga sola en bucle", "no puedo abrir /app/help", "la vista parpadea y recarga infinito" | [#40 Bucle infinito de recarga: RouterLink que resuelve ruta con `:id` sin params](#40-bucle-infinito-de-recarga-routerlink-que-resuelve-ruta-con-id-sin-params) |
 | "el test de sanitización revienta con un eval de mi script de prueba", "el href javascript: sobrevive al sanitize solo en vitest", "tras subir DOMPurify el `onerror` sobrevive en el test" | [#41 Quirks de happy-dom + DOMPurify en tests de sanitización](#41-quirks-de-happy-dom--dompurify-en-tests-de-sanitización) |
 | "al pegar en el editor sale `Can not convert <> to a Fragment`", "el editor de plantillas dejó de pegar tras subir tiptap" | [#42 Dos copias de prosemirror en el editor](#42-dos-copias-de-prosemirror-en-el-editor) |
+| "todas las páginas en blanco tras endurecer la CSP", "`EvalError` en el `errorHandler` de Vue", "reportes `script-src blocked=eval` desde el chunk `vendor`", "cambié la cabecera en nginx y el navegador sigue con la vieja" | [#43 CSP sin 'unsafe-eval': vue-i18n y el service worker](#43-csp-sin-unsafe-eval-vue-i18n-y-el-service-worker) |
 
 ---
 
@@ -1900,3 +1901,37 @@ queda una sola:
 Un override con selector de versión puede reescribir rangos de peer ajenos: comparar los peers del
 lockfile contra master antes de commitear. La prueba que lo detecta es manual: build de
 producción con `vite preview`, abrir una plantilla HTML y **pegar** HTML. Caso: `f2fe139f`.
+
+## 43. CSP sin 'unsafe-eval': vue-i18n y el service worker
+
+**Síntoma**: con una `Content-Security-Policy` sin `'unsafe-eval'`, toda vista que traduce un texto
+queda en blanco. En consola: `[Vue errorHandler] … EvalError: Evaluating a string as JavaScript
+violates … script-src`. En Report-Only solo se ve como reportes `script-src blocked=eval` con
+`source` en el chunk `vendor`, uno por carga, y parece una sonda inofensiva.
+
+**Causa**: vue-i18n 9 compila cada mensaje con `new Function` salvo que el build defina
+`__INTLIFY_JIT_COMPILATION__: true` (`define` de `apps/web/vite.config.ts`). El
+`safeMessageCompiler` de `apps/web/src/i18n.ts` no interviene: solo lo usa `createSafeI18n`, que
+no es la instancia de la app.
+
+**Lo que sí es una sonda** (dentro de `try/catch`, se degrada sola): `allowsEval` de zod v4 —que
+llega con el SDK de IA, por eso vive en el chunk `vendor-ai`— e `isEvalSupported` de pdf.js.
+
+**Cómo comprobarlo antes de forzar la política**: un reporte no dice si el `eval` bloqueado rompe
+algo. Hay que servir el build de producción con la política **forzada** y abrirlo en un navegador:
+el `dist` local tras `pnpm --filter web build` (mismos hashes que prod si el commit es el mismo),
+servido con la cabecera que arma `nginx.conf` en `$csp_strict`, y un recorrido que escuche
+`securitypolicyviolation` (trae archivo, línea y columna; el reporte al servidor no).
+
+**El service worker guarda las cabeceras.** Las navegaciones se responden con el `index.html`
+precacheado (workbox, `registerType: 'prompt'`), y con él viajan las cabeceras del día en que se
+cacheó. Dos consecuencias:
+
+- Un cliente ya instalado no recibe la política nueva de nginx hasta el siguiente deploy (que
+  cambia la revisión del `index.html`). No es un fallo del cambio en nginx.
+- En pruebas locales, el navegador sigue cargando el build anterior aunque se haya recompilado:
+  antes de medir, desregistrar el service worker y vaciar `caches`.
+
+**Orden en producción**: primero el deploy del build sin eval, después la cabecera en nginx. Al
+revés, quien entra sin service worker recibe el bundle viejo con la política nueva y ve la página
+en blanco. Guarda: `apps/api/src/tests/infrastructure/nginxCspEnforced.simple.test.ts`.
