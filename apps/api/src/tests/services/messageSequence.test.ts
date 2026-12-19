@@ -2003,6 +2003,11 @@ describe('MessageSequenceService', () => {
 			const participant = await TestDataFactory.createTestParticipant(retreat.id, {
 				registrationDate: new Date('2026-09-10T12:00:00Z'),
 			} as any);
+			// The participant_created anchor is the join to this retreat: same instant.
+			await AppDataSource.query(
+				`UPDATE retreat_participants SET createdAt = '2026-09-10 12:00:00.000' WHERE participantId = ?`,
+				[participant.id],
+			);
 			const res = await svc.schedulePreview({
 				retreatId: retreat.id,
 				participantId: participant.id,

@@ -34,6 +34,14 @@ import type { MessageSequence } from '@/entities/messageSequence.entity';
  */
 const TZ = 'America/Mexico_City';
 
+/** Move a participant's join to the retreat `days` back (createdAt is set on insert). */
+async function backdateJoin(retreatId: string, participantId: string, days: number) {
+	await AppDataSource.query(
+		`UPDATE retreat_participants SET createdAt = ? WHERE retreatId = ? AND participantId = ?`,
+		[new Date(Date.now() - days * 86400000).toISOString().replace('T', ' ').slice(0, 23), retreatId, participantId],
+	);
+}
+
 describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 	let svc: MessageSequenceService;
 
@@ -175,11 +183,13 @@ describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 				email: 'alta-ayer@example.com',
 				registrationDate: new Date(Date.now() - 1 * 86400000),
 			} as any);
-			await TestDataFactory.createTestParticipant(retreat.id, {
+			const old = await TestDataFactory.createTestParticipant(retreat.id, {
 				type: 'walker',
 				email: 'alta-vieja@example.com',
 				registrationDate: new Date(Date.now() - 5 * 86400000),
 			} as any);
+			// The anchor is the join to THIS retreat: date it like the registration.
+			await backdateJoin(retreat.id, old.id, 5);
 
 			const seq = await svc.createSequence({
 				name: 'Bienvenida al alta',
@@ -197,6 +207,55 @@ describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 			});
 			expect(rows).toHaveLength(1);
 			expect((rows[0].participant as Participant).email).toBe('alta-ayer@example.com');
+		});
+
+		it('participant_created: a returning person who joins today gets the welcome (Veracruz XXIV, 2026-12-19)', async () => {
+			// Their global record is from a registration months ago; the retreat
+			// join is today. Anchoring on the old record dropped the welcome.
+			const retreat = await TestDataFactory.createTestRetreat({
+				startDate: new Date(Date.now() + 60 * 86400000),
+				timezone: TZ,
+			});
+			const returning = await TestDataFactory.createTestParticipant(retreat.id, {
+				type: 'walker',
+				email: 'vuelve@example.com',
+				registrationDate: new Date(Date.now() - 120 * 86400000),
+			} as any);
+
+			const seq = await svc.createSequence({
+				name: 'Bienvenida al alta',
+				retreatId: retreat.id,
+				trigger: 'participant_created',
+				audience: 'walker',
+				steps: [{ stepOrder: 0, offsetDays: 0, sendHour: 9, templateType: 'WALKER_WELCOME', channel: 'email' } as any],
+			});
+
+			expect(await svc.enrollSequence(seq)).toBe(1);
+			const [row] = await AppDataSource.getRepository(ScheduledMessage).find({ where: { sequenceId: seq.id } });
+			expect(row.participantId).toBe(returning.id);
+		});
+
+		it('participant_created: a returning person who joined weeks ago is still not backfilled', async () => {
+			const retreat = await TestDataFactory.createTestRetreat({
+				startDate: new Date(Date.now() + 60 * 86400000),
+				timezone: TZ,
+			});
+			const p = await TestDataFactory.createTestParticipant(retreat.id, {
+				type: 'walker',
+				email: 'vuelve-viejo@example.com',
+				registrationDate: new Date(Date.now() - 120 * 86400000),
+			} as any);
+			await backdateJoin(retreat.id, p.id, 20);
+
+			const seq = await svc.createSequence({
+				name: 'Bienvenida al alta',
+				retreatId: retreat.id,
+				trigger: 'participant_created',
+				audience: 'walker',
+				steps: [{ stepOrder: 0, offsetDays: 0, sendHour: 9, templateType: 'WALKER_WELCOME', channel: 'email' } as any],
+			});
+
+			expect(await svc.enrollSequence(seq)).toBe(0);
 		});
 	});
 

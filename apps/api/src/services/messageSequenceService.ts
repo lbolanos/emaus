@@ -162,6 +162,18 @@ function ymdUtc(date: Date): { y: number; m0: number; d: number } {
 	return { y: dt.getUTCFullYear(), m0: dt.getUTCMonth(), d: dt.getUTCDate() };
 }
 
+/** The later of two instants; null/invalid ones are ignored. */
+function latestDate(...dates: Array<Date | string | null | undefined>): Date | null {
+	let latest: Date | null = null;
+	for (const value of dates) {
+		if (!value) continue;
+		const d = new Date(value);
+		if (Number.isNaN(d.getTime())) continue;
+		if (!latest || d.getTime() > latest.getTime()) latest = d;
+	}
+	return latest;
+}
+
 /** Componentes calendario en una timezone (para instantes reales como createdAt). */
 function ymdInTz(date: Date, tz: string): { y: number; m0: number; d: number } {
 	const parts = new Intl.DateTimeFormat('en-CA', {
@@ -325,6 +337,7 @@ export class MessageSequenceService {
 		step: Pick<SequenceStep, 'offsetDays' | 'sendHour'>,
 		participant: Participant,
 		retreat: Retreat,
+		joinedRetreatAt?: Date | null,
 	): Date | null {
 		const tz = this.resolveTz(retreat);
 		let base: { y: number; m0: number; d: number };
@@ -332,8 +345,13 @@ export class MessageSequenceService {
 
 		switch (trigger) {
 			case 'participant_created': {
-				if (!participant.registrationDate) return null;
-				base = ymdInTz(participant.registrationDate, tz);
+				// The anchor is when the person joined THIS retreat. A returning
+				// person keeps the global record of their first registration, so
+				// `registrationDate` alone put their welcome months in the past and
+				// the anti-retroactive guard dropped it (Veracruz XXIV, 2026-12-19).
+				const anchor = latestDate(participant.registrationDate, joinedRetreatAt);
+				if (!anchor) return null;
+				base = ymdInTz(anchor, tz);
 				delta = step.offsetDays; // días DESPUÉS del alta
 				break;
 			}
@@ -375,6 +393,25 @@ export class MessageSequenceService {
 
 		const shifted = addDays(base.y, base.m0, base.d, delta);
 		return makeDateInTimezone(shifted.y, shifted.m0, shifted.d, step.sendHour, 0, tz);
+	}
+
+	/**
+	 * When each participant joined the retreat (`retreat_participants.createdAt`),
+	 * by participant id. Cancelled rows count too: a segment may include them,
+	 * and their join date is still the right anchor.
+	 */
+	private async getRetreatJoinDates(retreatId: string, participantId?: string): Promise<Map<string, Date>> {
+		const where: Record<string, unknown> = { retreatId };
+		if (participantId) where.participantId = participantId;
+		const rows = await AppDataSource.getRepository(RetreatParticipant).find({
+			where,
+			select: ['participantId', 'createdAt'],
+		});
+		const map = new Map<string, Date>();
+		for (const row of rows) {
+			if (row.participantId && row.createdAt) map.set(row.participantId, row.createdAt);
+		}
+		return map;
 	}
 
 	/**
@@ -556,6 +593,11 @@ export class MessageSequenceService {
 		participants = participants.filter((p) => !p.doNotContact);
 		if (!participants.length) return none;
 
+		const joinedAt =
+			seq.trigger === 'participant_created'
+				? await this.getRetreatJoinDates(seq.retreatId)
+				: new Map<string, Date>();
+
 		// Set de claves ya programadas → idempotencia. Para birthday la clave
 		// incluye el año agendado (#1): el mismo paso puede volver a disparar
 		// el año siguiente; para el resto de triggers (occurrenceYear = 0)
@@ -580,7 +622,13 @@ export class MessageSequenceService {
 		const pastByStep = new Map<string, { step: SequenceStep; count: number; scheduledFor: Date }>();
 		for (const participant of participants) {
 			for (const step of steps) {
-				const scheduledFor = this.computeScheduledFor(seq.trigger, step, participant, retreat);
+				const scheduledFor = this.computeScheduledFor(
+					seq.trigger,
+					step,
+					participant,
+					retreat,
+					joinedAt.get(participant.id),
+				);
 				if (!scheduledFor) continue;
 				// Año de la ocurrencia EN LA TZ DEL RETIRO (la misma en la que
 				// computeScheduledFor construyó la fecha): es la parte de la
@@ -2262,12 +2310,17 @@ export class MessageSequenceService {
 		]);
 		if (!participant || !retreat) return null;
 		const tz = this.resolveTz(retreat);
+		const joinedAt =
+			input.trigger === 'participant_created'
+				? (await this.getRetreatJoinDates(input.retreatId, input.participantId)).get(participant.id)
+				: undefined;
 		const dates = input.steps.map((s) =>
 			this.computeScheduledFor(
 				input.trigger,
 				{ offsetDays: s.offsetDays ?? 0, sendHour: s.sendHour ?? 9 },
 				participant,
 				retreat,
+				joinedAt,
 			),
 		);
 		// M2: misma definición de retroactividad que el enrolamiento, para que
