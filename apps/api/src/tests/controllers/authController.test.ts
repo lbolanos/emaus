@@ -173,7 +173,7 @@ describe('Auth Controller', () => {
 
 			expect(res.status).toHaveBeenCalledWith(400);
 			expect(res.json).toHaveBeenCalledWith({
-				message: 'No se pudo completar el registro. Verifica los datos ingresados.',
+				message: 'No se pudo completar el registro. Si ya tienes cuenta o te invitaron a un retiro, inicia sesión (también puedes entrar con Google) o abre el enlace de tu invitación.',
 			});
 		});
 
@@ -364,14 +364,14 @@ describe('Auth Controller', () => {
 			(passport.authenticate as jest.Mock).mockImplementation((strategy: string, options: any) => {
 				return (req: any, res: any, next: any) => {
 					const callback = options;
-					callback(null, false, { message: 'Incorrect email or password.' });
+					callback(null, false, { message: 'Correo o contraseña incorrectos.' });
 				};
 			});
 
 			await authController.login(req, res, next);
 
 			expect(res.status).toHaveBeenCalledWith(401);
-			expect(res.json).toHaveBeenCalledWith({ message: 'Incorrect email or password.' });
+			expect(res.json).toHaveBeenCalledWith({ message: 'Correo o contraseña incorrectos.' });
 		});
 
 		test('should call next on authentication error', async () => {

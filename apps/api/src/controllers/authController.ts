@@ -1,7 +1,10 @@
 import { RECAPTCHA_ACTIONS } from '@repo/types';
 import { Request, Response, NextFunction } from 'express';
 import passport from 'passport';
-import { linkParticipantsToVerifiedUser } from '../services/authService';
+import {
+	activatePendingRetreatInvitations,
+	linkParticipantsToVerifiedUser,
+} from '../services/authService';
 import { AppDataSource } from '../data-source';
 import { User } from '../entities/user.entity';
 import { revokeAllForUser } from '../services/apiTokenService';
@@ -57,7 +60,7 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
 
 	const startTime = Date.now();
 	const antiEnumResponse = {
-		message: 'No se pudo completar el registro. Verifica los datos ingresados.',
+		message: 'No se pudo completar el registro. Si ya tienes cuenta o te invitaron a un retiro, inicia sesión (también puedes entrar con Google) o abre el enlace de tu invitación.',
 	};
 
 	const ensureMinResponseTime = async () => {
@@ -655,6 +658,10 @@ export const verifyEmail = async (req: Request, res: Response, next: NextFunctio
 		// with the participant records that carry its email.
 		await linkParticipantsToVerifiedUser(user).catch((error) =>
 			console.error('Error linking participants after email verification:', error),
+		);
+		// The verified inbox is the same proof the invitation link gives
+		await activatePendingRetreatInvitations(user).catch((error) =>
+			console.error('Error activating retreat invitations after email verification:', error),
 		);
 
 		res.json({ message: 'Correo verificado correctamente.' });

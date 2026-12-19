@@ -155,7 +155,7 @@ describe('Email Normalization - Case-Insensitive Lookups', () => {
 				(err: any, user: any, info: any) => {
 					expect(err).toBeNull();
 					expect(user).toBe(false);
-					expect(info?.message).toBe('Incorrect email or password.');
+					expect(info?.message).toBe('Correo o contraseña incorrectos.');
 					done();
 				},
 			)({ body: { email: 'luis@mexicanlawyers.mx', password: 'wrongpassword' } });
@@ -189,7 +189,7 @@ describe('Email Normalization - Case-Insensitive Lookups', () => {
 
 			expect(res.status).toHaveBeenCalledWith(400);
 			expect(res.json).toHaveBeenCalledWith({
-				message: 'No se pudo completar el registro. Verifica los datos ingresados.',
+				message: 'No se pudo completar el registro. Si ya tienes cuenta o te invitaron a un retiro, inicia sesión (también puedes entrar con Google) o abre el enlace de tu invitación.',
 			});
 		});
 

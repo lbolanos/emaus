@@ -93,7 +93,7 @@ describe('Auth Service - Local Strategy', () => {
 			passport.authenticate('local', { session: false }, (err: any, user: any, info: any) => {
 				expect(err).toBeNull();
 				expect(user).toBe(false);
-				expect(info?.message).toBe('Incorrect email or password.');
+				expect(info?.message).toBe('Correo o contraseña incorrectos.');
 				done();
 			})({ body: { email: 'nonexistent@example.com', password: 'password123' } });
 		});
@@ -102,7 +102,7 @@ describe('Auth Service - Local Strategy', () => {
 			passport.authenticate('local', { session: false }, (err: any, user: any, info: any) => {
 				expect(err).toBeNull();
 				expect(user).toBe(false);
-				expect(info?.message).toBe('Incorrect email or password.');
+				expect(info?.message).toBe('Correo o contraseña incorrectos.');
 				done();
 			})({ body: { email: 'testuser@example.com', password: 'wrongpassword' } });
 		});
@@ -121,7 +121,7 @@ describe('Auth Service - Local Strategy', () => {
 				passport.authenticate('local', { session: false }, (err: any, user: any, info: any) => {
 					expect(err).toBeNull();
 					expect(user).toBe(false);
-					expect(info?.message).toBe('Please log in with Google.');
+					expect(info?.message).toBe('Esta cuenta no tiene contraseña: entra con Google o abre el enlace de tu invitación.');
 					done();
 				})({ body: { email: 'googleuser@example.com', password: 'anypassword' } });
 			});
@@ -137,7 +137,7 @@ describe('Auth Service - Local Strategy', () => {
 
 			expect(err).toBeNull();
 			expect(user).toBe(false);
-			expect(info?.message).toBe('Incorrect email or password.');
+			expect(info?.message).toBe('Correo o contraseña incorrectos.');
 			expect(compare).toHaveBeenCalledTimes(1);
 		});
 
@@ -162,7 +162,7 @@ describe('Auth Service - Local Strategy', () => {
 			});
 
 			expect(user).toBe(false);
-			expect(info?.message).toBe('Please log in with Google.');
+			expect(info?.message).toBe('Esta cuenta no tiene contraseña: entra con Google o abre el enlace de tu invitación.');
 			expect(compare).toHaveBeenCalledTimes(1);
 		});
 	});

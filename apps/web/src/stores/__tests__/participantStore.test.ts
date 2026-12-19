@@ -176,7 +176,11 @@ describe('ParticipantStore', () => {
 		it('should require retreatId to fetch participants', async () => {
 			// The function returns early without throwing, so no error is thrown
 			await store.fetchParticipants();
-			expect(store.error).toBe('Retreat ID is required to fetch participants.');
+			expect(store.error).toContain('Aún no tienes un retiro asignado');
+			// Not an error the person can act on in a red toast
+			const { useToast } = await import('@repo/ui');
+			const toast = (useToast as any).mock.results.at(-1)?.value.toast;
+			expect(toast).not.toHaveBeenCalled();
 			expect(store.loading).toBe(false);
 		});
 

@@ -37,13 +37,11 @@ export const useParticipantStore = defineStore('participant', () => {
 
 	async function fetchParticipants() {
 		if (!filters.retreatId) {
-			const message = 'Retreat ID is required to fetch participants.';
-			error.value = message;
-			toast({
-				title: 'Error',
-				description: message,
-				variant: 'destructive',
-			});
+			// Usually someone whose retreat access is not active yet. It used to
+			// read "Retreat ID is required…" in English, twice (box and red toast),
+			// which looked like the app was broken (Veracruz XXIV, 2026-12-18).
+			error.value =
+				'Aún no tienes un retiro asignado. Si te invitaron, abre el enlace de tu invitación o pídele al coordinador que te dé acceso.';
 			return;
 		}
 

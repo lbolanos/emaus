@@ -9,6 +9,7 @@ import { UserRole } from '../entities/userRole.entity';
 import { Role } from '../entities/role.entity';
 import { Participant } from '../entities/participant.entity';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
+import { UserRetreat } from '../entities/userRetreat.entity';
 import { getRepositories } from '../utils/repositoryHelpers';
 import { config } from '../config';
 import { v4 as uuidv4 } from 'uuid';
@@ -226,6 +227,54 @@ export async function resolveGoogleUser(
 }
 
 /**
+ * Turns the retreat invitations waiting on this account into access, once the
+ * account has proved it owns the inbox (Google, or a verified email + password).
+ *
+ * An invitation is mailed to an address; proving that address is exactly what
+ * clicking the mailed link proves. Without this, everyone who signed in by the
+ * normal door instead of the link landed on "no retreats": the invitation stayed
+ * pending until an admin activated it by hand (Veracruz XXIV, 2026-12-18). An
+ * invited account that was never activated (`isPending`) is activated too.
+ *
+ * Only retreat roles, and only invitations still inside their validity window.
+ * Community admin link requests keep their own stricter acceptance on purpose.
+ * Never blocks a login: callers swallow its errors.
+ */
+export async function activatePendingRetreatInvitations(
+	user: User,
+	dataSource?: DataSource,
+): Promise<number> {
+	if (!user?.id || !user.emailVerified) return 0;
+	const ds = dataSource ?? AppDataSource;
+
+	if (user.isPending) {
+		user.isPending = false;
+		user.invitationToken = null as any;
+		user.invitationExpiresAt = null as any;
+		await ds.getRepository(User).save(user);
+	}
+
+	const userRetreats = ds.getRepository(UserRetreat);
+	const now = new Date();
+	const live = await userRetreats
+		.createQueryBuilder('ur')
+		.where('ur.userId = :userId AND ur.status = :pending', { userId: user.id, pending: 'pending' })
+		.andWhere('(ur.expiresAt IS NULL OR ur.expiresAt > :now)', { now })
+		.getMany();
+	if (live.length === 0) return 0;
+
+	for (const row of live) row.status = 'active';
+	await userRetreats.save(live);
+
+	// Permissions are cached per user; without this the retreat shows up minutes later
+	const { performanceOptimizationService } = await import('./performanceOptimizationService');
+	performanceOptimizationService.invalidateUserPermissionCache(user.id);
+	performanceOptimizationService.invalidateUserRetreatCache(user.id);
+	performanceOptimizationService.invalidateUserPermissionsResultCache(user.id);
+	return live.length;
+}
+
+/**
  * Ties the participant records that carry this account's email to the account,
  * so the person sees their retreat history and can manage their own record.
  *
@@ -318,6 +367,9 @@ export function configurePassportStrategies(
 				async (accessToken, refreshToken, profile, done) => {
 					try {
 						const user = await resolveGoogleUser(dataSource, profile);
+						await activatePendingRetreatInvitations(user, dataSource).catch((error) =>
+							console.error('Error activating retreat invitations on Google sign-in:', error),
+						);
 						return done(null, user);
 					} catch (error) {
 						return done(error, undefined);
@@ -344,15 +396,19 @@ export function configurePassportStrategies(
 					// says whether an email is registered.
 					await burnPasswordComparison(password);
 					return done(null, false, {
-						message: user ? 'Please log in with Google.' : 'Incorrect email or password.',
+						message: user ? 'Esta cuenta no tiene contraseña: entra con Google o abre el enlace de tu invitación.' : 'Correo o contraseña incorrectos.',
 					});
 				}
 
 				const isMatch = await bcrypt.compare(password, user.password);
 				if (!isMatch) {
-					return done(null, false, { message: 'Incorrect email or password.' });
+					return done(null, false, { message: 'Correo o contraseña incorrectos.' });
 				}
 
+				// Only a verified email counts as proof of the inbox (checked inside)
+				await activatePendingRetreatInvitations(user, dataSource).catch((error) =>
+					console.error('Error activating retreat invitations on sign-in:', error),
+				);
 				return done(null, user);
 			} catch (error) {
 				return done(error);

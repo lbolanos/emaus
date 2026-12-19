@@ -86,17 +86,17 @@ export const useAuthStore = defineStore('auth', () => {
 			}
 
 			toast({
-				title: 'Success',
-				description: 'Logged in successfully',
+				title: 'Listo',
+				description: 'Sesión iniciada',
 			});
 		} catch (error: any) {
 			isAuthenticated.value = false;
 			user.value = null;
 			userProfile.value = null;
 			toast({
-				title: 'Login Failed',
+				title: 'No se pudo iniciar sesión',
 				description:
-					apiErrorMessage(error, 'An unexpected error occurred.'),
+					apiErrorMessage(error, 'Ocurrió un error inesperado.'),
 				variant: 'destructive',
 			});
 			// Rethrow the error to be caught in the component
