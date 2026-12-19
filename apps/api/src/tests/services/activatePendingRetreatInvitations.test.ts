@@ -68,6 +68,9 @@ describe('activatePendingRetreatInvitations', () => {
 
 		expect(await activatePendingRetreatInvitations(user, ds())).toBe(1);
 		expect(await statusOf(user)).toBe('active');
+		// The deadline to accept is not an end date for the access
+		const row = await ds().getRepository(UserRetreat).findOne({ where: { userId: user.id } });
+		expect(row?.expiresAt ?? null).toBeNull();
 	});
 
 	it('activates an invited account that was never activated, once its inbox is proven', async () => {

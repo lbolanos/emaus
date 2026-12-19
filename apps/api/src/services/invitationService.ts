@@ -315,10 +315,14 @@ export class InvitationService {
 		// Update UserRetreat records to active (for both new and existing users).
 		// Only rows still inside their validity window: an expired invitation
 		// must not come back to life because another one was accepted.
+		// expiresAt is cleared: on an invitation it is the deadline to accept,
+		// and left on the active row the hourly cleanup took the access away
+		// 7 days after the invite was sent (San Judas Tadeo and Veracruz XXIV,
+		// 2026-12). Quick assign already did this; this path never did.
 		await this.userRetreatRepository
 			.createQueryBuilder()
 			.update(UserRetreat)
-			.set({ status: 'active' })
+			.set({ status: 'active', expiresAt: () => 'NULL' })
 			.where('userId = :userId AND status = :pending AND (expiresAt IS NULL OR expiresAt > :now)')
 			.setParameters({ userId, pending: 'pending', now: new Date() })
 			.execute();

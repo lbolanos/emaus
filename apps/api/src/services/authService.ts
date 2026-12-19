@@ -263,7 +263,11 @@ export async function activatePendingRetreatInvitations(
 		.getMany();
 	if (live.length === 0) return 0;
 
-	for (const row of live) row.status = 'active';
+	for (const row of live) {
+		row.status = 'active';
+		// The deadline to accept, not an end date for the access (see acceptInvitation)
+		row.expiresAt = null as any;
+	}
 	await userRetreats.save(live);
 
 	// Permissions are cached per user; without this the retreat shows up minutes later

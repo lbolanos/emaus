@@ -532,6 +532,19 @@ describe('InvitationService', () => {
 			expect(after?.password).toBe(passwordBefore);
 		});
 
+		it('drops the deadline to accept, so the access does not expire a week later', async () => {
+			// The 7-day deadline left on the active row made the hourly cleanup
+			// take the retreat away (San Judas Tadeo, 2026-12-11).
+			const { existing, token } = await inviteExistingUser();
+			await service.acceptInvitation(existing.id, '', undefined as any, token);
+
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: existing.id, retreatId: testRetreat.id } });
+			expect(row?.status).toBe('active');
+			expect(row?.expiresAt ?? null).toBeNull();
+		});
+
 		it('answers "already accepted" when the link is opened again', async () => {
 			const { existing, token } = await inviteExistingUser();
 			await service.acceptInvitation(existing.id, '', undefined as any, token);
