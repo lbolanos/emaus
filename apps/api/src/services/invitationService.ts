@@ -36,6 +36,8 @@ interface InvitationStatusResponse {
 	}[];
 	community?: any;
 	message?: string;
+	/** The invitee already has an account: accepting needs no name or password. */
+	existingUser?: boolean;
 }
 
 import { CommunityService } from './communityService';
@@ -266,6 +268,12 @@ export class InvitationService {
 
 		const isNewUser = user.isPending;
 
+		// Only a new account sets its name and password here; someone who already
+		// has one (invited to a second retreat) just accepts.
+		if (user.isPending && (!displayName || typeof password !== 'string' || password.length < 8)) {
+			return { success: false, message: 'Display name and a password of at least 8 characters are required' };
+		}
+
 		if (user.isPending) {
 			// Validate inviter if provided for new users
 			if (inviterId) {
@@ -360,6 +368,7 @@ export class InvitationService {
 		user?: User;
 		message?: string;
 		isCommunity?: boolean;
+		existingUser?: boolean;
 	}> {
 		// First check user_retreats table for the token
 		const userRetreat = await this.userRetreatRepository.findOne({
@@ -373,12 +382,23 @@ export class InvitationService {
 				return { valid: false, message: 'Invitation has expired' };
 			}
 
-			// Also check if the user is still pending
-			if (!userRetreat.user.isPending) {
-				return { valid: false, message: 'Invitation already accepted' };
-			}
+			// What decides is this invitation, not the account: someone who already
+			// accepted an earlier retreat used to be told "already accepted" here and
+			// could never take the new one (Veracruz XXIV, 2026-12-18).
+			return {
+				valid: true,
+				user: userRetreat.user,
+				existingUser: !userRetreat.user.isPending,
+			};
+		}
 
-			return { valid: true, user: userRetreat.user };
+		// The row keeps its token after acceptance: a second click on the link
+		// gets the honest answer instead of "invalid".
+		const acceptedRow = await this.userRetreatRepository.findOne({
+			where: { invitationToken: token, status: 'active' },
+		});
+		if (acceptedRow) {
+			return { valid: false, message: 'Invitation already accepted' };
 		}
 
 		// Check community invitations
@@ -442,6 +462,7 @@ export class InvitationService {
 			},
 			retreats,
 			community: communityInfo,
+			existingUser: validation.existingUser === true,
 		};
 	}
 }

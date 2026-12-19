@@ -63,8 +63,14 @@
             <path d="M22 4L12 14.01L9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <h2>¡Has sido invitado a unirte a Emaús!</h2>
-        <p class="invitation-description">Estás a un paso de ser parte de nuestra comunidad. Revisa los detalles de tu invitación a continuación.</p>
+        <template v-if="invitationData.existingUser">
+          <h2>Te invitaron a un nuevo retiro</h2>
+          <p class="invitation-description" data-testid="existing-user-notice">Ya tienes cuenta en Emaús. Acepta la invitación y el retiro aparecerá en tu cuenta; entras con tu correo y tu contraseña de siempre.</p>
+        </template>
+        <template v-else>
+          <h2>¡Has sido invitado a unirte a Emaús!</h2>
+          <p class="invitation-description">Estás a un paso de ser parte de nuestra comunidad. Revisa los detalles de tu invitación a continuación.</p>
+        </template>
         
         <div class="invitation-details">
           <div class="detail-card">
@@ -99,8 +105,16 @@
           </div>
         </div>
 
+        <!-- An existing account accepts right here: there is no name or password to set -->
+        <div v-if="invitationData.existingUser && formError" class="alert alert-error">{{ formError }}</div>
+        <div v-if="invitationData.existingUser && formSuccess" class="alert alert-success">{{ formSuccess }}</div>
+
         <div class="action-buttons">
-          <button class="btn btn-primary btn-large" @click="showForm = true">
+          <button
+            class="btn btn-primary btn-large"
+            :disabled="isSubmitting"
+            @click="invitationData.existingUser ? acceptAsExistingUser() : (showForm = true)"
+          >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M16 21V5C16 4.46957 15.7893 3.96086 15.4142 3.58579C15.0391 3.21071 14.5304 3 14 3H10C9.46957 3 8.96086 3.21071 8.58579 3.58579C8.21071 3.96086 8 4.46957 8 5V21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M3 21H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -263,6 +277,37 @@ const validateInvitation = async () => {
     error.value = err.response?.data?.error || err.response?.data?.message || error.value;
   } finally {
     loading.value = false;
+  }
+};
+
+/**
+ * Someone who already has an account (invited to a second retreat): the token
+ * from the mail is the whole credential, and their name and password stay as
+ * they are. They used to be told "already accepted" and could never get in.
+ */
+const acceptAsExistingUser = async () => {
+  formError.value = '';
+  formSuccess.value = '';
+  isSubmitting.value = true;
+  try {
+    const recaptchaToken = await getRecaptchaToken(RECAPTCHA_ACTIONS.INVITATION_ACCEPT);
+    const response = await api.post(`/invitations/${invitationData.value.user.id}/accept`, {
+      token,
+      recaptchaToken,
+    });
+    if (response.data.success) {
+      formSuccess.value = '¡Listo! El retiro ya está en tu cuenta. Te llevamos a iniciar sesión…';
+      setTimeout(() => {
+        router.push('/login');
+      }, 2000);
+    } else {
+      formError.value = response.data.message || 'Error al aceptar la invitación';
+    }
+  } catch (err: any) {
+    formError.value =
+      err.response?.data?.error || err.response?.data?.message || 'Error de conexión. Por favor intente nuevamente.';
+  } finally {
+    isSubmitting.value = false;
   }
 };
 

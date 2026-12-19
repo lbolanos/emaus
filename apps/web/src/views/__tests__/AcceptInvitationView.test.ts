@@ -104,3 +104,58 @@ describe('AcceptInvitationView (round 5)', () => {
 		expect(mocks.push).not.toHaveBeenCalled();
 	});
 });
+
+describe('AcceptInvitationView: an existing account invited to another retreat', () => {
+	// Veracruz XXIV, 2026-12-18: the page told an active user "already accepted"
+	// and never let them take the new retreat.
+	const EXISTING = {
+		valid: true,
+		existingUser: true,
+		user: { id: 'user-2', email: 'robert@example.com', displayName: 'Robert' },
+		retreats: [{ id: 'r-24', parish: 'San Miguel Arcángel', startDate: '2027-02-19', endDate: '2027-02-21' }],
+	};
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.useRealTimers();
+		mocks.apiGet.mockResolvedValue({ data: EXISTING });
+		mocks.apiPost.mockResolvedValue({ data: { success: true } });
+	});
+
+	it('says the account already exists instead of asking to register', async () => {
+		const wrapper = mount(AcceptInvitationView, { attachTo: document.body });
+		await flushPromises();
+
+		expect(wrapper.find('[data-testid="existing-user-notice"]').exists()).toBe(true);
+		expect(wrapper.text()).toContain('San Miguel Arcángel');
+	});
+
+	it('accepts with the token alone, without opening the password form', async () => {
+		const wrapper = mount(AcceptInvitationView, { attachTo: document.body });
+		await flushPromises();
+
+		await wrapper.find('button.btn-primary.btn-large').trigger('click');
+		await flushPromises();
+
+		expect(wrapper.find('form.registration-form').exists()).toBe(false);
+		expect(mocks.apiPost).toHaveBeenCalledTimes(1);
+		const [url, body] = mocks.apiPost.mock.calls[0];
+		expect(url).toBe('/invitations/user-2/accept');
+		expect(body).toEqual({ token: TOKEN, recaptchaToken: 'recaptcha-token' });
+		expect(wrapper.text()).toContain('El retiro ya está en tu cuenta');
+	});
+
+	it('shows the API refusal right there', async () => {
+		mocks.apiPost.mockRejectedValue({
+			response: { status: 400, data: { error: 'Invalid or expired invitation' } },
+		});
+		const wrapper = mount(AcceptInvitationView, { attachTo: document.body });
+		await flushPromises();
+
+		await wrapper.find('button.btn-primary.btn-large').trigger('click');
+		await flushPromises();
+
+		expect(wrapper.text()).toContain('Invalid or expired invitation');
+		expect(mocks.push).not.toHaveBeenCalled();
+	});
+});

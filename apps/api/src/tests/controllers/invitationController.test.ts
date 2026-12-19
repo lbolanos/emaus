@@ -182,11 +182,18 @@ describe('InvitationController', () => {
 	});
 
 	describe('acceptInvitation', () => {
-		it('should return 400 for missing display name', async () => {
+		it('should return 400 for missing display name when the account is new', async () => {
+			const pendingUser = await TestDataFactory.createPendingUserWithInvitation(
+				testRetreat.id,
+				testRole.id,
+			);
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: pendingUser.id } });
 			const req = createMockRequest(
-				{ id: 'user-id' },
-				{ password: 'password123' },
-				{ id: 'user-id' },
+				{ id: pendingUser.id },
+				{ password: 'longenough1', token: row!.invitationToken },
+				{ id: pendingUser.id },
 			);
 			const res = createMockResponse();
 
@@ -195,16 +202,22 @@ describe('InvitationController', () => {
 			expect(res.status).toHaveBeenCalledWith(400);
 			expect(res.json).toHaveBeenCalledWith(
 				expect.objectContaining({
-					error: expect.stringContaining('Display name and password are required'),
+					error: expect.stringContaining('Display name and a password'),
 				}),
 			);
 		});
-
-		it('should return 400 for missing password', async () => {
+		it('should return 400 for missing password when the account is new', async () => {
+			const pendingUser = await TestDataFactory.createPendingUserWithInvitation(
+				testRetreat.id,
+				testRole.id,
+			);
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: pendingUser.id } });
 			const req = createMockRequest(
-				{ id: 'user-id' },
-				{ displayName: 'John Doe' },
-				{ id: 'user-id' },
+				{ id: pendingUser.id },
+				{ displayName: 'John Doe', token: row!.invitationToken },
+				{ id: pendingUser.id },
 			);
 			const res = createMockResponse();
 
@@ -213,11 +226,12 @@ describe('InvitationController', () => {
 			expect(res.status).toHaveBeenCalledWith(400);
 			expect(res.json).toHaveBeenCalledWith(
 				expect.objectContaining({
-					error: expect.stringContaining('Display name and password are required'),
+					error: expect.stringContaining('Display name and a password'),
 				}),
 			);
+			const userRepo = TestDataFactory.getDataSource().getRepository(User);
+			expect((await userRepo.findOne({ where: { id: pendingUser.id } }))?.isPending).toBe(true);
 		});
-
 		it('should return 400 for password less than 8 characters', async () => {
 			const req = createMockRequest(
 				{ id: 'user-id' },

@@ -82,14 +82,11 @@ export class InvitationController {
 				});
 			}
 
-			if (!displayName || !password) {
-				return res.status(400).json({
-					error: 'Display name and password are required',
-				});
-			}
-
+			// Name and password are only for a new account; someone who already has
+			// one accepts with the token alone, and the service enforces both for
+			// a new account. A password that IS sent still meets the usual floor.
 			// Same floor as registration, password reset and password change.
-			if (typeof password !== 'string' || password.length < 8) {
+			if (password !== undefined && (typeof password !== 'string' || password.length < 8)) {
 				return res.status(400).json({
 					error: 'Password must be at least 8 characters long',
 				});

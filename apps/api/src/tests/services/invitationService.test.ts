@@ -475,4 +475,89 @@ describe('InvitationService', () => {
 			expect(result.retreats![0].endDate).toBeDefined();
 		});
 	});
+
+	describe('an existing user invited to a second retreat', () => {
+		// Regression: Veracruz XXIV, 2026-12-18. The status endpoint answered
+		// "already accepted" to anyone whose account was active, so the page never
+		// offered the accept button and the invitation stayed pending forever.
+		async function inviteExistingUser() {
+			const existing = await TestDataFactory.createTestUser({
+				email: `second-retreat-${Date.now()}@example.com`,
+			});
+			await service.inviteUsers(testOwner.id, [
+				{ email: existing.email, roleId: testRole.id, retreatId: testRetreat.id },
+			]);
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: existing.id, retreatId: testRetreat.id } });
+			return { existing, token: row!.invitationToken! };
+		}
+
+		it('treats the pending invitation as valid and flags the account as existing', async () => {
+			const { existing, token } = await inviteExistingUser();
+
+			const result = await service.validateInvitationToken(token);
+
+			expect(result.valid).toBe(true);
+			expect(result.user?.id).toBe(existing.id);
+			expect(result.existingUser).toBe(true);
+		});
+
+		it('tells the page it is an existing account, with the retreat it is invited to', async () => {
+			const { token } = await inviteExistingUser();
+
+			const status = await service.getInvitationStatus(token);
+
+			expect(status.valid).toBe(true);
+			expect(status.existingUser).toBe(true);
+			expect(status.retreats?.map((r) => r.id)).toEqual([testRetreat.id]);
+		});
+
+		it('accepts with the token alone and leaves the password alone', async () => {
+			const { existing, token } = await inviteExistingUser();
+			const passwordBefore = (
+				await TestDataFactory.getDataSource().getRepository(User).findOne({ where: { id: existing.id } })
+			)?.password;
+
+			const result = await service.acceptInvitation(existing.id, '', undefined as any, token);
+
+			expect(result.success).toBe(true);
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: existing.id, retreatId: testRetreat.id } });
+			expect(row?.status).toBe('active');
+			const after = await TestDataFactory.getDataSource()
+				.getRepository(User)
+				.findOne({ where: { id: existing.id } });
+			expect(after?.password).toBe(passwordBefore);
+		});
+
+		it('answers "already accepted" when the link is opened again', async () => {
+			const { existing, token } = await inviteExistingUser();
+			await service.acceptInvitation(existing.id, '', undefined as any, token);
+
+			const result = await service.validateInvitationToken(token);
+
+			expect(result.valid).toBe(false);
+			expect(result.message).toContain('already accepted');
+		});
+
+		it('still requires a name and password from a brand-new account', async () => {
+			const pendingUser = await TestDataFactory.createPendingUserWithInvitation(
+				testRetreat.id,
+				testRole.id,
+			);
+			const row = await TestDataFactory.getDataSource()
+				.getRepository(UserRetreat)
+				.findOne({ where: { userId: pendingUser.id } });
+
+			const result = await service.acceptInvitation(pendingUser.id, '', undefined as any, row!.invitationToken!);
+
+			expect(result.success).toBe(false);
+			const still = await TestDataFactory.getDataSource()
+				.getRepository(User)
+				.findOne({ where: { id: pendingUser.id } });
+			expect(still?.isPending).toBe(true);
+		});
+	});
 });
