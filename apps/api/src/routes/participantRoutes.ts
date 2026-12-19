@@ -141,9 +141,9 @@ router.patch(
 // Email correction (specs/participant-email-change, D1): the email is global
 // identity, so it lives behind its own permission and schema. `assignParsedBody`
 // so the controller receives the normalized email (invisible-chars stripped)
-// and nothing else. contextRetreatId is optional context for the audit event;
-// access to the participant itself is guarded by the permission, not by a
-// retreat check — the email change is global by nature.
+// and nothing else. contextRetreatId is optional context for the audit event.
+// The permission is crossed in the controller against the retreats the person
+// attends (round 5 D): the change is global, the right to make it is not.
 router.patch(
 	'/:id/email',
 	validateRequest(changeParticipantEmailSchema, { assignParsedBody: true }),

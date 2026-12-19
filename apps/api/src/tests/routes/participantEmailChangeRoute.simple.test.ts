@@ -40,6 +40,7 @@ jest.mock('../../middleware/authorization', () => ({
 	},
 	requireRetreatAccess: () => (_req: any, _res: any, next: any) => next(),
 	ensureRetreatAccess: jest.fn().mockResolvedValue(true),
+	checkRetreatPermission: jest.fn().mockResolvedValue(true),
 	authorizationService: {
 		hasPermission: jest.fn(async (_userId: string, permission: string) =>
 			grantedPermissions.has(permission),
@@ -81,6 +82,7 @@ jest.mock('../../services/participantService', () => {
 		updateParticipant: mockUpdateParticipant,
 		changeParticipantEmail: mockChangeEmail,
 		ParticipantEmailChangeError,
+		participantRetreatIds: jest.fn().mockResolvedValue([]),
 		// The retreat-scoped crossing (fix 2026-12-08, round 2) loads the ficha
 		// before mutating; same ficha as RETREAT_ID below.
 		findParticipantById: jest
