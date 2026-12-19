@@ -361,7 +361,7 @@
                   <CommandItem
                     v-for="user in quickSearchResults"
                     :key="user.id"
-                    :value="user.email"
+                    :value="user.id"
                     class="flex items-center gap-3 cursor-pointer"
                     @select="quickSelectUser(user)"
                   >
@@ -622,8 +622,10 @@ const confirmQuickAssign = async () => {
   quickAddLoading.value = true
 
   try {
+    // By id: the user search leaves out the email of anyone who keeps it
+    // private, so sending the email failed for most people
     await api.post(`/retreat-roles/${retreatId.value}/invite`, {
-      email: quickSelectedUser.value.email,
+      userId: quickSelectedUser.value.id,
       roleName: quickSelectedRole.value
     })
 

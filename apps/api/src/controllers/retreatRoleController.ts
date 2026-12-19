@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { authorizationService, AuthenticatedRequest } from '../middleware/authorization';
 import { retreatRoleService } from '../services/retreatRoleService';
 import { Role } from '../entities/role.entity';
+import { User } from '../entities/user.entity';
 import { AppDataSource } from '../data-source';
 import { In } from 'typeorm';
 
@@ -10,24 +11,41 @@ const ASSIGNABLE_ROLES = ['admin', 'treasurer', 'logistics', 'communications', '
 export const inviteUserToRetreat = async (req: AuthenticatedRequest, res: Response) => {
 	try {
 		const { retreatId } = req.params;
-		const { email, roleName, expiresAt } = req.body;
+		const { email, userId, roleName, expiresAt } = req.body;
 		const invitedBy = req.user?.id;
 
 		if (!invitedBy) {
 			return res.status(401).json({ message: 'Unauthorized' });
 		}
 
-		if (!email || !roleName) {
-			return res.status(400).json({ message: 'Email and role name are required' });
+		const hasEmail = typeof email === 'string' && email.trim() !== '';
+		const hasUserId = typeof userId === 'string' && userId.trim() !== '';
+		if ((!hasEmail && !hasUserId) || !roleName) {
+			return res.status(400).json({ message: 'Email or user id, and role name, are required' });
 		}
 
 		if (!ASSIGNABLE_ROLES.includes(roleName)) {
 			return res.status(400).json({ message: 'Invalid role' });
 		}
 
+		// Quick assign picks people from the user search, which leaves out the
+		// email of anyone who keeps it private — most users. It sends their id
+		// instead; the email is resolved here and never travels to the client.
+		let targetEmail: string = hasEmail ? email : '';
+		if (!hasEmail) {
+			const target = await AppDataSource.getRepository(User).findOne({
+				where: { id: userId.trim() },
+				select: ['id', 'email'],
+			});
+			if (!target) {
+				return res.status(404).json({ message: 'Resource not found' });
+			}
+			targetEmail = target.email;
+		}
+
 		const userRetreat = await retreatRoleService.inviteUserToRetreat(
 			retreatId,
-			email,
+			targetEmail,
 			roleName,
 			invitedBy,
 			expiresAt ? new Date(expiresAt) : undefined,

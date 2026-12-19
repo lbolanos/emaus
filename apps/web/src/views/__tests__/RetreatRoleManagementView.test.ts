@@ -463,7 +463,7 @@ describe('RetreatRoleManagementView - Quick Assign Dialog', () => {
 			expect(mockApiPost).not.toHaveBeenCalled();
 		});
 
-		it('should POST with correct email and roleName', async () => {
+		it('should POST with the user id and roleName', async () => {
 			mockApiPost.mockResolvedValue({ data: { success: true } });
 
 			wrapper.vm.quickSelectedUser = mockUser;
@@ -471,8 +471,24 @@ describe('RetreatRoleManagementView - Quick Assign Dialog', () => {
 			await wrapper.vm.confirmQuickAssign();
 
 			expect(mockApiPost).toHaveBeenCalledWith('/retreat-roles/retreat-123/invite', {
-				email: 'juan@example.com',
+				userId: 'user-1',
 				roleName: 'treasurer',
+			});
+		});
+
+		it('assigns someone whose email the search leaves out', async () => {
+			// Most people keep their email private, so the search result has none:
+			// the assignment used to post `email: undefined` and never landed
+			// (Veracruz XXIV, 2026-12-18)
+			mockApiPost.mockResolvedValue({ data: { success: true } });
+
+			wrapper.vm.quickSelectedUser = { id: 'user-9', displayName: 'Zeferino Ramos', photo: null };
+			wrapper.vm.quickSelectedRole = 'admin';
+			await wrapper.vm.confirmQuickAssign();
+
+			expect(mockApiPost).toHaveBeenCalledWith('/retreat-roles/retreat-123/invite', {
+				userId: 'user-9',
+				roleName: 'admin',
 			});
 		});
 
@@ -731,7 +747,7 @@ describe('RetreatRoleManagementView - Quick Assign Dialog', () => {
 			await wrapper.vm.confirmQuickAssign();
 
 			expect(mockApiPost).toHaveBeenCalledWith('/retreat-roles/retreat-123/invite', {
-				email: 'juan@example.com',
+				userId: 'user-1',
 				roleName: 'logistics',
 			});
 
