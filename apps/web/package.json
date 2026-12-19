@@ -55,7 +55,6 @@
     "chart.js": "^4.5.1",
     "country-state-city": "^3.2.1",
     "dompurify": "^3.5.1",
-    "element-tiptap": "^2.2.1",
     "exceljs": "^4.4.0",
     "html-to-image": "^1.11.13",
     "jspdf": "^2.5.2",
