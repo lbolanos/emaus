@@ -1268,6 +1268,37 @@ export const changeParticipantEmail = async (
   try {
     const { id } = req.params;
     const { email, contextRetreatId } = req.body;
+
+    // Retreat-scoped crossing (round 5 D). The email is global identity, and
+    // correcting it can link the ficha to the account that owns the new
+    // address: `participant:identity:update` held in SOME retreat must not
+    // reach a ficha of a retreat the caller cannot even read. The permission
+    // has to hold in a retreat the person attends; a superadmin always passes.
+    const target = await participantService.findParticipantById(id);
+    if (!target) {
+      return res.status(404).json({ message: "Participant not found" });
+    }
+    if (contextRetreatId && !(await checkRetreatPermission(req, contextRetreatId))) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    const attended = await participantService.participantRetreatIds(target.id);
+    const candidates = [...new Set([target.retreatId, ...attended].filter(Boolean) as string[])];
+    let allowed = false;
+    for (const retreatId of candidates) {
+      if (await checkRetreatPermission(req, retreatId)) {
+        allowed = true;
+        break;
+      }
+    }
+    // A ficha that belongs to no retreat has no retreat admin: only a
+    // superadmin corrects it.
+    if (!allowed && candidates.length === 0) {
+      allowed = await authorizationService.hasRole((req.user as any)?.id, "superadmin");
+    }
+    if (!allowed) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
     const result = await participantService.changeParticipantEmail(
       id,
       email,

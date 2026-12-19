@@ -47,11 +47,7 @@
     "migration:create:postgres": "DB_TYPE=postgresql pnpm migration:create",
     "migration:create:sqlite": "DB_TYPE=sqlite pnpm migration:create",
     "migration:show:postgres": "DB_TYPE=postgresql pnpm migration:show",
-    "migration:show:sqlite": "DB_TYPE=sqlite pnpm migration:show",
-    "drizzle:generate": "drizzle-kit generate",
-    "drizzle:migrate": "drizzle-kit migrate",
-    "drizzle:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "migration:show:sqlite": "DB_TYPE=sqlite pnpm migration:show"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.58",
@@ -76,7 +72,6 @@
     "cors": "^2.8.5",
     "docx": "^9.5.1",
     "dotenv": "^17.2.2",
-    "drizzle-orm": "^0.45.4",
     "express": "^4.22.3",
     "express-async-errors": "^3.1.1",
     "express-rate-limit": "^7.1.5",
@@ -123,7 +118,6 @@
     "@types/uuid": "^9.0.8",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
-    "drizzle-kit": "^0.31.9",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.1.3",

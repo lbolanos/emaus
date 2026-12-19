@@ -39,6 +39,10 @@ export default defineConfig(({ mode }) => {
 		cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
 		define: {
 			__APP_VERSION__: JSON.stringify(gitHash),
+			// vue-i18n compiles each message with `new Function` unless this is on.
+			// The JIT compiler interprets the message AST instead, so the page works
+			// under a Content-Security-Policy without 'unsafe-eval' (nginx.conf).
+			__INTLIFY_JIT_COMPILATION__: true,
 		},
 		plugins: [
 			vue({
@@ -231,6 +235,11 @@ export default defineConfig(({ mode }) => {
 							if (id.includes('chart.js') || id.includes('vue-chartjs')) return 'vendor-charts';
 							if (id.includes('lucide-vue-next')) return 'vendor-icons';
 							if (id.includes('country-state-city')) return 'vendor-geo';
+							// The AI SDK builds zod v4 schemas when its module loads, and zod v4
+							// probes `new Function` then: in the main vendor chunk that is one
+							// blocked eval (and one CSP report) on every page load. On its own
+							// chunk it only loads with the chat widget.
+							if (/node_modules\/(ai|@ai-sdk\/[^/]+|zod\/v4(-mini)?)\//.test(id)) return 'vendor-ai';
 							return 'vendor';
 						}
 						// Split shared workspace packages to reduce chunk sizes

@@ -1,13 +1,15 @@
 /**
- * Round 5 (M3): the CSP nginx sends with the SPA (`script-src … 'unsafe-inline'`)
- * does not stop an XSS. The strict policy travels as Report-Only first; these
- * checks keep the template honest while it does.
+ * Round 5 (M3): the CSP nginx sent with the SPA (`script-src … 'unsafe-inline'`)
+ * did not stop an XSS. The strict policy travelled as Report-Only first and is
+ * now the only one, enforced; these checks keep the template honest.
  *
- * - Every location that sets the current CSP sends the Report-Only one too
- *   (`add_header` is not inherited once a location sets its own).
- * - The strict policy allows no inline script but the polyfill, by its hash —
+ * - No location falls back to a lax policy, and none keeps a Report-Only copy.
+ * - The policy allows no inline script but the polyfill, by its hash —
  *   computed here from `apps/web/index.html`, so editing that script without
- *   updating nginx fails this test instead of showing up as reports.
+ *   updating nginx fails this test instead of breaking the page.
+ * - No 'unsafe-eval': the web build must not need it, which holds only while
+ *   vue-i18n uses its JIT compiler (it compiles with `new Function` otherwise,
+ *   and every page that translates a message renders blank).
  * - Reports go to the API endpoint that logs them.
  */
 import { createHash } from 'crypto';
@@ -18,10 +20,11 @@ import path from 'path';
 const root = path.join(__dirname, '..', '..', '..', '..', '..');
 const nginxConf = readFileSync(path.join(root, 'nginx.conf'), 'utf8');
 const indexHtml = readFileSync(path.join(root, 'apps', 'web', 'index.html'), 'utf8');
+const viteConfig = readFileSync(path.join(root, 'apps', 'web', 'vite.config.ts'), 'utf8');
 
 const policy = (() => {
-	const match = /set \$csp_report_only "([^"]+)";/.exec(nginxConf);
-	if (!match) throw new Error('nginx.conf: no $csp_report_only');
+	const match = /set \$csp_strict "([^"]+)";/.exec(nginxConf);
+	if (!match) throw new Error('nginx.conf: no $csp_strict');
 	return match[1];
 })();
 const directive = (name: string) =>
@@ -30,12 +33,18 @@ const directive = (name: string) =>
 		.map((part) => part.trim())
 		.find((part) => part.startsWith(`${name} `)) ?? '';
 
-describe('nginx: strict CSP in Report-Only (round 5, M3)', () => {
-	it('sends the Report-Only policy wherever it sends the current one', () => {
-		const current = nginxConf.match(/add_header Content-Security-Policy "/g) ?? [];
-		const reportOnly = nginxConf.match(/add_header Content-Security-Policy-Report-Only \$csp_report_only always;/g) ?? [];
-		expect(current.length).toBeGreaterThan(0);
-		expect(reportOnly.length).toBe(current.length);
+describe('nginx: strict CSP, enforced (round 5, M3)', () => {
+	it('enforces the strict policy everywhere: no literal policy and no Report-Only copy left', () => {
+		const enforced = nginxConf.match(/add_header Content-Security-Policy \$csp_strict always;/g) ?? [];
+		const anyCsp = nginxConf.match(/add_header Content-Security-Policy\S* /g) ?? [];
+		expect(enforced.length).toBeGreaterThan(0);
+		// Every CSP header of the template is the strict variable, enforced.
+		expect(anyCsp.length).toBe(enforced.length);
+		expect(nginxConf).not.toContain('Content-Security-Policy-Report-Only');
+	});
+
+	it("the web build does not need 'unsafe-eval': vue-i18n compiles without `new Function`", () => {
+		expect(viteConfig).toMatch(/__INTLIFY_JIT_COMPILATION__:\s*true/);
 	});
 
 	it('allows no inline script but the polyfill of index.html, by its hash', () => {
