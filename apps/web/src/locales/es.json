@@ -2518,6 +2518,16 @@
       "title": "Este retiro ya terminó",
       "description": "El registro público está cerrado porque la fecha del retiro ya pasó."
     },
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "invalidEmail": "Escribe un correo electrónico válido.",
+      "selectOption": "Elige una opción.",
+      "selectAtLeastOne": "Elige al menos una opción.",
+      "phoneRequired": "Escribe al menos un teléfono (celular, casa o trabajo).",
+      "medicationDetails": "Escribe qué medicamento tomas.",
+      "medicationSchedule": "Escribe el horario de tu medicamento.",
+      "dietaryDetails": "Escribe cuál es tu restricción alimentaria."
+    },
     "toasts": {
       "validationTitle": "Revisa los datos",
       "invalidEmail": "Por favor ingresa un correo electrónico válido.",

@@ -3,7 +3,7 @@ import { computed, ref, watch, reactive, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useToast } from '@repo/ui'
-import { z } from 'zod'
+import { z, type ZodIssue } from 'zod'
 import { participantSchema, Participant, validatePhoneForCountry, phoneValidationMessage, normalizeEmail } from '@repo/types'
 import { useParticipantStore } from '@/stores/participantStore'
 import { getApiUrl } from '@/config/runtimeConfig'
@@ -17,6 +17,7 @@ import {
   wasRetriedAfterNoResponse,
 } from '@/services/apiError'
 import { reportClientError } from '@/services/clientErrorReport'
+import { localizeRegistrationIssue } from '@/utils/registrationValidationMessages'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui'
 import { Button } from '@repo/ui'
@@ -483,16 +484,15 @@ const validateStep = (step: number) => {
 
   const result = schema.safeParse(formData.value)
   if (!result.success) {
-    const errors: string[] = []
-    result.error.errors.forEach((e: any) => {
-      const path = e.path.join('.')
-      formErrors[path] = e.message
-      errors.push(`${path} - ${e.message}`)
+    result.error.errors.forEach((e: ZodIssue) => {
+      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t)
     })
     console.error(`Validation errors in step ${step}:`, result.error.errors)
+    // The fields are marked in red with their own message; the toast only says
+    // where to look (it used to list raw field keys and English messages).
     toast({
       title: t('serverRegistration.toasts.fixStepTitle', { step }),
-      description: errors.join('\n'),
+      description: t('serverRegistration.toasts.fixStepDescription', { step }),
       variant: 'destructive',
     })
     return false
@@ -1023,11 +1023,8 @@ const submitRegistration = async () => {
 
   const zodResult = finalSchema.safeParse(formData.value)
   if (!zodResult.success) {
-    const errors: string[] = []
-    zodResult.error.errors.forEach((e: any) => {
-      const path = e.path.join('.')
-      formErrors[path] = e.message
-      errors.push(`${path} - ${e.message}`)
+    zodResult.error.errors.forEach((e) => {
+      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t)
     })
     console.error('Validation Error:', zodResult.error.errors)
     toast({

@@ -2426,6 +2426,16 @@
       "subtitle": "Join us in service and fellowship. Register now to be a part of the team.",
       "cta": "Register Now"
     },
+    "validation": {
+      "required": "This field is required.",
+      "invalidEmail": "Enter a valid email address.",
+      "selectOption": "Choose an option.",
+      "selectAtLeastOne": "Choose at least one option.",
+      "phoneRequired": "Enter at least one phone number (cell, home or work).",
+      "medicationDetails": "Tell us which medication you take.",
+      "medicationSchedule": "Tell us your medication schedule.",
+      "dietaryDetails": "Tell us your dietary restriction."
+    },
     "toasts": {
       "validationTitle": "Check your answers",
       "invalidEmail": "Please enter a valid email address.",
