@@ -234,8 +234,14 @@ DNS records currently in the zone:
 | CNAME | `www` | `emaus.cc` | Proxied |
 | CNAME | `<token>._domainkey` × 3 | `<token>.dkim.amazonses.com` | DNS only (SES) |
 | MX | `mail` | `feedback-smtp.us-east-2.amazonses.com` | DNS only |
-| TXT | `_dmarc` | `v=DMARC1; p=none;` | DNS only |
+| TXT | `_dmarc` | `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` | DNS only |
 | TXT | `mail` | `v=spf1 include:amazonses.com ~all` | DNS only |
+
+DMARC rejects since 2026-12-20 (security round 5, M9). Mail sent through SES as
+`@emaus.cc` still passes: SES signs it with DKIM `d=emaus.cc`, which aligns in
+strict mode even though SPF (MAIL FROM `mail.emaus.cc`) does not. Any new sender
+using an `@emaus.cc` From must sign DKIM as `emaus.cc`, or receivers drop the mail.
+To roll back, set the TXT back to `v=DMARC1; p=none;`.
 
 ## Cost impact
 

@@ -1915,7 +1915,15 @@ violates … script-src`. En Report-Only solo se ve como reportes `script-src bl
 no es la instancia de la app.
 
 **Lo que sí es una sonda** (dentro de `try/catch`, se degrada sola): `allowsEval` de zod v4 —que
-llega con el SDK de IA, por eso vive en el chunk `vendor-ai`— e `isEvalSupported` de pdf.js.
+llega con el SDK de IA, por eso vive en el chunk `vendor-ai`— e `isEvalSupported` de pdf.js. El
+widget de chat monta en `AppLayout`, así que `vendor-ai` carga en toda página con sesión: un
+reporte `script-src blocked=eval` por carga del panel es lo esperado; en páginas públicas, ninguno.
+
+**Lo que un recorrido de vistas no ve**: `connect-src` también rige los `fetch()` de librerías.
+html-to-image (exportar el volante) descarga con `fetch` las hojas `@import` de Google Fonts y sus
+fuentes para incrustarlas; sin esos orígenes en `connect-src` la imagen sale con la fuente de
+respaldo y sin error visible (2026-12-20). La prueba de `nginxCspEnforced.simple.test.ts` cruza
+cada `@import url(https://…)` de `apps/web/src` contra la política.
 
 **Cómo comprobarlo antes de forzar la política**: un reporte no dice si el `eval` bloqueado rompe
 algo. Hay que servir el build de producción con la política **forzada** y abrirlo en un navegador:

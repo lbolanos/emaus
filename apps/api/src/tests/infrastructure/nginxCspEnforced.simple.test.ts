@@ -10,10 +10,12 @@
  * - No 'unsafe-eval': the web build must not need it, which holds only while
  *   vue-i18n uses its JIT compiler (it compiles with `new Function` otherwise,
  *   and every page that translates a message renders blank).
+ * - Every stylesheet a component @imports is allowed in connect-src too: the
+ *   flyer export fetches it to embed the fonts.
  * - Reports go to the API endpoint that logs them.
  */
 import { createHash } from 'crypto';
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import path from 'path';
 
 // Same anchor as the other nginx.conf suites: independent of where jest runs from.
@@ -56,6 +58,37 @@ describe('nginx: strict CSP, enforced (round 5, M3)', () => {
 		for (const body of inline) {
 			const hash = createHash('sha256').update(body).digest('base64');
 			expect(scriptSrc).toContain(`'sha256-${hash}'`);
+		}
+	});
+
+	it('lets the flyer export fetch every stylesheet the components @import, and its fonts', () => {
+		// html-to-image (RetreatFlyerView) re-downloads each @import'ed stylesheet and the font
+		// files it names with fetch(), so they fall under connect-src, not only style-src and
+		// font-src. Without that the exported image silently uses the fallback font.
+		const webSrc = path.join(root, 'apps', 'web', 'src');
+		const walk = (dir: string): string[] =>
+			readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+				const full = path.join(dir, entry.name);
+				if (entry.isDirectory()) return entry.name === '__tests__' ? [] : walk(full);
+				return /\.(vue|css)$/.test(entry.name) ? [full] : [];
+			});
+		const origins = new Set<string>();
+		for (const file of walk(webSrc)) {
+			for (const m of readFileSync(file, 'utf8').matchAll(/@import\s+url\(\s*['"]?(https:\/\/[^/'")]+)/g)) {
+				origins.add(m[1]);
+			}
+		}
+		// The components do import Google Fonts: an empty set would mean the scan is broken.
+		expect(origins).toContain('https://fonts.googleapis.com');
+		const connectSrc = directive('connect-src').split(/\s+/);
+		const styleSrc = directive('style-src').split(/\s+/);
+		for (const origin of origins) {
+			expect(styleSrc).toContain(origin);
+			expect(connectSrc).toContain(origin);
+		}
+		if (origins.has('https://fonts.googleapis.com')) {
+			expect(connectSrc).toContain('https://fonts.gstatic.com');
+			expect(directive('font-src').split(/\s+/)).toContain('https://fonts.gstatic.com');
 		}
 	});
 

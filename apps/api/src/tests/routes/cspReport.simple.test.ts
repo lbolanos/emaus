@@ -1,9 +1,9 @@
 /**
  * POST /api/telemetry/public/csp-report (round 5, M3)
  *
- * nginx sends the SPA's strict Content-Security-Policy as Report-Only first, so
- * the policy can be completed from what real browsers would have blocked before
- * it is enforced. Browsers post without a session and without a CSRF header, so
+ * nginx enforces the SPA's strict Content-Security-Policy (Report-Only first,
+ * enforced since round 5 D) and browsers report here what it blocked. They
+ * post without a session and without a CSRF header, so
  * the route lives under `/telemetry/public/` and before `isAuthenticated`.
  * What is logged must never carry a query string: the attendance sheet's link
  * carries its token there.
