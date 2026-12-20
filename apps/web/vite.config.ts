@@ -238,7 +238,9 @@ export default defineConfig(({ mode }) => {
 							// The AI SDK builds zod v4 schemas when its module loads, and zod v4
 							// probes `new Function` then: in the main vendor chunk that is one
 							// blocked eval (and one CSP report) on every page load. On its own
-							// chunk it only loads with the chat widget.
+							// chunk it loads only where the chat widget is mounted (AppLayout, so
+							// every page with a session): public pages stay clean, and the panel
+							// still logs one caught probe per load.
 							if (/node_modules\/(ai|@ai-sdk\/[^/]+|zod\/v4(-mini)?)\//.test(id)) return 'vendor-ai';
 							return 'vendor';
 						}

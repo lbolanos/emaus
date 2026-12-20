@@ -192,9 +192,9 @@ router.post(
 );
 
 /**
- * Content-Security-Policy violation reports (round 5, M3). nginx sends the SPA's
- * strict policy as Report-Only first; browsers post here what it would have
- * blocked, so the policy is completed before it is enforced. Both formats:
+ * Content-Security-Policy violation reports (round 5, M3). nginx enforces the
+ * SPA's strict policy (it travelled as Report-Only first); browsers post here
+ * what it actually blocked, so each line is a real block. Both formats:
  * `report-uri` (`application/csp-report`, `{ "csp-report": {…} }`) and the
  * Reporting API (`application/reports+json`, `[{ type, body }]`). Logged: the
  * directive, the blocked origin and the page path — never a query string,
