@@ -20,6 +20,12 @@ export const getAllTags = async (retreatId?: string, dataSource?: DataSource) =>
 	return repos.tag.find({ order: { name: 'ASC' } });
 };
 
+/** One tag by id, or null. */
+export const getTagById = async (tagId: string, dataSource?: DataSource) => {
+	const repos = getRepositories(dataSource);
+	return repos.tag.findOneBy({ id: tagId });
+};
+
 /**
  * Get tags for a participant
  */

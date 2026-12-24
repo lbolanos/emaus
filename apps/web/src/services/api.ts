@@ -1527,17 +1527,6 @@ export const removeTagFromParticipant = async (
   return response.data;
 };
 
-export const checkTagConflict = async (
-  leaderIds: string[],
-  walkerIds: string[],
-) => {
-  const response = await api.post("/tags/check-conflict", {
-    leaderIds,
-    walkerIds,
-  });
-  return response.data;
-};
-
 // Community API functions
 
 export async function getCommunities(): Promise<Community[]> {

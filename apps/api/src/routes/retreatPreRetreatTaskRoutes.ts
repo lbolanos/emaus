@@ -31,7 +31,9 @@ router.get(
 );
 router.post(
 	'/retreats/:retreatId/tasks',
-	validateRequest(CreateRetreatPreRetreatTaskSchema),
+	// assignParsedBody on both writes: the service spreads the body into the row,
+	// so `id` and `retreatId` (omitted by the schemas) must not reach it.
+	validateRequest(CreateRetreatPreRetreatTaskSchema, { assignParsedBody: true }),
 	requirePermission('preRetreatTask:manage'),
 	requireRetreatAccess('retreatId'),
 	createTask,
@@ -55,7 +57,7 @@ router.post(
 // cargando la tarea (guard anti-IDOR; el middleware por parámetro no aplica).
 router.patch(
 	'/tasks/:id',
-	validateRequest(UpdateRetreatPreRetreatTaskSchema),
+	validateRequest(UpdateRetreatPreRetreatTaskSchema, { assignParsedBody: true }),
 	requirePermission('preRetreatTask:manage'),
 	updateTask,
 );

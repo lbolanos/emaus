@@ -5,7 +5,9 @@ import { requirePermission } from '../middleware/authorization';
 
 const router = Router();
 
-// All these routes should be protected
+// All these routes should be protected. A tag belongs to ONE retreat: the
+// controller crosses the caller (and the permission below, where there is one)
+// against the tag's retreat — `requirePermission` alone is the union.
 router.use(isAuthenticated);
 
 // Tag CRUD routes
@@ -27,8 +29,5 @@ router.delete(
 	requirePermission('participant:update'),
 	tagController.removeTagFromParticipant,
 ); // Admin/coordinator only
-
-// Tag conflict checking route
-router.post('/check-conflict', tagController.checkTagConflict);
 
 export default router;

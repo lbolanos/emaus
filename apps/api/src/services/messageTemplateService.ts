@@ -34,6 +34,16 @@ export function findDefaultTemplateForType(retreatId: string, type: string): Pro
 	});
 }
 
+/**
+ * The REST body reaches create/update as the client sent it (the schema omits
+ * these keys, but validation does not strip them). An `id` would make save()
+ * rewrite ANOTHER template, of any retreat; the timestamps are the database's.
+ */
+export function withoutRowIdentity<T>(data: T): T {
+	const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = (data ?? {}) as any;
+	return fields as T;
+}
+
 export class MessageTemplateService {
 	private messageTemplateRepository = AppDataSource.getRepository(MessageTemplate);
 
@@ -91,7 +101,7 @@ export class MessageTemplateService {
 	}
 
 	async create(data: CreateMessageTemplate['body']): Promise<MessageTemplate> {
-		const newMessageTemplate = this.messageTemplateRepository.create(data);
+		const newMessageTemplate = this.messageTemplateRepository.create(withoutRowIdentity(data));
 		const saved = await this.messageTemplateRepository.save(newMessageTemplate);
 		await this.clearOtherDefaults(saved);
 		this.auditCreate(saved);
@@ -129,7 +139,7 @@ export class MessageTemplateService {
 
 	async update(id: string, data: UpdateMessageTemplate['body']): Promise<MessageTemplate | null> {
 		const previous = await this.findById(id);
-		const result = await this.messageTemplateRepository.update(id, data);
+		const result = await this.messageTemplateRepository.update(id, withoutRowIdentity(data));
 		if (result.affected === null || result.affected === undefined || result.affected === 0) {
 			return null;
 		}

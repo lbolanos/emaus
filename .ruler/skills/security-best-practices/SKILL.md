@@ -362,6 +362,43 @@ Patrón:
 - Ojo con los demás `.omit({ id: true, ... })` del repo: ninguno está protegiendo nada por sí
   mismo; el body crudo puede llevar `id`/`createdAt` al repo.update.
 
+### Lo que hace cada campo que no debía llegar (ronda 6, 2026-12-24)
+
+Un servicio que aplica el body entero (`repo.update(id, body)`, `Object.assign(entidad, body)`,
+`repo.create({ ...body })`) deja escribir tres cosas que ningún formulario edita:
+
+| Campo en el body | Efecto |
+| --- | --- |
+| `retreatId` en un update | La fila se muda a OTRO retiro (los ids de retiro son públicos) |
+| `id` + `save()` | `save` hace upsert por clave: reescribe la fila que tenga ese id, de cualquier retiro. En un `create`, el `id` del body gana si el spread va después del `uuidv4()` |
+| una clave foránea (`participantId`, `leaderId`) | Ata la fila a una persona de otro retiro, y la relación la devuelve entera en la respuesta |
+
+Patrón: el servicio nombra lo que acepta con `pickFields(body, CAMPOS)`
+(`apps/api/src/utils/pickFields.ts`), o la ruta usa `assignParsedBody` si el schema ya omite lo
+peligroso. Una clave foránea que viene del cliente se valida contra el retiro del recurso
+(`participantAttendsRetreat`, `apps/api/src/utils/retreatAttendance.ts`). Tests:
+`apps/api/src/tests/security/round6*.test.ts`.
+
+## Un permiso sin retiro lo tiene quien lo tenga en cualquier parte
+
+`requirePermission('x:y')` comprueba la **unión**: pasa quien tenga el permiso en algún retiro, o
+en un rol global. Solo se cruza con un retiro concreto si en la cadena hay un guard de retiro
+(`requireRetreatAccess`) o el controlador llama a `ensureRetreatAccess` / `checkRetreatPermission`
+con el retiro del recurso. Dos consecuencias que ya costaron una ronda:
+
+- **Ningún módulo es «global» porque lo parezca.** Las etiquetas, las copias de plantillas
+  globales y la asignación de mesas por foto quedaron fuera de las auditorías por esa etiqueta, y
+  las tres tocan un retiro. La pregunta por ruta es: ¿lee o escribe una fila con `retreatId`? Si
+  sí, hay que cruzar contra ESE retiro, cargando el recurso si el id no viene en la ruta.
+- **El rol `regular` es el de cualquier cuenta recién registrada**, y el registro es público. Un
+  permiso que tenga `regular` lo tiene todo internet: una ruta que solo pida ese permiso no está
+  protegida. El test de un control nuevo usa una cuenta con SOLO el rol por defecto
+  (`tests/test-utils/retreatScopeFixture.ts` la trae hecha).
+
+Y lo que se devuelve cuenta igual que lo que se deja hacer: una relación `participant` embebida
+en otro recurso (equipo, responsabilidad) es la ficha entera, salud incluida. Pasa por
+`apps/api/src/utils/embeddedParticipant.ts`.
+
 ## Autorizar ANTES de escribir: un 403 tras el `update` llega tarde
 
 `updateMessageTemplate` hacía `service.update(id, body)` y **después** comprobaba el acceso al

@@ -72,6 +72,29 @@ export const getRetreatById = async (
     if (!retreat) {
       return res.status(404).json({ message: "Retreat not found" });
     }
+    // `retreat:read` is held by the default role of every account, so this route
+    // answers anyone signed in. Whoever has no place in the retreat gets what the
+    // public already sees of it — the flyer data when it is public, name and
+    // dates otherwise — never the full record or the signed memory photos.
+    // Same two doors as the retreat list (getRetreatsForUser): a role in the
+    // retreat, or having created it.
+    const userId = (req as any).user?.id;
+    const belongs =
+      !!userId &&
+      (retreat.createdBy === userId ||
+        (await authorizationService.hasRetreatAccess(userId, retreat.id)));
+    if (!belongs) {
+      if (retreat.isPublic) {
+        return res.json(buildPublicRetreatDetail(retreat, await listShirtTypes(retreat.id)));
+      }
+      return res.json({
+        id: retreat.id,
+        parish: retreat.parish,
+        startDate: retreat.startDate,
+        endDate: retreat.endDate,
+        isPublic: false,
+      });
+    }
     const found = await presignRetreatMemoryUrls(retreat);
     res.json({ ...found, aiAssistantRefusals: await countAiAssistantRefusals(retreat.id) });
   } catch (error) {

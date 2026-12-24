@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { pickFields } from '../utils/pickFields';
 import { MessageTemplateService } from '../services/messageTemplateService';
 import { authorizationService, checkRetreatPermission, requireCommunityAccess } from '../middleware/authorization';
 import { CommunityAdmin } from '../entities/communityAdmin.entity';
@@ -229,7 +230,12 @@ export const updateCommunityMessageTemplate = async (req: Request, res: Response
 		return res.status(400).json({ message: 'Template does not belong to this community' });
 	}
 
-	const updatedTemplate = await messageTemplateService.update(id, req.body);
+	// Only what the form edits: `scope`, `retreatId`, `communityId` or `id` in the
+	// body would move the template out of this community.
+	const updatedTemplate = await messageTemplateService.update(
+		id,
+		pickFields(req.body, ['name', 'type', 'message', 'isDefault']) as any,
+	);
 	res.json(updatedTemplate);
 };
 
