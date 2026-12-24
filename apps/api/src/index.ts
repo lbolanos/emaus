@@ -21,6 +21,7 @@ import mainRouter from './routes';
 import { passport } from './services/authService';
 import { config } from './config';
 import { errorHandler } from './middleware/errorHandler';
+import { bodyValueLimit } from './middleware/bodyValueLimit';
 import { MigrationVerifier } from './database/migration-verifier';
 import { roleCleanupService } from './services/roleCleanupService';
 import { attachmentHistoryCleanupService } from './services/attachmentHistoryCleanupService';
@@ -148,6 +149,8 @@ async function main() {
 	// (createRetreatMemoryPhotoSchema y imageService, 2MB binario). Un body que
 	// supere este límite recibe 413 (ver errorHandler), no 500.
 	app.use(express.json({ limit: '5mb' }));
+	// After both JSON parsers and before the session, so no route validates an oversized body.
+	app.use(bodyValueLimit);
 
 	// --- 3. Session and Auth Middleware (AFTER DB connection) ---
 	const sessionRepository = AppDataSource.getRepository(Session);
