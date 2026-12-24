@@ -5,6 +5,7 @@ import { Retreat } from '../entities/retreat.entity';
 import { Participant } from '../entities/participant.entity';
 import { ScheduleTemplate } from '../entities/scheduleTemplate.entity';
 import { getRepositories } from '../utils/repositoryHelpers';
+import { pickFields } from '../utils/pickFields';
 import { v4 as uuidv4 } from 'uuid';
 import { formatDate as formatDateUtil } from '@repo/utils';
 import { syncResponsibilityToTeam } from './leaderSyncService';
@@ -13,6 +14,12 @@ import { DomainAuditAction } from '@repo/types';
 
 // Diff allowlist: description aquí es corta (anexo 'A-2-1' o una línea), sí entra.
 const RESP_AUDIT_FIELDS = ['name', 'description', 'responsabilityType'];
+
+// What the REST body may set. It arrives as the client sent it: `id` (with
+// save() it rewrites ANOTHER row), `retreatId` on an update (it moves the row to
+// another retreat) and `participantId` (assigning has its own route) stay out.
+const RESP_UPDATE_FIELDS = ['name', 'description', 'responsabilityType', 'isLeadership', 'priority', 'isActive'] as const;
+const RESP_CREATE_FIELDS = [...RESP_UPDATE_FIELDS, 'retreatId'] as const;
 
 export const findAllResponsibilities = async (retreatId?: string, dataSource?: DataSource) => {
 	const repos = getRepositories(dataSource);
@@ -55,7 +62,7 @@ export const createResponsability = async (
 ) => {
 	const repos = getRepositories(dataSource);
 	const newResponsability = repos.responsability.create({
-		...responsabilityData,
+		...pickFields(responsabilityData, RESP_CREATE_FIELDS),
 		id: uuidv4(),
 	});
 	const saved = await repos.responsability.save(newResponsability);
@@ -77,7 +84,7 @@ export const updateResponsability = async (
 	// Snapshot ANTES de mutar: Object.assign muta la misma entidad que vamos
 	// a usar como "old" del diff.
 	const before = { ...responsability };
-	Object.assign(responsability, responsabilityData);
+	Object.assign(responsability, pickFields(responsabilityData, RESP_UPDATE_FIELDS));
 	const saved = await repos.responsability.save(responsability);
 	void domainAuditService.logUpdate('responsability', id, before, saved, {
 		retreatId: saved.retreatId,

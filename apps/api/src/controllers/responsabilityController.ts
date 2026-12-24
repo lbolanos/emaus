@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { shapeRowsWithParticipant } from '../utils/embeddedParticipant';
 import {
 	findAllResponsibilities,
 	findPalanqueroAssignments,
@@ -56,7 +57,7 @@ export const getAllResponsibilities = async (req: Request, res: Response, next: 
 					responsibilities,
 					'responsability:list',
 				);
-		res.json(rows);
+		res.json(await shapeRowsWithParticipant(req, rows));
 	} catch (error) {
 		next(error);
 	}
@@ -72,7 +73,7 @@ export const getResponsabilityById = async (req: Request, res: Response, next: N
 				return res.status(403).json({ message: 'Forbidden - No access to this retreat' });
 			}
 
-			res.json(responsability);
+			res.json(await shapeRowsWithParticipant(req, responsability));
 		} else {
 			res.status(404).json({ message: 'Retreat responsability not found' });
 		}
@@ -152,7 +153,7 @@ export const assignResponsability = async (req: Request, res: Response, next: Ne
 		if (!responsability) {
 			return res.status(404).json({ message: 'Responsability or participant not found' });
 		}
-		res.status(200).json(responsability);
+		res.status(200).json(await shapeRowsWithParticipant(req, responsability));
 	} catch (error) {
 		next(error);
 	}
@@ -175,7 +176,7 @@ export const removeResponsability = async (req: Request, res: Response, next: Ne
 					'Responsability or participant not found, or participant not assigned to this responsability',
 			});
 		}
-		res.status(200).json(responsability);
+		res.status(200).json(await shapeRowsWithParticipant(req, responsability));
 	} catch (error) {
 		next(error);
 	}

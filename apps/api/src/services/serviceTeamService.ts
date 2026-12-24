@@ -3,6 +3,7 @@ import { ServiceTeam } from '../entities/serviceTeam.entity';
 import { ServiceTeamMember } from '../entities/serviceTeamMember.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { getRepositories } from '../utils/repositoryHelpers';
+import { pickFields } from '../utils/pickFields';
 import { v4 as uuidv4 } from 'uuid';
 import { defaultServiceTeams } from '../data/dynamicsTemplates';
 import { formatDate as formatDateUtil } from '@repo/utils';
@@ -47,12 +48,18 @@ export const findTeamById = async (id: string, dataSource?: DataSource) => {
 	});
 };
 
+// What a team form edits. The body arrives as the client sent it: `id` (with
+// save() it rewrites ANOTHER row), `retreatId` on an update (it moves the team
+// to another retreat) and `leaderId` (it has its own route) never come from it.
+const TEAM_WRITABLE_FIELDS = ['name', 'teamType', 'description', 'instructions', 'priority', 'isActive'] as const;
+
 export const createTeam = async (data: any, dataSource?: DataSource) => {
 	const repos = getRepositories(dataSource);
 	const team = repos.serviceTeam.create({
+		...pickFields(data, TEAM_WRITABLE_FIELDS),
+		retreatId: data?.retreatId,
 		id: uuidv4(),
-		...data,
-	});
+	} as Partial<ServiceTeam>);
 	await repos.serviceTeam.save(team);
 	void domainAuditService.logCreate('service_team', team.id, team, {
 		retreatId: team.retreatId,
@@ -65,7 +72,10 @@ export const createTeam = async (data: any, dataSource?: DataSource) => {
 export const updateTeam = async (id: string, data: any, dataSource?: DataSource) => {
 	const repos = getRepositories(dataSource);
 	const before = await repos.serviceTeam.findOne({ where: { id } });
-	await repos.serviceTeam.update(id, data);
+	const fields = pickFields(data, TEAM_WRITABLE_FIELDS);
+	if (Object.keys(fields).length > 0) {
+		await repos.serviceTeam.update(id, fields);
+	}
 	const after = await findTeamById(id, dataSource);
 	if (before) {
 		void domainAuditService.logUpdate('service_team', id, before, after, {

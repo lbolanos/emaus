@@ -89,9 +89,10 @@ export const createInventoryItem = async (
 	dataSource?: DataSource,
 ) => {
 	const repos = getRepositories(dataSource);
+	// The id is ours: one from the body would make save() rewrite another item.
 	const newItem = repos.inventoryItem.create({
-		id: uuidv4(),
 		...itemData,
+		id: uuidv4(),
 	});
 	const saved = await repos.inventoryItem.save(newItem);
 	void domainAuditService.logCreate('inventory_item', saved.id, saved, {
@@ -117,7 +118,7 @@ export const updateInventoryItem = async (
 	}
 	// Snapshot antes de Object.assign: muta la misma referencia.
 	const before = { ...item };
-	Object.assign(item, itemData);
+	Object.assign(item, itemData, { id });
 	const saved = await repos.inventoryItem.save(item);
 	void domainAuditService.logUpdate('inventory_item', id, before, saved, {
 		fields: ITEM_AUDIT_FIELDS,

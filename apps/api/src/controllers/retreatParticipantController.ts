@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { pickFields } from '../utils/pickFields';
 import { getUserFromRequest } from '../utils/auth';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 import { canViewHealthData, stripSensitiveHealthFields } from './participantController';
@@ -288,6 +289,13 @@ export const getCharlistasController = async (req: Request, res: Response): Prom
 
 // ==================== CRUD OPERATIONS (ADMIN ONLY) ====================
 
+// What the REST body may set on an inscription. The services also take the
+// per-retreat snapshot from internal callers; a client must not reach those
+// columns, nor `id` (with save() it rewrites ANOTHER inscription) or, on an
+// update, the retreat and the person the row belongs to.
+const HISTORY_UPDATE_FIELDS = ['roleInRetreat', 'isPrimaryRetreat', 'notes', 'metadata'] as const;
+const HISTORY_CREATE_FIELDS = [...HISTORY_UPDATE_FIELDS, 'userId', 'participantId', 'retreatId'] as const;
+
 /**
  * Create a new history entry (admin only)
  */
@@ -302,7 +310,7 @@ export const createHistoryEntryController = async (req: Request, res: Response):
 		// Retreat-scoped crossing (fix 2026-12-08, audit H5).
 		if (!(await ensureRetreatAccess(req, res, req.body?.retreatId))) return;
 
-		const history = await createHistoryEntry(req.body);
+		const history = await createHistoryEntry(pickFields(req.body, HISTORY_CREATE_FIELDS) as any);
 		res.status(201).json(await stripHealthFromRetreatParticipants(req, history));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });
@@ -329,7 +337,7 @@ export const updateHistoryEntryController = async (req: Request, res: Response):
 		}
 		if (!(await ensureRetreatAccess(req, res, existing.retreatId))) return;
 
-		const history = await updateHistoryEntry(id, req.body);
+		const history = await updateHistoryEntry(id, pickFields(req.body, HISTORY_UPDATE_FIELDS) as any);
 		res.json(await stripHealthFromRetreatParticipants(req, history));
 	} catch (error: any) {
 		res.status(500).json({ message: error.message });

@@ -1,6 +1,30 @@
 import { Request, Response, NextFunction } from 'express';
 import * as serviceTeamService from '../services/serviceTeamService';
 import { ensureRetreatAccess } from '../middleware/authorization';
+import { embeddedParticipantShaper } from '../utils/embeddedParticipant';
+import { participantAttendsRetreat } from '../utils/retreatAttendance';
+
+/**
+ * Sends one team or a list of teams of ONE retreat with the embedded fichas
+ * (leader, members) shaped for the caller: see utils/embeddedParticipant.
+ */
+async function sendTeams(req: Request, res: Response, retreatId: string, payload: any, status = 200) {
+	const teams: any[] = Array.isArray(payload) ? payload : payload ? [payload] : [];
+	const fichas = teams.flatMap((team) => [
+		team.leader,
+		...(team.members ?? []).map((member: any) => member.participant),
+	]);
+	const shape = await embeddedParticipantShaper(req, retreatId, fichas);
+	const shaped = teams.map((team) => ({
+		...team,
+		leader: shape(team.leader),
+		members: (team.members ?? []).map((member: any) => ({
+			...member,
+			participant: shape(member.participant),
+		})),
+	}));
+	res.status(status).json(Array.isArray(payload) ? shaped : (shaped[0] ?? payload));
+}
 
 /**
  * Loads the team and demands the retreat-scoped permission of this router
@@ -23,7 +47,7 @@ export const getTeamsForRetreat = async (req: Request, res: Response, next: Next
 	try {
 		const { retreatId } = req.params;
 		const teams = await serviceTeamService.findTeamsByRetreatId(retreatId);
-		res.json(teams);
+		await sendTeams(req, res, retreatId, teams);
 	} catch (error: any) {
 		next(error);
 	}
@@ -31,11 +55,10 @@ export const getTeamsForRetreat = async (req: Request, res: Response, next: Next
 
 export const getTeam = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		const team = await serviceTeamService.findTeamById(req.params.id);
-		if (!team) {
-			return res.status(404).json({ message: 'Service team not found' });
-		}
-		res.json(team);
+		// By id the retreat is the team's own: the caller must be able to open it.
+		const team = await loadTeamWithAccess(req, res, req.params.id);
+		if (!team) return;
+		await sendTeams(req, res, team.retreatId, team);
 	} catch (error: any) {
 		next(error);
 	}
@@ -43,9 +66,13 @@ export const getTeam = async (req: Request, res: Response, next: NextFunction) =
 
 export const createTeam = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		if (!(await ensureRetreatAccess(req, res, req.body?.retreatId))) return;
+		const retreatId = req.body?.retreatId;
+		if (!retreatId || typeof retreatId !== 'string') {
+			return res.status(400).json({ message: 'retreatId is required' });
+		}
+		if (!(await ensureRetreatAccess(req, res, retreatId))) return;
 		const team = await serviceTeamService.createTeam(req.body);
-		res.status(201).json(team);
+		await sendTeams(req, res, retreatId, team, 201);
 	} catch (error: any) {
 		next(error);
 	}
@@ -56,7 +83,7 @@ export const updateTeam = async (req: Request, res: Response, next: NextFunction
 		const team = await loadTeamWithAccess(req, res, req.params.id);
 		if (!team) return;
 		const updated = await serviceTeamService.updateTeam(req.params.id, req.body);
-		res.json(updated);
+		await sendTeams(req, res, team.retreatId, updated);
 	} catch (error: any) {
 		next(error);
 	}
@@ -76,9 +103,14 @@ export const addMember = async (req: Request, res: Response, next: NextFunction)
 	try {
 		const { id } = req.params;
 		const { participantId, role, sourceTeamId } = req.body;
-		if (!(await loadTeamWithAccess(req, res, id))) return;
+		const existing = await loadTeamWithAccess(req, res, id);
+		if (!existing) return;
+		// A team of this retreat is made of people of this retreat.
+		if (!(await participantAttendsRetreat(participantId, existing.retreatId))) {
+			return res.status(403).json({ message: 'Forbidden' });
+		}
 		const team = await serviceTeamService.addMember(id, participantId, role, sourceTeamId);
-		res.json(team);
+		await sendTeams(req, res, existing.retreatId, team);
 	} catch (error: any) {
 		next(error);
 	}
@@ -87,9 +119,10 @@ export const addMember = async (req: Request, res: Response, next: NextFunction)
 export const removeMember = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id, participantId } = req.params;
-		if (!(await loadTeamWithAccess(req, res, id))) return;
+		const existing = await loadTeamWithAccess(req, res, id);
+		if (!existing) return;
 		const team = await serviceTeamService.removeMember(id, participantId);
-		res.json(team);
+		await sendTeams(req, res, existing.retreatId, team);
 	} catch (error: any) {
 		next(error);
 	}
@@ -99,9 +132,13 @@ export const assignLeaderCtrl = async (req: Request, res: Response, next: NextFu
 	try {
 		const { id } = req.params;
 		const { participantId, sourceTeamId } = req.body;
-		if (!(await loadTeamWithAccess(req, res, id))) return;
+		const existing = await loadTeamWithAccess(req, res, id);
+		if (!existing) return;
+		if (!(await participantAttendsRetreat(participantId, existing.retreatId))) {
+			return res.status(403).json({ message: 'Forbidden' });
+		}
 		const team = await serviceTeamService.assignLeader(id, participantId, sourceTeamId);
-		res.json(team);
+		await sendTeams(req, res, existing.retreatId, team);
 	} catch (error: any) {
 		next(error);
 	}
@@ -110,9 +147,10 @@ export const assignLeaderCtrl = async (req: Request, res: Response, next: NextFu
 export const unassignLeaderCtrl = async (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const { id } = req.params;
-		if (!(await loadTeamWithAccess(req, res, id))) return;
+		const existing = await loadTeamWithAccess(req, res, id);
+		if (!existing) return;
 		const team = await serviceTeamService.unassignLeader(id);
-		res.json(team);
+		await sendTeams(req, res, existing.retreatId, team);
 	} catch (error: any) {
 		next(error);
 	}
@@ -127,7 +165,7 @@ export const initializeDefaults = async (req: Request, res: Response, next: Next
 		}
 		await serviceTeamService.createDefaultServiceTeamsForRetreat({ id: retreatId } as any);
 		const teams = await serviceTeamService.findTeamsByRetreatId(retreatId);
-		res.status(201).json(teams);
+		await sendTeams(req, res, retreatId, teams, 201);
 	} catch (error: any) {
 		next(error);
 	}

@@ -3,7 +3,7 @@ import { GlobalMessageTemplateService } from '../services/globalMessageTemplateS
 import { CommunityAdmin } from '../entities/communityAdmin.entity';
 import { AppDataSource } from '../data-source';
 import { MessageTemplate } from '../entities/messageTemplate.entity';
-import { authorizationService } from '../middleware/authorization';
+import { authorizationService, checkRetreatPermission } from '../middleware/authorization';
 
 // Returns true when the user is a superadmin OR an active admin of the
 // community. Mirrors the bypass in `requireCommunityAccess` so superadmins
@@ -154,7 +154,25 @@ export class GlobalMessageTemplateController {
 	async copyToRetreat(req: Request, res: Response) {
 		try {
 			const { id: globalTemplateId } = req.params;
-			const { retreatId } = req.body;
+			const retreatId = req.body?.retreatId;
+			if (!retreatId || typeof retreatId !== 'string') {
+				return res.status(400).json({ error: 'retreatId is required' });
+			}
+
+			// The copy WRITES in the retreat: it creates the template or replaces
+			// the text of the one the retreat already has for that type. Reading
+			// global templates (the route's permission, which the default role
+			// holds) says nothing about that retreat — the caller needs access to
+			// it and the permissions a template write needs there.
+			const userId = (req.user as any)?.id;
+			if (!(await checkRetreatPermission(req, retreatId))) {
+				return res.status(403).json({ error: 'Forbidden' });
+			}
+			for (const permission of ['messageTemplate:create', 'messageTemplate:update']) {
+				if (!(await authorizationService.hasPermissionInRetreat(userId, retreatId, permission))) {
+					return res.status(403).json({ error: 'Forbidden' });
+				}
+			}
 
 			const template = await this.globalMessageTemplateService.copyToRetreat(
 				globalTemplateId,
@@ -262,6 +280,28 @@ export class GlobalMessageTemplateController {
 				return res.status(403).json({
 					error: 'Forbidden - Not a community admin',
 				});
+			}
+
+			// The source is a template of a retreat: the caller must be able to
+			// read templates THERE, not only administer the target community.
+			const source = await AppDataSource.getRepository(MessageTemplate).findOne({
+				where: { id: retreatTemplateId, scope: 'retreat' },
+				select: { id: true, retreatId: true },
+			});
+			if (!source?.retreatId) {
+				return res.status(404).json({
+					error: 'Retreat template not found or cannot be copied',
+				});
+			}
+			if (
+				!(await checkRetreatPermission(req, source.retreatId)) ||
+				!(await authorizationService.hasPermissionInRetreat(
+					(req.user as any).id,
+					source.retreatId,
+					'messageTemplate:read',
+				))
+			) {
+				return res.status(403).json({ error: 'Forbidden' });
 			}
 
 			const template = await this.globalMessageTemplateService.copyRetreatTemplateToCommunity(

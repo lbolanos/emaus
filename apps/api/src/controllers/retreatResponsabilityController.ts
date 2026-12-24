@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { shapeRowsWithParticipant } from '../utils/embeddedParticipant';
+import { participantAttendsRetreat } from '../utils/retreatAttendance';
 import { AppDataSource } from '../data-source';
 import { Responsability, ResponsabilityType } from '../entities/responsability.entity';
 import { Retreat } from '../entities/retreat.entity';
@@ -64,7 +66,7 @@ export class RetreatResponsabilityController {
 				relations: ['retreat', 'participant'],
 			});
 
-			res.status(201).json(savedResponsability);
+			res.status(201).json(await shapeRowsWithParticipant(req, savedResponsability));
 		} catch (error) {
 			console.error('Error creating responsability:', error);
 			res.status(500).json({ message: 'Error al crear responsabilidad' });
@@ -120,7 +122,7 @@ export class RetreatResponsabilityController {
 					'responsability:read',
 				);
 			}
-			res.json(rows);
+			res.json(await shapeRowsWithParticipant(req, rows));
 		} catch (error) {
 			console.error('Error getting responsibilities:', error);
 			res.status(500).json({ message: 'Error al obtener responsabilidades' });
@@ -145,7 +147,7 @@ export class RetreatResponsabilityController {
 			// Retreat-scoped crossing (fix 2026-12-08, audit H2).
 			if (!(await ensureRetreatAccess(req, res, responsability.retreatId))) return;
 
-			res.json(responsability);
+			res.json(await shapeRowsWithParticipant(req, responsability));
 		} catch (error) {
 			console.error('Error getting responsability:', error);
 			res.status(500).json({ message: 'Error al obtener responsabilidad' });
@@ -186,11 +188,17 @@ export class RetreatResponsabilityController {
 			if (isLeadership !== undefined) responsability.isLeadership = isLeadership;
 			if (priority !== undefined) responsability.priority = priority;
 			if (isActive !== undefined) responsability.isActive = isActive;
-			if (participantId !== undefined) responsability.participantId = participantId;
+			if (participantId !== undefined) {
+				// Same rule as the assign route of this router: only someone of this retreat.
+				if (participantId && !(await participantAttendsRetreat(participantId, responsability.retreatId))) {
+					return res.status(400).json({ message: 'El participante no pertenece a este retiro' });
+				}
+				responsability.participantId = participantId;
+			}
 
 			await responsabilityRepository.save(responsability);
 
-			res.json(responsability);
+			res.json(await shapeRowsWithParticipant(req, responsability));
 		} catch (error) {
 			console.error('Error updating responsability:', error);
 			res.status(500).json({ message: 'Error al actualizar responsabilidad' });
@@ -260,7 +268,7 @@ export class RetreatResponsabilityController {
 				relations: ['retreat', 'participant'],
 			});
 
-			res.json(updatedResponsability);
+			res.json(await shapeRowsWithParticipant(req, updatedResponsability));
 		} catch (error) {
 			console.error('Error assigning responsability to participant:', error);
 			res.status(500).json({ message: 'Error al asignar responsabilidad a participante' });

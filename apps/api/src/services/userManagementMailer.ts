@@ -10,7 +10,6 @@ export interface EmailTemplateData {
 	user: User;
 	retreat?: Retreat;
 	role?: Role;
-	resetToken?: string;
 	inviterName?: string;
 	shareLink?: string;
 }
@@ -83,45 +82,6 @@ export class UserManagementMailer {
 		}
 	}
 
-	async sendPasswordReset(
-		email: string,
-		retreatId: string,
-		data: EmailTemplateData,
-	): Promise<boolean> {
-		try {
-			let template: MessageTemplate | GlobalMessageTemplate | null =
-				await this.messageTemplateRepository.findOne({
-					where: { retreatId, type: 'PASSWORD_RESET' },
-				});
-
-			// Fallback to global system template if retreat-specific template not found
-			if (!template) {
-				template = await this.globalMessageTemplateRepository.findOne({
-					where: { type: 'SYS_PASSWORD_RESET', isActive: true },
-				});
-			}
-
-			if (!template) {
-				throw new Error('PASSWORD_RESET template not found');
-			}
-
-			const subject = 'Restablecer tu contraseña';
-			const html = this.processTemplate(template.message, data);
-
-			await this.transporter.sendMail({
-				from: process.env.SMTP_FROM,
-				to: email,
-				subject,
-				html,
-			});
-
-			return true;
-		} catch (error) {
-			console.error('Error sending password reset:', error);
-			return false;
-		}
-	}
-
 	async sendRetreatSharedNotification(
 		email: string,
 		retreatId: string,
@@ -161,45 +121,53 @@ export class UserManagementMailer {
 		}
 	}
 
+	/**
+	 * The template is trusted HTML (an admin wrote it); the VALUES are not: the
+	 * name of whoever invites and the link come from the request. Each value is
+	 * escaped before it goes in, and a link that is not http(s) is dropped.
+	 */
 	private processTemplate(template: string, data: EmailTemplateData): string {
+		const esc = (value: unknown): string =>
+			String(value ?? '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
+		const safeLink = (value: unknown): string =>
+			/^https?:\/\//i.test(String(value ?? '')) ? esc(value) : '';
 		let processed = template;
 
 		if (data.user) {
-			processed = processed.replace(/{user\.name}/g, data.user.displayName || '');
-			processed = processed.replace(/{user\.displayName}/g, data.user.displayName || '');
-			processed = processed.replace(/{user\.email}/g, data.user.email || '');
-			processed = processed.replace(/{user\.nickname}/g, data.user.displayName || '');
+			processed = processed.replace(/{user\.name}/g, () => esc(data.user.displayName));
+			processed = processed.replace(/{user\.displayName}/g, () => esc(data.user.displayName));
+			processed = processed.replace(/{user\.email}/g, () => esc(data.user.email));
+			processed = processed.replace(/{user\.nickname}/g, () => esc(data.user.displayName));
 		}
 
 		if (data.retreat) {
-			processed = processed.replace(/{retreat\.name}/g, data.retreat.parish || '');
-			processed = processed.replace(
-				/{retreat\.startDate}/g,
-				formatDateOnly(data.retreat.startDate),
+			processed = processed.replace(/{retreat\.name}/g, () => esc(data.retreat!.parish));
+			processed = processed.replace(/{retreat\.startDate}/g, () =>
+				esc(formatDateOnly(data.retreat!.startDate)),
 			);
-			processed = processed.replace(/{retreat\.endDate}/g, formatDateOnly(data.retreat.endDate));
+			processed = processed.replace(/{retreat\.endDate}/g, () =>
+				esc(formatDateOnly(data.retreat!.endDate)),
+			);
 		}
 
 		if (data.role) {
-			processed = processed.replace(/{role\.name}/g, data.role.name || '');
-			processed = processed.replace(/{role}/g, data.role.name || '');
-		}
-
-		if (data.resetToken) {
-			processed = processed.replace(/{resetToken}/g, data.resetToken);
+			processed = processed.replace(/{role\.name}/g, () => esc(data.role!.name));
+			processed = processed.replace(/{role}/g, () => esc(data.role!.name));
 		}
 
 		if (data.inviterName) {
-			processed = processed.replace(/{inviterName}/g, data.inviterName);
+			processed = processed.replace(/{inviterName}/g, () => esc(data.inviterName));
 		}
 
+		// {invitationUrl} is the same link under its older name.
 		if (data.shareLink) {
-			processed = processed.replace(/{shareLink}/g, data.shareLink);
-		}
-
-		// Handle invitationUrl - use shareLink as fallback for backwards compatibility
-		if (data.shareLink) {
-			processed = processed.replace(/{invitationUrl}/g, data.shareLink);
+			processed = processed.replace(/{shareLink}/g, () => safeLink(data.shareLink));
+			processed = processed.replace(/{invitationUrl}/g, () => safeLink(data.shareLink));
 		}
 
 		return processed.replace(/\n/g, '<br>');

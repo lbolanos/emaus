@@ -416,7 +416,6 @@ describe('Route authentication enforcement', () => {
 	describe('CRITICAL-1: User management routes', () => {
 		const protectedRoutes = [
 			'POST /api/user-management/invite',
-			'POST /api/user-management/password-reset',
 			'POST /api/user-management/notify-shared',
 			'GET /api/user-management/verify-smtp',
 		];

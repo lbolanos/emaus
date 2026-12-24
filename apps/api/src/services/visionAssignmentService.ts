@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { getVisionModel, isConfigured } from './aiChatService';
 import { findAllParticipants } from './participantService';
 import { findTablesByRetreatId, assignWalkerToTable } from './tableMesaService';
+import { AppDataSource } from '../data-source';
+import { RetreatParticipant } from '../entities/retreatParticipant.entity';
 
 const LotteryAnalysisSchema = z.object({
 	assignments: z.array(
@@ -254,8 +256,23 @@ export async function executeAssignments(
 ): Promise<ExecutionResult[]> {
 	const results: ExecutionResult[] = [];
 
+	// The ids come from the client: every table and every walker must belong to
+	// the retreat the caller was authorised on, whatever the request claims.
+	const tableIds = new Set((await findTablesByRetreatId(retreatId)).map((t) => t.id));
+	const walkerIds = new Set(
+		(
+			await AppDataSource.getRepository(RetreatParticipant).find({
+				where: { retreatId },
+				select: { participantId: true },
+			})
+		).map((rp) => rp.participantId),
+	);
+
 	for (const a of assignments) {
 		try {
+			if (!tableIds.has(a.tableId) || !walkerIds.has(a.participantId)) {
+				throw new Error('La mesa o el caminante no pertenecen a este retiro');
+			}
 			await assignWalkerToTable(a.tableId, a.participantId);
 			results.push({
 				idOnRetreat: a.idOnRetreat,

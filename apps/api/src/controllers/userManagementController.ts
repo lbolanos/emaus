@@ -60,44 +60,6 @@ export class UserManagementController {
 		}
 	}
 
-	async sendPasswordReset(req: Request, res: Response) {
-		try {
-			const { email, retreatId, resetToken } = req.body;
-			const userId = (req.user as any)?.id;
-
-			if (!email || !retreatId || !resetToken) {
-				return res.status(400).json({
-					error: 'Email, retreatId, and resetToken are required',
-				});
-			}
-
-			// Get user and retreat details
-			const user = await userRepository.findOne({ where: { id: userId } });
-			const retreat = await retreatRepository.findOne({ where: { id: retreatId } });
-
-			if (!user || !retreat) {
-				return res.status(404).json({ error: 'User or retreat not found' });
-			}
-
-			const emailData = {
-				user,
-				retreat,
-				resetToken,
-			};
-
-			const success = await this.mailer.sendPasswordReset(email, retreatId, emailData);
-
-			if (success) {
-				return res.json({ message: 'Password reset email sent successfully' });
-			} else {
-				return res.status(500).json({ error: 'Failed to send password reset email' });
-			}
-		} catch (error) {
-			console.error('Error in sendPasswordReset:', error);
-			return res.status(500).json({ error: 'Internal server error' });
-		}
-	}
-
 	async notifyRetreatShared(req: Request, res: Response) {
 		try {
 			const { email, retreatId, inviterName, shareLink } = req.body;
