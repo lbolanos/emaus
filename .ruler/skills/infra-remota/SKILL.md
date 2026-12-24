@@ -97,12 +97,13 @@ aws sts get-caller-identity --profile emaus
 aws s3 ls s3://emaus-media/backups/database/ --human-readable --profile emaus | tail -10
 ```
 
-Bucket `emaus-media`, prefijos: `backups/database/` (retención 90 días), `avatars/`,
+Bucket `emaus-media`, prefijos: `backups/database/` (cifrados con `age`, 90 días), `avatars/`,
 `retreat-memories/`, `public-assets/`, `documents/`.
 
 ## Backups de base de datos
 
-Script `/var/www/emaus/backup-db.sh`, cron diario a las **3:00 AM** hora del servidor.
+Script `/var/www/emaus/backup-db.sh`, cron diario a las **3:00 AM** hora del servidor (UTC). Sube la
+copia cifrada; para leer una, `scripts/db-backup-restore.sh` (skill `db-production-resilience` §6).
 
 ```bash
 # Backup manual
