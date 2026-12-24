@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { AnyZodObject, ZodError } from 'zod';
 
+/** Clients show the first few errors; a list of thousands only makes the response heavy. */
+export const MAX_REPORTED_ERRORS = 50;
+
 export const validateRequest =
 	(
 		schema: AnyZodObject,
@@ -47,7 +50,10 @@ export const validateRequest =
 
 		return res.status(400).json({
 			message: 'Validation error',
-			errors: hasDeepBodyErrors ? wrappedErrors : bodyResult.error.errors,
+			errors: (hasDeepBodyErrors ? wrappedErrors : bodyResult.error.errors).slice(
+				0,
+				MAX_REPORTED_ERRORS,
+			),
 		});
 	};
 
@@ -61,7 +67,7 @@ export const validateQuery =
 			if (error instanceof ZodError) {
 				return res.status(400).json({
 					message: 'Query validation error',
-					errors: error.errors,
+					errors: error.errors.slice(0, MAX_REPORTED_ERRORS),
 				});
 			}
 			next(error);
@@ -77,7 +83,7 @@ export const validateBody =
 			if (error instanceof ZodError) {
 				return res.status(400).json({
 					message: 'Body validation error',
-					errors: error.errors,
+					errors: error.errors.slice(0, MAX_REPORTED_ERRORS),
 				});
 			}
 			next(error);
