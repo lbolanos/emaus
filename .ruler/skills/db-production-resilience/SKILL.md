@@ -219,10 +219,25 @@ crearon y el crash fue por `__dirname`, no por la migración). Verificá ambas c
 
 ## 6. Backups
 
-- Cron diario **3:00 AM** server (`/var/www/emaus/backup-db.sh`, usa `.backup` → S3, retención 90d).
+- Cron diario **3:00 AM** server (`/var/www/emaus/backup-db.sh`): `.backup` → copia local 7 días →
+  **cifrada con `age`** → S3 (`backups/database/emaus_<ts>.sqlite.gz.age`). Si no puede cifrar, no
+  sube nada y sale con error. Los de antes del cambio son `.gz` sin cifrar.
+- **Restaurar o comprobar uno:** `bash scripts/db-backup-restore.sh list`, y luego
+  `… latest /ruta/nueva.sqlite`. Descarga, descifra, corre `integrity_check` y cuenta filas; no toca
+  prod ni la base de dev, y no sobrescribe. Un respaldo que nadie ha restaurado no cuenta como tal.
+- La **clave privada** está solo fuera del servidor (`~/emaus-secrets/db-backup-age-key.txt` y el
+  gestor de contraseñas). Sin ella, los `.age` no se pueden abrir. El servidor tiene la pública en
+  `/etc/emaus/backup-recipient.txt`. No es la llave de Lightsail a propósito: esa también está en
+  GitHub Actions.
+- La clave de AWS de la app **solo puede subir** respaldos: no los lista, lee ni borra. El script ya
+  no borra copias viejas de S3: caducan por una regla de ciclo de vida del bucket. **Al 2026-12-24 esa
+  regla aún no está puesta** y las copias se acumulan; comprobar con
+  `aws s3api get-bucket-lifecycle-configuration --bucket emaus-media --profile emaus`.
+- `backup-db.sh` **no lo sube el deploy**: tras cambiarlo hay que copiarlo a mano al servidor.
 - El CI/CD hace un `.backup` pre-migración en cada deploy (`/var/backups/emaus/emaus_<ts>.sqlite.gz`).
 - Backups locales del incidente archivados fuera del repo en `~/emaus-db-backups/`.
-- Un backup de **0 bytes** en `/var/backups/emaus/` es la firma de un `.backup` que falló por lock.
+- Un backup de **0 bytes** en `/var/backups/emaus/` es la firma de un `.backup` que falló por lock
+  (`backup-db.sh` ya lo borra y sale con error; el del deploy todavía no).
 
 ## Roadmap pendiente (ver TODO.md sección 🗄️)
 ~~better-sqlite3 (driver síncrono)~~ **hecho 2026-08-25, ver §2**; guardado confirmado en el frontend
