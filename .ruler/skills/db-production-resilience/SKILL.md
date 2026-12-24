@@ -229,8 +229,10 @@ crearon y el crash fue por `__dirname`, no por la migración). Verificá ambas c
   gestor de contraseñas). Sin ella, los `.age` no se pueden abrir. El servidor tiene la pública en
   `/etc/emaus/backup-recipient.txt`. No es la llave de Lightsail a propósito: esa también está en
   GitHub Actions.
-- La clave de AWS de la app **solo puede subir** respaldos: no los lista, lee ni borra. La retención
-  (90 días) es una regla de ciclo de vida del bucket, no el script.
+- La clave de AWS de la app **solo puede subir** respaldos: no los lista, lee ni borra. El script ya
+  no borra copias viejas de S3: caducan por una regla de ciclo de vida del bucket. **Al 2026-12-24 esa
+  regla aún no está puesta** y las copias se acumulan; comprobar con
+  `aws s3api get-bucket-lifecycle-configuration --bucket emaus-media --profile emaus`.
 - `backup-db.sh` **no lo sube el deploy**: tras cambiarlo hay que copiarlo a mano al servidor.
 - El CI/CD hace un `.backup` pre-migración en cada deploy (`/var/backups/emaus/emaus_<ts>.sqlite.gz`).
 - Backups locales del incidente archivados fuera del repo en `~/emaus-db-backups/`.

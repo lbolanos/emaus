@@ -97,7 +97,7 @@ aws sts get-caller-identity --profile emaus
 aws s3 ls s3://emaus-media/backups/database/ --human-readable --profile emaus | tail -10
 ```
 
-Bucket `emaus-media`, prefijos: `backups/database/` (cifrados con `age`, 90 días), `avatars/`,
+Bucket `emaus-media`, prefijos: `backups/database/` (cifrados con `age` desde el 2026-12-24), `avatars/`,
 `retreat-memories/`, `public-assets/`, `documents/`.
 
 ## Backups de base de datos
