@@ -121,6 +121,17 @@ boot.
 Ese mismo paso fija `NODE_ENV=production`; el porqué está en el skill `sqlite-migrations`
 (los guards de entorno dentro de una migration no se disparan sin eso).
 
+### Las actions van fijadas por commit (2026-12-25)
+
+Cada `uses:` lleva el SHA completo y, en un comentario, la versión:
+`actions/checkout@<sha> # v4.4.0`. Una etiqueta como `@v4` la puede mover su autor, y ese código corre
+con los secretos del deploy. Al añadir una action, se fija igual. No se actualizan solas; para subir
+una, el commit de una etiqueta sale de:
+
+```bash
+gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+```
+
 ### Workflows de Gemini eliminados (2026-06-09)
 
 Había 5 workflows `gemini-*.yml` (plantilla de `run-gemini-cli` de Google) que **nunca se
