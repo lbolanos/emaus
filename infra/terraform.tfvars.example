@@ -10,7 +10,6 @@ start_cron        = "cron(0 7 ? * MON-FRI *)"
 lightsail_availability_zone = "us-east-2a"
 lightsail_bundle_id         = "micro_3_0"
 lightsail_blueprint_id      = "ubuntu_22_04"
-s3_media_bucket             = "emaus-media"
 
 # Cloudflare
 cloudflare_account_id = "CHANGE_ME"            # dashboard.cloudflare.com, right sidebar

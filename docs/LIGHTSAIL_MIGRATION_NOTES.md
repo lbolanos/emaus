@@ -648,7 +648,7 @@ O desde el dashboard: `emaus.cc` → Caching → Configuration → Purge Cache.
 |---|---|---|
 | Lightsail instance | `emaus-prod` (micro_3_0, us-east-2a) | $7/mo |
 | Static IP | `emaus-ip` → `18.116.102.104` | Incluido en bundle |
-| IAM user | `emaus-lightsail-app` | S3 GetObject/PutObject/DeleteObject en `emaus-media` |
+| IAM user | `emaus-app` | Acceso de la app a `emaus-media`, por prefijo; fuera de Terraform. `emaus-lightsail-app`, el que creaba Terraform, quedó sin claves el 2026-12-24 |
 | Lambda | `emaus-ec2-scheduler` (DISABLED) | Artefacto para futuro uso si vuelve a EC2 |
 | EventBridge schedules | `emaus-ec2-scheduler-stop`, `-start` | Ambos DISABLED |
 | Cloudflare Worker | `emaus-failover` | Serves 503 HTML on origin 5xx/timeout |

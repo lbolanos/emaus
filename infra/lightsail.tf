@@ -65,40 +65,6 @@ resource "aws_lightsail_instance_public_ports" "emaus" {
   }
 }
 
-# App IAM user: grants the running process access to S3 (avatars, media)
-# without baking long-lived account-admin keys. SES continues to use the
-# pre-existing SMTP credentials (not managed here).
-
-resource "aws_iam_user" "app" {
-  name = "${local.lightsail_name_prefix}-lightsail-app"
-  tags = local.lightsail_tags
-}
-
-resource "aws_iam_user_policy" "app" {
-  name = "${local.lightsail_name_prefix}-s3-access"
-  user = aws_iam_user.app.name
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = "arn:aws:s3:::${var.s3_media_bucket}"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject",
-        ]
-        Resource = "arn:aws:s3:::${var.s3_media_bucket}/*"
-      },
-    ]
-  })
-}
-
-resource "aws_iam_access_key" "app" {
-  user = aws_iam_user.app.name
-}
+# The app's AWS credentials are NOT managed here. Production uses the IAM user
+# `emaus-app`, maintained by hand, and a key created by Terraform would leave its
+# secret in plain text in the state file.

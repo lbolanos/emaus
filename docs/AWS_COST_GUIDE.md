@@ -17,7 +17,7 @@ Guía de referencia para entender y monitorear los costos de la cuenta AWS del p
 |---|---|---|---|
 | **Lightsail instance** | `emaus-prod` (us-east-2a) | `micro_3_0` (1 GB, 2 vCPU, 40 GB SSD) | **$7/mo** bundle (compute + IPv4 + 2 TB transfer) |
 | **Static IP** | `emaus-ip` → `18.116.102.104` | — | $0 (bundled) |
-| **IAM user** | `emaus-lightsail-app` | Access key para S3 | $0 |
+| **IAM user** | `emaus-app` | Access key para S3 (fuera de Terraform) | $0 |
 | **Lambda** | `emaus-ec2-scheduler` | python3.12, 128 MB (DISABLED) | $0 (always-free) |
 | **EventBridge schedules** | `stop`, `start` | DISABLED post-migración | $0 |
 | **Cloudflare Worker** | `emaus-failover` | ES module, 100k req/día free | $0 |

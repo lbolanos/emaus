@@ -36,18 +36,6 @@ output "lightsail_ssh_user_host" {
   description = "Default SSH target — use the key from aws lightsail download-default-key-pair"
 }
 
-output "app_iam_access_key_id" {
-  value       = aws_iam_access_key.app.id
-  description = "Access key for the app IAM user (S3 access)"
-  sensitive   = true
-}
-
-output "app_iam_secret_access_key" {
-  value       = aws_iam_access_key.app.secret
-  description = "Secret access key for the app IAM user — write to .env.production as AWS_SECRET_ACCESS_KEY"
-  sensitive   = true
-}
-
 # Cloudflare
 
 output "failover_worker_name" {

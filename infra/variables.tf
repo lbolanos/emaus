@@ -60,12 +60,6 @@ variable "lightsail_blueprint_id" {
   default     = "ubuntu_22_04"
 }
 
-variable "s3_media_bucket" {
-  type        = string
-  description = "S3 bucket for avatar and media storage"
-  default     = "emaus-media"
-}
-
 # Cloudflare
 
 variable "cloudflare_account_id" {

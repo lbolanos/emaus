@@ -18,15 +18,13 @@ that script already targets.
 ## End-to-end migration workflow
 
 Assumes `infra/` was already applied (`terraform apply` created the instance,
-static IP, IAM user, and the Cloudflare Worker).
+static IP, and the Cloudflare Worker).
 
-### 1. Get credentials from Terraform outputs
+### 1. Get the server IP from Terraform
 
 ```bash
 cd infra
 terraform output lightsail_public_ip
-terraform output -raw app_iam_access_key_id
-terraform output -raw app_iam_secret_access_key
 ```
 
 ### 2. Download the default SSH key pair (one-time)
@@ -82,15 +80,15 @@ EOF
 
 ### 5. Write `.env.production` on the Lightsail host
 
-Copy the existing `.env.production` from the old EC2 and replace these
-fields with the Terraform outputs:
+Copy the existing `.env.production` from the old EC2 and set these fields. The
+AWS pair is the access key of the IAM user `emaus-app` (not managed by Terraform):
 
 ```
 DB_DATABASE=/var/www/emaus/apps/api/database.sqlite
 SEED_FORCE=false
 MIGRATIONS_AUTO_RUN=true
-AWS_ACCESS_KEY_ID=<app_iam_access_key_id from terraform output>
-AWS_SECRET_ACCESS_KEY=<app_iam_secret_access_key from terraform output>
+AWS_ACCESS_KEY_ID=<emaus-app access key id>
+AWS_SECRET_ACCESS_KEY=<emaus-app secret access key>
 ```
 
 All other values (SESSION_SECRET, SMTP_*, GOOGLE_*, RECAPTCHA_*,
