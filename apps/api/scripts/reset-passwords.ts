@@ -1,26 +1,20 @@
 import bcrypt from 'bcrypt';
-import sqlite3 from 'sqlite3';
+import Database from 'better-sqlite3';
 import path from 'path';
 
 export const DEFAULT_PASSWORD = '123456';
 
-export function resetPasswords(
+export async function resetPasswords(
 	dbPath: string,
 	password: string = DEFAULT_PASSWORD,
 ): Promise<number> {
-	return new Promise((resolve, reject) => {
-		bcrypt
-			.hash(password, 10)
-			.then((hash) => {
-				const db = new sqlite3.Database(dbPath);
-				db.run('UPDATE users SET password = ?', [hash], function (err) {
-					db.close();
-					if (err) reject(err);
-					else resolve(this.changes);
-				});
-			})
-			.catch(reject);
-	});
+	const hash = await bcrypt.hash(password, 10);
+	const db = new Database(dbPath);
+	try {
+		return db.prepare('UPDATE users SET password = ?').run(hash).changes;
+	} finally {
+		db.close();
+	}
 }
 
 const invokedPath = process.argv[1] ?? '';

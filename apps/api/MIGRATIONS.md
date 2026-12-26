@@ -124,7 +124,7 @@ The migration system automatically detects the database type from the environmen
 ```typescript
 // src/data-source.ts
 export const AppDataSource = new DataSource({
-	type: 'sqlite',
+	type: 'better-sqlite3',
 	database: 'database.sqlite',
 	synchronize: false, // Disable synchronize when using migrations
 	entities: [

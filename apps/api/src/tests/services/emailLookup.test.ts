@@ -43,7 +43,7 @@ jest.mock("../../database/config", () => ({
   // data-source.ts calls createDatabaseConfig() at module load — return any
   // shape that the mocked DataSource constructor will accept.
   createDatabaseConfig: jest.fn().mockReturnValue({
-    type: "sqlite",
+    type: "better-sqlite3",
     database: ":memory:",
     entities: [],
   }),

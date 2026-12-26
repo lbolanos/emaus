@@ -26,7 +26,7 @@ describe('AddWhatsappInboxMessageActions20261108140000', () => {
 	}
 
 	beforeEach(async () => {
-		ds = new DataSource({ type: 'sqlite', database: ':memory:', synchronize: false });
+		ds = new DataSource({ type: 'better-sqlite3', database: ':memory:', synchronize: false });
 		await ds.initialize();
 		await ds.query(
 			`CREATE TABLE "whatsapp_inbox_message" ("id" VARCHAR PRIMARY KEY, "body" TEXT)`,

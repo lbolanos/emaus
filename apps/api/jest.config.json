@@ -17,6 +17,7 @@
   },
   "moduleNameMapper": {
     "^@/(.*)$": "<rootDir>/src/$1",
+    "^sanitize-html$": "<rootDir>/src/tests/sanitizeHtmlNative.cjs",
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },
   "collectCoverageFrom": [
