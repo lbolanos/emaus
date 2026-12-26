@@ -804,6 +804,16 @@ describe('LandingView', () => {
 			w.unmount();
 		});
 
+		it('writes the month of a retreat in the page language', async () => {
+			const w = await mountWithRetreats([
+				makePublicRetreat({ startDate: '2027-01-15', endDate: '2027-01-17' }),
+			]);
+
+			expect(w.text()).toContain('ene 2027');
+			expect(w.text()).toContain('15-17');
+			w.unmount();
+		});
+
 		it('no muestra el badge para un retiro publicado (ni para payloads legados)', async () => {
 			const w = await mountWithRetreats([
 				makePublicRetreat({ registrationOpen: true, parish: 'Publicado' }),
@@ -881,6 +891,20 @@ describe('LandingView', () => {
 			(getPublicCommunities as any).mockResolvedValue([]);
 			const w = await mountWithCommunities([]);
 			expect(getPublicCommunities).toHaveBeenCalled();
+			w.unmount();
+		});
+
+		it('shows a meeting on the weekday and time of its community, in the page language', async () => {
+			const community = makeCommunity({ name: 'Emaús Jueves', timezone: 'America/Mexico_City' });
+			const w = await mountWithCommunities(
+				[community],
+				[makeMeeting(community, { startDate: '2027-01-08T02:00:00.000Z' })],
+			);
+
+			const row = w.findAll('tr').find((tr) => tr.text().includes('Emaús Jueves'));
+			expect(row?.text()).toContain('landing.detail.days.thursday');
+			expect(row?.text()).toContain('20:00');
+			expect(row?.text()).not.toMatch(/Friday|Thursday|AM|PM/);
 			w.unmount();
 		});
 

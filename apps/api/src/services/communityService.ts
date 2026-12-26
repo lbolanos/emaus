@@ -163,6 +163,8 @@ const PUBLIC_COMMUNITY_FIELDS = [
 	'instagramUrl',
 	'latitude',
 	'longitude',
+	// Without it a visitor's browser cannot tell the community's local time.
+	'timezone',
 	'defaultMeetingDayOfWeek',
 	'defaultMeetingTime',
 	'defaultMeetingDurationMinutes',

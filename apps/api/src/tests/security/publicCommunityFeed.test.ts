@@ -9,6 +9,7 @@
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-setup';
 import { TestDataFactory } from '../test-utils/testDataFactory';
 import { AppDataSource } from '@/data-source';
+import { Community } from '@/entities/community.entity';
 import { User } from '@/entities/user.entity';
 
 let service: typeof import('@/services/communityService').CommunityService;
@@ -135,10 +136,20 @@ describe('public community feed (round 5)', () => {
 			'address1', 'address2', 'city', 'country', 'defaultMeetingDayOfWeek',
 			'defaultMeetingDescription', 'defaultMeetingDurationMinutes', 'defaultMeetingTime',
 			'description', 'diocese', 'facebookUrl', 'googleMapsUrl', 'id', 'instagramUrl',
-			'latitude', 'longitude', 'name', 'parish', 'state', 'website', 'zipCode',
+			'latitude', 'longitude', 'name', 'parish', 'state', 'timezone', 'website', 'zipCode',
 		];
 		expect(Object.keys(wire.community).every((key) => PUBLIC_COMMUNITY_KEYS.includes(key))).toBe(true);
 		expect(wire.community).toMatchObject({ id: community.id, name: community.name, city: 'Community City' });
+	});
+
+	it('serves the timezone the public page needs to print a meeting in local time', async () => {
+		await AppDataSource.getRepository(Community).update(community.id, { timezone: 'America/Tijuana' });
+		await mkMeeting(community.id);
+
+		const { communities, meetings } = await publicText();
+
+		expect(communities[0].timezone).toBe('America/Tijuana');
+		expect(meetings[0].community.timezone).toBe('America/Tijuana');
 	});
 
 	it('the community directory keeps the same boundary (control)', async () => {
