@@ -1972,3 +1972,8 @@ en blanco. Guarda: `apps/api/src/tests/infrastructure/nginxCspEnforced.simple.te
 - happy-dom no trae `alert`, `confirm`, `prompt` ni `print`. `src/test/setup.ts` los define como
   funciones que **lanzan** si nadie las sustituyó: la prueba hace `vi.spyOn(window, 'confirm')`.
 - El tercer cambio es el de `restoreAllMocks()` (§35).
+
+**`document is not defined` con todas las pruebas en verde** (`Vitest caught 1 unhandled error`, sale con
+código 1, a ratos): un temporizador que dejó un componente se disparó cuando el entorno del archivo ya
+no existía. `src/test/pendingTimers.ts` los cancela al terminar cada archivo; si vuelve a salir, mirar
+que `setup.ts` siga llamándolo antes de alargar esperas en la prueba que nombra el error.

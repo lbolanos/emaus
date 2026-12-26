@@ -1,5 +1,9 @@
-import { vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
 import { config } from '@vue/test-utils';
+import { cancelPendingTimers, trackTimers } from './pendingTimers';
+
+trackTimers();
+afterAll(cancelPendingTimers);
 
 // Mock Vue Router
 vi.mock('vue-router', () => ({
