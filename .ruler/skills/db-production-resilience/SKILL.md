@@ -179,6 +179,14 @@ npx vite-node script_que_importa_y_console.log_JSON.ts
 Verificar en prod que una migración corrió: `pnpm migration:show` (Executed / **Pending: 0**) y/o
 contar el efecto de datos.
 
+**(c) Una migración que falla pone el deploy en rojo** (`Migrations failed (exit 1)`), antes de
+reiniciar pm2. Hasta el 2026-12-26 `migration-cli.ts` imprimía el ❌ y terminaba con código 0: el
+deploy salía verde. El API sigue corriendo la versión anterior, pero el `dist` y el `src/` nuevos ya
+están en el servidor: un `pm2 restart` a mano arrancaría el código nuevo sin esa migración. Las que
+venían detrás sí se aplican (el runner no se para en la primera). `scripts/manual-deploy.sh` no mira
+ese código. En una base creada desde cero el código 1 es lo normal: tres migraciones de datos piden
+filas o variables que ahí no existen.
+
 > Cualquier cambio de **schema** sigue el patrón de `sqlite-migrations` (recreate-table, `transaction = false`).
 > Este skill cubre la capa de **operación/pipeline en producción**.
 
