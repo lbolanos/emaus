@@ -10,6 +10,7 @@ describe('versionStore', () => {
 		store = useVersionStore();
 		vi.useFakeTimers();
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	afterEach(() => {

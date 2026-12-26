@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What is sanitised is asserted against jsdom: DOMPurify 3.5 under happy-dom 14 keeps
+// What is sanitised is asserted against jsdom: DOMPurify 3.5 under happy-dom keeps
 // `onerror`, which no browser does.
 /**
  * UI tests for ResponsabilityAttachmentsDialog.
@@ -75,14 +75,16 @@ vi.mock('@/services/api', () => ({
 const pdfHtml = vi.fn();
 const pdfSave = vi.fn();
 vi.mock('jspdf', () => ({
-	default: vi.fn(() => ({
-		html: (wrapper: HTMLElement, opts: any) => {
-			pdfHtml(wrapper, opts);
-			// Simulate jsPDF's promise-based callback flow synchronously
-			opts.callback({ save: pdfSave });
-			return { catch: vi.fn() };
-		},
-	})),
+	default: vi.fn(function () {
+		return {
+			html: (wrapper: HTMLElement, opts: any) => {
+				pdfHtml(wrapper, opts);
+				// Simulate jsPDF's promise-based callback flow synchronously
+				opts.callback({ save: pdfSave });
+				return { catch: vi.fn() };
+			},
+		};
+	}),
 }));
 
 // marked is small but still mock it for predictable output

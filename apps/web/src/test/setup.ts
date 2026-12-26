@@ -172,19 +172,37 @@ Object.defineProperty(window, 'matchMedia', {
 	})),
 });
 
+// happy-dom has no blocking dialogs, and vi.spyOn() needs an existing function.
+// Calling one without stubbing it first fails, as it did when they were undefined.
+for (const name of ['alert', 'confirm', 'prompt', 'print'] as const) {
+	if (typeof window[name] === 'function') continue;
+	Object.defineProperty(window, name, {
+		configurable: true,
+		writable: true,
+		value: () => {
+			throw new Error(`window.${name}() was called without a stub`);
+		},
+	});
+}
+
+// Observers are built with `new`, so the doubles cannot be arrow functions.
 // Mock ResizeObserver
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-	observe: vi.fn(),
-	unobserve: vi.fn(),
-	disconnect: vi.fn(),
-}));
+global.ResizeObserver = vi.fn(function () {
+	return {
+		observe: vi.fn(),
+		unobserve: vi.fn(),
+		disconnect: vi.fn(),
+	};
+}) as unknown as typeof ResizeObserver;
 
 // Mock IntersectionObserver
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-	observe: vi.fn(),
-	unobserve: vi.fn(),
-	disconnect: vi.fn(),
-}));
+global.IntersectionObserver = vi.fn(function () {
+	return {
+		observe: vi.fn(),
+		unobserve: vi.fn(),
+		disconnect: vi.fn(),
+	};
+}) as unknown as typeof IntersectionObserver;
 
 // Mock window.getComputedStyle
 Object.defineProperty(window, 'getComputedStyle', {
@@ -651,19 +669,21 @@ vi.mock('axios', () => ({
 
 // Mock ExcelJS
 vi.mock('exceljs', () => ({
-	Workbook: vi.fn().mockImplementation(() => ({
-		addWorksheet: vi.fn().mockReturnValue({
-			addRow: vi.fn(),
-			getRow: vi.fn().mockReturnValue({
-				eachCell: vi.fn(),
+	Workbook: vi.fn(function () {
+		return {
+			addWorksheet: vi.fn().mockReturnValue({
+				addRow: vi.fn(),
+				getRow: vi.fn().mockReturnValue({
+					eachCell: vi.fn(),
+				}),
+				rowCount: 1,
 			}),
-			rowCount: 1,
-		}),
-		xlsx: {
-			load: vi.fn(),
-			writeBuffer: vi.fn().mockResolvedValue(Buffer.from('')),
-		},
-	})),
+			xlsx: {
+				load: vi.fn(),
+				writeBuffer: vi.fn().mockResolvedValue(Buffer.from('')),
+			},
+		};
+	}),
 }));
 
 // Global test utilities

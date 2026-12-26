@@ -234,18 +234,20 @@ vi.mock('../BulkEditParticipantsModal.vue', () => ({
 
 // Mock ExcelJS
 vi.mock('exceljs', () => ({
-	Workbook: vi.fn(() => ({
-		addWorksheet: vi.fn(() => ({
-			addRow: vi.fn(),
-			getRow: vi.fn(() => ({
-				font: {},
-				fill: {},
+	Workbook: vi.fn(function () {
+		return {
+			addWorksheet: vi.fn(() => ({
+				addRow: vi.fn(),
+				getRow: vi.fn(() => ({
+					font: {},
+					fill: {},
+				})),
 			})),
-		})),
-		xlsx: {
-			writeBuffer: vi.fn(() => Promise.resolve(Buffer.from([]))),
-		},
-	})),
+			xlsx: {
+				writeBuffer: vi.fn(() => Promise.resolve(Buffer.from([]))),
+			},
+		};
+	}),
 }));
 
 // Extended mock (includes shirt-size API functions needed for new tests).
@@ -792,6 +794,7 @@ describe('ParticipantList Component', () => {
 			} finally {
 				vi.unstubAllGlobals();
 				vi.restoreAllMocks();
+				vi.clearAllMocks();
 			}
 		});
 
@@ -833,6 +836,7 @@ describe('ParticipantList Component', () => {
 			} finally {
 				vi.unstubAllGlobals();
 				vi.restoreAllMocks();
+				vi.clearAllMocks();
 				retreatStore.retreats = [];
 				retreatStore.selectRetreat('test-retreat-id');
 			}

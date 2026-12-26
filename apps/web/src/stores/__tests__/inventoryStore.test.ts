@@ -41,6 +41,7 @@ describe('InventoryStore', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('Initial State', () => {

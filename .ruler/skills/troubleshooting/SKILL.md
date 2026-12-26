@@ -54,6 +54,7 @@ Cuando el usuario reporta un problema, primero ubicá el **síntoma** en la tabl
 | "el test de sanitización revienta con un eval de mi script de prueba", "el href javascript: sobrevive al sanitize solo en vitest", "tras subir DOMPurify el `onerror` sobrevive en el test" | [#41 Quirks de happy-dom + DOMPurify en tests de sanitización](#41-quirks-de-happy-dom--dompurify-en-tests-de-sanitización) |
 | "al pegar en el editor sale `Can not convert <> to a Fragment`", "el editor de plantillas dejó de pegar tras subir tiptap" | [#42 Dos copias de prosemirror en el editor](#42-dos-copias-de-prosemirror-en-el-editor) |
 | "todas las páginas en blanco tras endurecer la CSP", "`EvalError` en el `errorHandler` de Vue", "reportes `script-src blocked=eval` desde el chunk `vendor`", "cambié la cabecera en nginx y el navegador sigue con la vieja" | [#43 CSP sin 'unsafe-eval': vue-i18n y el service worker](#43-csp-sin-unsafe-eval-vue-i18n-y-el-service-worker) |
+| "is not a constructor" en un doble, "vi.spyOn() can only spy on a function. Received undefined", contadores que suben tras actualizar Vitest | [#44 Dobles que Vitest 4 rechaza](#44-dobles-que-vitest-4-rechaza) |
 
 ---
 
@@ -1640,6 +1641,9 @@ Los tres sabores, para no confundirlos:
   deja de valer y el siguiente que lo espere recibe `undefined`. Usar solo si eso se quiere.
 - `mockRestore()` — restaura un **spy** a la función original (ver la memoria de Jest:
   `clearAllMocks()` NO restaura spies; para eso es `restoreAllMocks()`).
+- `vi.restoreAllMocks()` — desde Vitest 3 solo restaura lo creado con `vi.spyOn()`: **ya no borra el
+  historial de los `vi.fn()`** (en Vitest 1 sí). Un `afterEach` que quiera las dos cosas llama también
+  a `vi.clearAllMocks()`.
 
 **Por qué no activar `clearMocks: true` global de una vez**: movería el comportamiento de toda la
 suite en un solo paso y cualquier test que hoy cuente con el mock ya cargado por el mount cambiaría
@@ -1848,7 +1852,7 @@ segundo, mismo URL). En sesión con retiro ya seleccionado puede verse estable; 
 `onclick`) **sobrevive al sanitize solo en vitest** mientras que el mismo input sanitizado a mano
 (en Node) sale limpio.
 
-**Causa** (dos, ambas del harness happy-dom 14, no de producción):
+**Causa** (dos, ambas del harness happy-dom, no de producción; vistas en la 14):
 
 1. El `DOMParser` de happy-dom **evalúa** los `<script>` inline al parsear (los navegadores no):
    dispara cuando el script no tiene `type` o trae un MIME de JS. Con `type="application/json"`
@@ -1862,7 +1866,7 @@ segundo, mismo URL). En sesión con retiro ya seleccionado puede verse estable; 
 `helpMarkdown.test.ts` (spec `help-inline-videos`, research.md sección de quirks).
 
 **DOMPurify 3.5 lo empeora** (2026-12-14, subida de dependencias de la ronda 5 de seguridad): bajo
-happy-dom 14 deja pasar `onerror` aunque no haya ningún `<script>` antes, y se come etiquetas.
+happy-dom (14 y 21) deja pasar `onerror` y se come etiquetas; en la 14, aunque no haya ningún `<script>` antes.
 `sanitize('<p><strong>b</strong> <img src=x onerror=alert(1)></p>')` devuelve
 `<strong>b</strong> <img src="x" onerror="alert" 1="">`; en jsdom 24 y en Chromium sale limpio, y
 con DOMPurify 3.3 happy-dom no fallaba. Para confirmarlo en Chromium: `@playwright/test` de
@@ -1873,8 +1877,8 @@ primera línea del archivo, sin tocar la config global:
 // @vitest-environment jsdom
 ```
 
-Hoy son seis (`useFlyerContent`, `usePrintableDocument`, `helpStore`, `helpMarkdown`, `sanitize`,
-`RetreatFlyerView`) más `ResponsabilityAttachmentsDialog`. Una suite nueva de sanitización
+Hoy son ocho (`useFlyerContent`, `usePrintableDocument`, `helpStore`, `helpMarkdown`, `sanitize`,
+`RetreatFlyerView`, `ResponsabilityAttachmentsDialog` y `PriestLetterDialog`). Una suite nueva de sanitización
 nace en jsdom; si una existente empieza a fallar tras subir DOMPurify, comprobar el mismo input
 en jsdom antes de tocar el sanitizador.
 
@@ -1943,3 +1947,28 @@ cacheó. Dos consecuencias:
 **Orden en producción**: primero el deploy del build sin eval, después la cabecera en nginx. Al
 revés, quien entra sin service worker recibe el bundle viejo con la política nueva y ve la página
 en blanco. Guarda: `apps/api/src/tests/infrastructure/nginxCspEnforced.simple.test.ts`.
+
+---
+
+## 44. Dobles que Vitest 4 rechaza
+
+**Síntoma** (Vitest 1 → 4 y happy-dom 14 → 21, 2026-12-26: 265 pruebas en rojo, ninguna por la app):
+
+- `TypeError: () => ({ … }) is not a constructor` al montar una vista. A veces solo se ve la
+  consecuencia: `Cannot read properties of null (reading '$')`.
+- `vi.spyOn() can only spy on a function. Received undefined.`
+
+**Causa y fix**:
+
+- Lo que la app crea con `new` (`ResizeObserver`, `Workbook`, `jsPDF`) necesita un doble con
+  `function`, no una flecha:
+
+  ```ts
+  Workbook: vi.fn(function () {
+  	return { addWorksheet: vi.fn() };
+  }),
+  ```
+
+- happy-dom no trae `alert`, `confirm`, `prompt` ni `print`. `src/test/setup.ts` los define como
+  funciones que **lanzan** si nadie las sustituyó: la prueba hace `vi.spyOn(window, 'confirm')`.
+- El tercer cambio es el de `restoreAllMocks()` (§35).

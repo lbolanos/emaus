@@ -46,6 +46,7 @@ describe('downloadPreparationPdf', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('genera el PDF con el texto RESUELTO, no con la plantilla', async () => {
@@ -117,6 +118,7 @@ describe('downloadMarkdownPdf', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('pasa el markdown tal cual, sin resolver nada', async () => {

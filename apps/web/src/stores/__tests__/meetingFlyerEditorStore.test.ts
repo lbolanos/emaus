@@ -332,6 +332,7 @@ describe('meetingFlyerEditorStore', () => {
 		describe('coalescing typing bursts', () => {
 			afterEach(() => {
 				vi.restoreAllMocks();
+				vi.clearAllMocks();
 			});
 
 			it('collapses a burst on one field into a single step', () => {

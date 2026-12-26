@@ -21,6 +21,7 @@ afterEach(() => {
 	wrapper = null;
 	document.body.style.overflow = '';
 	vi.restoreAllMocks();
+	vi.clearAllMocks();
 });
 
 describe('HelpVideoModal', () => {

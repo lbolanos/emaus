@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// DOMPurify 3.5 under happy-dom 14 keeps `onerror` and drops tags, which no browser does
+// DOMPurify 3.5 under happy-dom keeps `onerror` and drops tags, which no browser does
 // (checked in Chromium). What is sanitised here is asserted against jsdom, which matches it.
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
@@ -35,6 +35,7 @@ describe('helpStore', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('Initial State', () => {

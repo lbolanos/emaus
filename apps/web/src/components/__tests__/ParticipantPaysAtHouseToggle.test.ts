@@ -107,6 +107,7 @@ describe('ParticipantPaysAtHouseToggle', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 		(window.localStorage as any)?._reset?.();
 	});
 

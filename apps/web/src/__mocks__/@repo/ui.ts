@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 export const Button = {
 	name: 'Button',
@@ -98,7 +98,7 @@ export const Toast = {
 	template: '<div><slot /></div>',
 };
 
-export const useToast = vi.fn(() => ({
+export const useToast: Mock<() => { toast: Mock }> = vi.fn(() => ({
 	toast: vi.fn(),
 }));
 

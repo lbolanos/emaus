@@ -21,14 +21,16 @@ vi.mock('@/services/api', () => ({
 // ---------------------------------------------------------------------------
 vi.mock('exceljs', () => ({
   default: {
-    Workbook: vi.fn().mockImplementation(() => ({
-      addWorksheet: vi.fn().mockReturnValue({
-        columns: [],
-        addRow: vi.fn(),
-        getRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
-      }),
-      xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(0)) },
-    })),
+    Workbook: vi.fn(function () {
+      return {
+        addWorksheet: vi.fn().mockReturnValue({
+          columns: [],
+          addRow: vi.fn(),
+          getRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
+        }),
+        xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(0)) },
+      };
+    }),
   },
 }));
 

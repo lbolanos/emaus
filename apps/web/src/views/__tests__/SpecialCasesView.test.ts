@@ -119,6 +119,7 @@ const rowNames = (w: any) =>
 describe('SpecialCasesView', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 		(window.localStorage as any)?._reset?.();
 	});
 
