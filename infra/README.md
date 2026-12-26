@@ -63,23 +63,22 @@ positively returns `{ "active": false }`.
 | `main.tf` | Terraform version + providers (`aws`, `archive`, `cloudflare`) |
 | `variables.tf` | Inputs (Lightsail, Lambda, Cloudflare) |
 | `terraform.tfvars.example` | Template for `terraform.tfvars` (git-ignored) |
-| `lightsail.tf` | Lightsail instance, static IP, port rules, app IAM user |
+| `lightsail.tf` | Lightsail instance, static IP, port rules |
 | `lambda.tf` | Lambda function, CloudWatch log group, IAM role + Lightsail policy |
 | `scheduler.tf` | EventBridge schedules + their IAM role |
 | `cloudflare.tf` | Worker script + routes for `emaus.cc/*` and `www.emaus.cc/*` |
 | `workers/failover.js` | ES-module Worker source (maintenance page) |
 | `lambda_src/handler.py` | Lambda handler (stdlib + boto3 lightsail client) |
-| `outputs.tf` | Lightsail IP, IAM access keys (sensitive), Lambda/Worker ARNs |
+| `outputs.tf` | Lightsail IP, Lambda/Worker ARNs |
 | `.gitignore` | Excludes state, tfvars, zipped artifact |
 
 ## Resources created
 
-**Lightsail + app IAM** (5):
+**Lightsail** (4):
 - `aws_lightsail_instance.emaus` — `emaus-prod`
 - `aws_lightsail_static_ip.emaus` — `emaus-ip`
 - `aws_lightsail_static_ip_attachment.emaus`
 - `aws_lightsail_instance_public_ports.emaus` — 22, 80, 443
-- `aws_iam_user.app` + `aws_iam_user_policy.app` + `aws_iam_access_key.app` — S3 `emaus-media` access
 
 **Scheduler Lambda** (9):
 - `aws_iam_role.lambda` / `aws_iam_role_policy.lambda_lightsail` (scoped to `arn:aws:lightsail:us-east-2:585853725478:Instance/*`) / `aws_iam_role_policy_attachment.lambda_basic`
@@ -119,16 +118,21 @@ cp terraform.tfvars.example terraform.tfvars
 
 State is local (`terraform.tfstate`) and git-ignored.
 
-## After `terraform apply` — read the sensitive outputs
+> ⚠️ **Do not run `apply` until the state is back.** On 2026-12-25 the state for this
+> folder was not on the operator's Mac nor on the server. Without it Terraform treats
+> the live resources as missing: `plan` proposes to create all of them, and `apply`
+> either fails on the existing names or duplicates and overwrites what is running.
+> Recover the file, or `terraform import` every resource, until `plan` shows no
+> unexpected changes.
+
+## After `terraform apply`
 
 ```bash
 terraform output lightsail_public_ip
-terraform output -raw app_iam_access_key_id
-terraform output -raw app_iam_secret_access_key
 ```
 
-Write the access key + secret to the instance's `.env.production` under
-`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`.
+The app's S3 credentials are not a Terraform output: they belong to the IAM user
+`emaus-app`, managed by hand. See the `secrets-management` skill.
 
 ## Bootstrap the Lightsail host
 

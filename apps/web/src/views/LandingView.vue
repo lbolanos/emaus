@@ -402,10 +402,10 @@
                     </div>
                     <div v-else class="flex items-center gap-2 text-stone-600 text-sm">
                       <Calendar :size="14" class="text-stone-300" />
-                      <span>{{ formatMeetingDate(meeting.startDate) }}</span>
+                      <span>{{ meeting.schedule ? $t(`landing.detail.days.${meeting.schedule.dayKey}`) : '' }}</span>
                       <span class="mx-1 text-stone-300">•</span>
                       <Clock :size="14" class="text-stone-300" />
-                      <span>{{ formatMeetingTime(meeting.startDate) }}</span>
+                      <span>{{ meeting.schedule?.time }}</span>
                     </div>
                   </td>
                   <td class="px-8 py-6">
@@ -637,6 +637,7 @@ import {
 } from 'lucide-vue-next';
 import { getPublicRetreats, getPublicRetreatDetail, getPublicCommunities, getPublicCommunityMeetings, subscribeToNewsletter, getLandingTestimonials } from '@/services/api';
 import { formatDate as formatDateUtil } from '@repo/utils';
+import { publicMeetingSchedule } from '@/utils/publicMeetingSchedule';
 import { useToast } from '@repo/ui';
 import { useAuthStore } from '@/stores/authStore';
 import { useRetreatStore } from '@/stores/retreatStore';
@@ -648,7 +649,7 @@ import PublicRetreatFlyerModal from '@/components/PublicRetreatFlyerModal.vue';
 const CommunityDetailModal = defineAsyncComponent(() => import('@/components/landing/CommunityDetailModal.vue'));
 
 const { toast } = useToast();
-const { t: $t } = useI18n();
+const { t: $t, locale } = useI18n();
 const authStore = useAuthStore();
 const retreatStore = useRetreatStore();
 const router = useRouter();
@@ -808,7 +809,7 @@ const filteredMeetings = computed(() => {
     .slice(0, MEETINGS_LIMIT)
     .map((c: any) => {
       const real = nextMeetingByCommunity.get(c.id);
-      if (real) return real;
+      if (real) return { ...real, schedule: publicMeetingSchedule(real.startDate, real.community) };
       // Sintetizar fila a partir del default meeting de la comunidad
       return {
         id: `default-${c.id}`,
@@ -888,39 +889,13 @@ const formatDateRange = (startDate: string, endDate: string) => {
   const start = parseDate(startDate);
   const end = parseDate(endDate);
 
-  const monthYear = start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const monthYear = start.toLocaleDateString(locale.value, { month: 'short', year: 'numeric' });
 
   const startDay = start.getDate();
   const endDay = end.getDate();
   const dayRange = `${startDay}${start.getMonth() === end.getMonth() ? `-${endDay}` : ''}`;
 
   return { monthYear, dayRange };
-};
-
-// Format meeting date (day of week)
-const formatMeetingDate = (dateStr: string) => {
-  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  const date = match
-    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-    : new Date(dateStr);
-  return date.toLocaleDateString('en-US', { weekday: 'long' });
-};
-
-// Format meeting time
-const formatMeetingTime = (dateStr: string) => {
-  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const year = Number(match[1]);
-    const month = Number(match[2]) - 1;
-    const day = Number(match[3]);
-    const timeMatch = dateStr.match(/T(\d{2}):(\d{2})/);
-    const date = new Date(year, month, day);
-    if (timeMatch) {
-      date.setHours(Number(timeMatch[1]), Number(timeMatch[2]));
-    }
-    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  }
-  return new Date(dateStr).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 };
 
 // Fetch data on mount — usamos allSettled para que un fallo en un endpoint
