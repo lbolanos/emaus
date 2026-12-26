@@ -91,6 +91,27 @@ ssh -i $KEY $HOST "sudo mkdir -p /etc/nginx/backups \
 El warning de `ssl_stapling ... no OCSP responder URL` es preexistente (certificado de Let's
 Encrypt) y no indica problema.
 
+## Cambiar la versión de Node
+
+Con `deploy/lightsail/upgrade-node.sh`, nunca con `apt upgrade` a secas: `better-sqlite3` está
+compilado para una sola versión mayor de Node, `pnpm install` no lo nota y el API no arranca. El
+guion baja el binario ya compilado, porque compilarlo agota la memoria del servidor.
+
+```bash
+KEY=~/.ssh/lightsail-emaus.pem; HOST=ubuntu@18.116.102.104
+scp -i $KEY deploy/lightsail/upgrade-node.sh $HOST:~/upgrade-node.sh
+ssh -i $KEY $HOST "bash ~/upgrade-node.sh prepare 24.24.0"   # no cambia nada; prueba los módulos
+ssh -i $KEY $HOST "bash ~/upgrade-node.sh switch"            # reinicia el API; si no responde, vuelve solo
+ssh -i $KEY $HOST "bash ~/upgrade-node.sh rollback"          # vuelta atrás a mano
+```
+
+- Antes, la misma versión mayor en `node-version` de los tres workflows y el CI en verde.
+- Las actualizaciones automáticas del servidor no incluyen el repositorio de Node: los parches de
+  la misma versión mayor también se ponen a mano, con el mismo guion.
+- Soporte de cada versión: `https://github.com/nodejs/Release` (Node 24, hasta abril de 2028).
+- Ensayado el 2026-12-25 en una máquina local con Ubuntu 22.04 x64 y systemd, sin datos: cambio,
+  despliegue posterior, reinicio, vuelta atrás y un cambio que falla.
+
 ## AWS CLI
 
 Perfil `emaus` → cuenta `585853725478`:

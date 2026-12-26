@@ -108,7 +108,7 @@ The deployment scripts work with any VPS provider that offers:
    ```
 
    This will automatically detect your OS and install:
-   - Node.js 20
+   - Node.js 24
    - PostgreSQL database server
    - Nginx web server
    - Firewall (UFW/firewalld)
