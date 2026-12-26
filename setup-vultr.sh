@@ -22,31 +22,31 @@ install_packages() {
             echo "📦 Using apt (Debian/Ubuntu family)"
             sudo apt update && sudo apt upgrade -y
             sudo apt install -y curl wget git ufw sqlite3 nginx certbot python3-certbot-nginx build-essential
-            # Install Node.js 20 for Ubuntu/Debian
-            curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+            # Install Node.js 24 for Ubuntu/Debian
+            curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
             sudo apt-get install -y nodejs
             ;;
         almalinux|rocky|centos|rhel|ol)
             echo "📦 Using dnf (RHEL family)"
             sudo dnf update -y
             sudo dnf install -y curl wget git firewalld sqlite nginx certbot python3-certbot-nginx
-            # Install Node.js 20 for RHEL
-            curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+            # Install Node.js 24 for RHEL
+            curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -
             sudo dnf install -y nodejs
             ;;
         alpine)
             echo "📦 Using apk (Alpine Linux)"
             sudo apk update && sudo apk upgrade
             sudo apk add curl wget git ufw sqlite nginx certbot python3 py3-pip
-            # Install Node.js 20 for Alpine
+            # Install Node.js 24 for Alpine
             sudo apk add nodejs npm
             ;;
         freebsd)
             echo "📦 Using pkg (FreeBSD)"
             sudo pkg update && sudo pkg upgrade -y
             sudo pkg install -y curl wget git sqlite3 nginx certbot py39-certbot-nginx
-            # Install Node.js 20 for FreeBSD
-            sudo pkg install -y node20 npm
+            # Install Node.js 24 for FreeBSD
+            sudo pkg install -y node24 npm
             ;;
         openbsd)
             echo "📦 Using pkg_add (OpenBSD)"

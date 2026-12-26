@@ -208,7 +208,7 @@ Or modify `create-ec2.sh` to include user data automatically.
 ### Application Stack
 
 - **Frontend**: Vue.js 3 + Vite (served by Nginx)
-- **Backend**: Express.js + Node.js 20 (managed by PM2)
+- **Backend**: Express.js + Node.js 24 (managed by PM2)
 - **Database**: SQLite (file-based)
 - **Process Manager**: PM2
 - **Web Server**: Nginx with SSL

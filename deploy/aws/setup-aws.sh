@@ -90,10 +90,10 @@ sudo apt install -y \
 
 print_success "Dependencies installed"
 
-# Install Node.js 20
-print_status "Installing Node.js 20..."
+# Install Node.js 24
+print_status "Installing Node.js 24..."
 if ! command_exists node; then
-    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+    curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
     sudo apt-get install -y nodejs
     print_success "Node.js $(node --version) installed"
 else
