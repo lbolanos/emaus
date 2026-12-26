@@ -124,6 +124,31 @@ describe('Testimonial Service', () => {
 
 			expect(testimonial.allowLandingPage).toBe(true);
 		});
+
+		it.each([
+			['script', 'Gracias a todos <script>alert(1)</script>por el retiro'],
+			['event handler', '<img src=x onerror=alert(1)>Gracias a todos por el retiro'],
+			['svg animation', '<svg><animate attributeName=href values=javascript:alert(1) /></svg>Gracias a todos'],
+			['textarea escape', '<textarea></textarea/><img src=x onerror=alert(1)>Gracias a todos por el retiro'],
+			['noscript escape', '<noscript><p title="</noscript><img src=x onerror=alert(1)>">Gracias a todos'],
+		])('stores no HTML tag from a %s payload', async (_name, content) => {
+			const testimonial = await createTestimonial(user1.id, content, retreat.id, 'public', false);
+
+			expect(testimonial.content).toContain('Gracias a todos');
+			expect(testimonial.content).not.toMatch(/<[a-z!/]/i);
+		});
+
+		it('keeps accents, emoji and escapes the rest of the text', async () => {
+			const testimonial = await createTestimonial(
+				user1.id,
+				'<b>Fue increíble</b> 🙏\nJuan & María',
+				retreat.id,
+				'public',
+				false,
+			);
+
+			expect(testimonial.content).toBe('Fue increíble 🙏 Juan &amp; María');
+		});
 	});
 
 	describe('getTestimonials - Visibility Logic', () => {

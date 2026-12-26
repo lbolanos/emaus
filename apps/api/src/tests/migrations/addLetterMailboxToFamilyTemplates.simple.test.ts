@@ -32,7 +32,7 @@ describe('AddLetterMailboxToFamilyTemplates20261106100000', () => {
 	};
 
 	beforeEach(async () => {
-		ds = new DataSource({ type: 'sqlite', database: ':memory:', synchronize: false });
+		ds = new DataSource({ type: 'better-sqlite3', database: ':memory:', synchronize: false });
 		await ds.initialize();
 		// Tablas mínimas: global_message_templates (sin retreatId) y
 		// message_templates (con retreatId, clones por retiro).

@@ -63,7 +63,7 @@ describe('CreateWhatsappBridge20261107130000', () => {
 
 	beforeEach(async () => {
 		ds = new DataSource({
-			type: 'sqlite',
+			type: 'better-sqlite3',
 			database: ':memory:',
 			synchronize: false,
 		});

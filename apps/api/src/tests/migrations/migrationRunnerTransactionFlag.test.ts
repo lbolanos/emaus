@@ -70,7 +70,7 @@ describe('2. por qué importa: SQLite ignora el PRAGMA dentro de una transacció
 
 	beforeEach(async () => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mig-tx-'));
-		ds = new DataSource({ type: 'sqlite', database: path.join(dir, 'test.sqlite'), synchronize: false });
+		ds = new DataSource({ type: 'better-sqlite3', database: path.join(dir, 'test.sqlite'), synchronize: false });
 		await ds.initialize();
 		await seed();
 	});

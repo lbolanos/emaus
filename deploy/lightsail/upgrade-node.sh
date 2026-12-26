@@ -26,14 +26,13 @@ sqlite_module() {
 	echo "$found"
 }
 
-# Loads the three native modules of the API with a given Node; the binary of
+# Loads the database and password modules of the API with a given Node; the binary of
 # better-sqlite3 can be one that is not installed yet.
 try_modules() {
 	local node=$1 binary=$2
 	(cd "$APP_DIR/apps/api" && "$node" -e '
 		const Database = require("better-sqlite3");
 		new Database(":memory:", { nativeBinding: process.argv[1] }).prepare("select 1").get();
-		require("sqlite3");
 		require("bcrypt").hashSync("probe", 4);
 	' "$binary")
 }

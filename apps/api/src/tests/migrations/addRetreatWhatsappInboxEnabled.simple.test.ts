@@ -15,7 +15,7 @@ describe('AddRetreatWhatsappInboxEnabled20261108120000', () => {
 	}
 
 	beforeEach(async () => {
-		ds = new DataSource({ type: 'sqlite', database: ':memory:', synchronize: false });
+		ds = new DataSource({ type: 'better-sqlite3', database: ':memory:', synchronize: false });
 		await ds.initialize();
 		await ds.query(`CREATE TABLE "retreat" ("id" VARCHAR PRIMARY KEY, "parish" VARCHAR)`);
 		await ds.query(

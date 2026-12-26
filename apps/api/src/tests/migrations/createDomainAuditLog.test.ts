@@ -10,7 +10,7 @@ describe('CreateDomainAuditLog20260606000000', () => {
 	let ds: DataSource;
 
 	beforeEach(async () => {
-		ds = new DataSource({ type: 'sqlite', database: ':memory:', synchronize: false });
+		ds = new DataSource({ type: 'better-sqlite3', database: ':memory:', synchronize: false });
 		await ds.initialize();
 	});
 
