@@ -10,6 +10,8 @@ module.exports = {
 			env: {
 				NODE_ENV: 'production',
 				PORT: 3001,
+				// nginx proxies to localhost:3001; nothing outside the host needs this port.
+				API_BIND_HOST: '127.0.0.1',
 			},
 			error_log: '/var/log/emaus/api-error.log',
 			out_log: '/var/log/emaus/api-out.log',

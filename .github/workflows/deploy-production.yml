@@ -23,7 +23,8 @@ jobs:
           node-version: '20'
 
       - name: Install pnpm
-        run: npm install -g pnpm
+        # Version and integrity hash come from `packageManager` in package.json, as in ci.yml.
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -240,6 +241,8 @@ jobs:
 
           sudo mkdir -p $BACKUP_DIR
           sudo chown $USER:$USER $BACKUP_DIR
+          # Plain copies of the whole database: nobody but the deploy user reads them.
+          chmod 700 $BACKUP_DIR
 
           if [ -f "$DB_PATH" ]; then
             sqlite3 $DB_PATH ".backup $BACKUP_FILE"

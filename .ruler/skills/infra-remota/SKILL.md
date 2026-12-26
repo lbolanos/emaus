@@ -30,6 +30,9 @@ ssh -i ~/.ssh/lightsail-emaus.pem ubuntu@18.116.102.104
 | Logs del sitio | `/var/log/nginx/emaus-access.log` y `emaus-error.log` (**no** `access.log`) |
 | Logs del API | `~/.pm2/logs/emaus-api-error.log` (rota diario, `…__<fecha>.log`) |
 | Zona horaria | `Etc/UTC` — y pm2 **no** define `TZ`, así que Node hereda UTC |
+| Puerto del API | `127.0.0.1:3001` (`API_BIND_HOST` en `ecosystem.config.js`): solo responde dentro del servidor |
+| Permisos | la base en 600, `/var/backups/emaus` y `/var/log/emaus` en 700, todo de `ubuntu`. nginx (`www-data`) no los lee, y no lo necesita: si algo pide abrirlos, el problema es otro |
+| SSH | solo `ubuntu`, con llave; `root` no entra (`/etc/ssh/sshd_config.d/10-emaus-hardening.conf`) |
 
 > La zona del servidor es UTC, no CDMX. Todo cálculo de calendario en el API
 > (día de la semana, día del mes, "hoy") tiene que resolverse contra la zona del

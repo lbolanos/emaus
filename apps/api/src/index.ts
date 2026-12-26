@@ -313,7 +313,9 @@ async function main() {
 	// --- 8. Start Server ---
 	const httpServer = http.createServer(app);
 	initRealtime(httpServer, sessionMiddleware);
-	httpServer.listen(port, () => {
+	// Production sets API_BIND_HOST=127.0.0.1 (ecosystem.config.js): only nginx, on the same
+	// host, talks to the API. Unset (dev, tests), Node listens on every interface.
+	httpServer.listen(Number(port), process.env.API_BIND_HOST || undefined, () => {
 		console.log(`✅ Server is running on http://localhost:${port}`);
 	});
 
