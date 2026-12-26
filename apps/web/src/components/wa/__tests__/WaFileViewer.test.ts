@@ -51,6 +51,7 @@ describe('WaFileViewer (v1.5)', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('Word: no preview, a download link with the real name', () => {

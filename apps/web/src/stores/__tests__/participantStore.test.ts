@@ -92,6 +92,7 @@ describe('ParticipantStore', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('State Management', () => {

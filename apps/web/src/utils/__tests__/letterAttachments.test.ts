@@ -12,6 +12,7 @@ const att = (mimeType: string, over: Record<string, unknown> = {}) => ({
 describe('letterAttachments', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	it('attachmentKind: foto imprimible, PDF y cada familia de documentos', () => {

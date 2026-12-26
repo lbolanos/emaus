@@ -25,7 +25,10 @@ describe('PreRetreatTaskAssignInline', () => {
     // preventScroll usa focus(); jsdom lo soporta, pero por si acaso.
     vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  });
 
   it('muestra "Sin asignar" cuando no hay label', () => {
     const w = mountInline({ label: '' });

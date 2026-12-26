@@ -180,6 +180,7 @@ describe('attendance prefs', () => {
 	beforeEach(() => {
 		localStorage.clear();
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	it('round-trips per community', () => {

@@ -95,6 +95,7 @@ describe('RecepcionView — cancel who did not arrive', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 		mocks.getReceptionStats.mockReset();
 		mocks.setParticipantCancelled.mockReset();
 	});

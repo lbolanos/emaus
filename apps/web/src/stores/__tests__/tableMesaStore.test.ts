@@ -58,6 +58,7 @@ describe('TableMesaStore', () => {
 
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('Initial State', () => {

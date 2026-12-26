@@ -3,7 +3,7 @@
 import { Command } from 'commander';
 import { AppDataSource } from '../data-source';
 import { MigrationManagerFactory } from '../database/migration-manager-factory';
-import { DatabaseType } from '../database/types';
+import { DatabaseType, MigrationResult } from '../database/types';
 import 'dotenv/config';
 
 const program = new Command();
@@ -72,16 +72,7 @@ program
 				console.log('ℹ️  No pending migrations found.');
 			}
 
-			results.forEach((result) => {
-				if (result.success) {
-					console.log(`✅ ${result.message}`);
-				} else {
-					console.error(`❌ ${result.message}`);
-					if (result.error) {
-						console.error(result.error);
-					}
-				}
-			});
+			reportResults(results);
 
 			if (options.verbose) {
 				console.log('🎉 Migration process completed.');
@@ -109,16 +100,7 @@ program
 				transaction: options.transaction,
 			});
 
-			results.forEach((result) => {
-				if (result.success) {
-					console.log(`✅ ${result.message}`);
-				} else {
-					console.error(`❌ ${result.message}`);
-					if (result.error) {
-						console.error(result.error);
-					}
-				}
-			});
+			reportResults(results);
 		} catch (error) {
 			console.error('❌ Failed to revert migrations:', error);
 			process.exit(1);
@@ -178,6 +160,25 @@ program
 			process.exit(1);
 		}
 	});
+
+/**
+ * The manager reports a failed migration in its result instead of throwing.
+ * The exit code has to say it too: the deploy reads it to stop before
+ * restarting the API on a half-updated database.
+ */
+function reportResults(results: MigrationResult[]) {
+	for (const result of results) {
+		if (result.success) {
+			console.log(`✅ ${result.message}`);
+			continue;
+		}
+		console.error(`❌ ${result.message}`);
+		if (result.error) {
+			console.error(result.error);
+		}
+		process.exitCode = 1;
+	}
+}
 
 async function getMigrationManager(dbType?: string) {
 	const type = (dbType || process.env.DB_TYPE || 'sqlite') as DatabaseType;

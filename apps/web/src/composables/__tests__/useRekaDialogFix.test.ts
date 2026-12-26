@@ -35,6 +35,7 @@ describe('useRekaDialogFix', () => {
 		wrapper = null;
 		vi.useRealTimers();
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('restoreBodyOverflow', () => {

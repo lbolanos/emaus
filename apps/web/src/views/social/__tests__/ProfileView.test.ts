@@ -204,6 +204,7 @@ describe('ProfileView', () => {
 			}
 		}
 		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('loading & rendering', () => {
