@@ -132,6 +132,9 @@ una, el commit de una etiqueta sale de:
 gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
 ```
 
+`pnpm` se instala en todos los workflows con `pnpm/action-setup`, que toma la versión y el hash de
+`packageManager` en `package.json`. No usar `npm install -g pnpm`: baja la última que haya ese día.
+
 ### Workflows de Gemini eliminados (2026-06-09)
 
 Había 5 workflows `gemini-*.yml` (plantilla de `run-gemini-cli` de Google) que **nunca se
