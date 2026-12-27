@@ -21,6 +21,7 @@ export enum AuditActionType {
 	ROLE_REQUEST_APPROVED = 'role_request_approved',
 	ROLE_REQUEST_REJECTED = 'role_request_rejected',
 	ROLE_REQUEST_CANCELLED = 'role_request_cancelled',
+	// No longer written; rows from before 2027 may still carry the PERMISSION_OVERRIDE values
 	PERMISSION_OVERRIDE_ADDED = 'permission_override_added',
 	PERMISSION_OVERRIDE_REMOVED = 'permission_override_removed',
 	PERMISSION_OVERRIDE_EXPIRED = 'permission_override_expired',

@@ -34,7 +34,6 @@ export const BEARER_BLOCKED_PREFIXES: readonly string[] = [
 	'/user-management',
 	'/retreat-roles',
 	'/role-requests',
-	'/permission-inheritance',
 	'/invitations',
 	'/audit',
 	'/domain-audit',

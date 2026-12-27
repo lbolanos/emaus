@@ -17,7 +17,6 @@ import retreatRoleRoutes from './retreatRoleRoutes';
 import roleRequestRoutes from './roleRequestRoutes';
 import auditRoutes from './auditRoutes';
 import domainAuditRoutes from './domainAuditRoutes';
-import permissionInheritanceRoutes from './permissionInheritanceRoutes';
 import userManagementRoutes from './userManagementRoutes';
 import invitationRoutes from './invitationRoutes';
 import paymentRoutes from './paymentRoutes';
@@ -100,7 +99,6 @@ router.use('/flyer-assets', flyerAssetRoutes);
 router.use('/flyer-templates', flyerTemplateRoutes);
 router.use('/retreat-roles', retreatRoleRoutes);
 router.use('/role-requests', roleRequestRoutes);
-router.use('/permission-inheritance', permissionInheritanceRoutes);
 router.use('/audit', auditRoutes);
 router.use('/domain-audit', domainAuditRoutes);
 // MCP tokens (specs/mcp-server): ANTES de shirtTypeRoutes (blanket gate).

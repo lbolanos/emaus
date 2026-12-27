@@ -155,111 +155,12 @@ Get user permissions for a specific retreat.
 	"data": {
 		"permissions": ["retreat:read", "retreat:update", "participant:create", "participant:read"],
 		"roles": ["retreat_admin"],
-		"inheritedPermissions": ["audit:read"],
-		"delegatedPermissions": ["participant:manage"]
+		"inheritedPermissions": ["audit:read"]
 	}
 }
 ```
 
 **Required Permissions:** `retreat:read` and same retreat access
-
----
-
-## Permission Delegation
-
-### POST /permission-delegations
-
-Delegate permissions from one user to another.
-
-**Request Body:**
-
-```json
-{
-	"fromUserId": "uuid",
-	"toUserId": "uuid",
-	"retreatId": "uuid",
-	"permissions": ["participant:create", "participant:update"],
-	"expiresAt": "2024-12-31T23:59:59Z"
-}
-```
-
-**Response:**
-
-```json
-{
-	"success": true,
-	"data": {
-		"id": "delegation-uuid",
-		"fromUserId": "user-1-uuid",
-		"toUserId": "user-2-uuid",
-		"retreatId": "retreat-uuid",
-		"permissions": ["participant:create", "participant:update"],
-		"status": "active",
-		"createdAt": "2024-01-01T00:00:00Z",
-		"expiresAt": "2024-12-31T23:59:59Z"
-	}
-}
-```
-
-**Required Permissions:** `permission:delegate`
-
----
-
-### GET /permission-delegations/:retreatId
-
-List active permission delegations for a retreat.
-
-**Request Parameters:**
-
-- `retreatId` (path): Retreat UUID
-
-**Response:**
-
-```json
-{
-	"success": true,
-	"data": {
-		"delegations": [
-			{
-				"id": "delegation-uuid",
-				"fromUser": {
-					"id": "user-1-uuid",
-					"displayName": "Jane Doe"
-				},
-				"toUser": {
-					"id": "user-2-uuid",
-					"displayName": "John Smith"
-				},
-				"permissions": ["participant:create", "participant:update"],
-				"expiresAt": "2024-12-31T23:59:59Z"
-			}
-		]
-	}
-}
-```
-
-**Required Permissions:** `permission:read`
-
----
-
-### DELETE /permission-delegations/:delegationId
-
-Revoke a permission delegation.
-
-**Request Parameters:**
-
-- `delegationId` (path): Delegation UUID
-
-**Response:**
-
-```json
-{
-	"success": true,
-	"message": "Permission delegation revoked successfully"
-}
-```
-
-**Required Permissions:** `permission:delegate` or delegation owner
 
 ---
 
@@ -379,12 +280,10 @@ Get audit statistics for a retreat.
 		"actionsByType": {
 			"role_assigned": 45,
 			"role_removed": 12,
-			"permission_delegated": 8,
 			"permission_revoked": 3
 		},
 		"actionsByResource": {
-			"user_retreat": 68,
-			"permission_delegation": 11
+			"user_retreat": 68
 		},
 		"topUsers": [
 			{
@@ -591,7 +490,6 @@ Clear all caches.
 | `USER_NOT_FOUND`          | User not found                    |
 | `ROLE_NOT_FOUND`          | Role not found                    |
 | `INVALID_ROLE_ASSIGNMENT` | Invalid role assignment           |
-| `DELEGATION_EXPIRED`      | Permission delegation has expired |
 | `CACHE_ERROR`             | Cache operation failed            |
 
 ## HTTP Status Codes
