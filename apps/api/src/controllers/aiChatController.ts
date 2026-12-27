@@ -16,7 +16,9 @@ export const streamChat = async (req: Request, res: Response, next: NextFunction
 		const userId = (req as any).user?.id;
 		const result = await createChatStream(messages, userId, retreatId, communityId);
 
-		result.pipeUIMessageStreamToResponse(res);
+		// Rejects when the provider drops the connection half way. Unawaited, that is an
+		// unhandled rejection and Node kills the API for everyone.
+		await result.pipeUIMessageStreamToResponse(res);
 	} catch (error) {
 		if (res.headersSent) {
 			res.end();
