@@ -9,7 +9,7 @@ const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
  * `req.path`. Comparing `req.path` alone against these full paths never
  * matched, so the rotation never ran.
  */
-const HIGH_VALUE_OPERATIONS = ['/api/retreat-roles', '/api/permission-overrides', '/api/user-management'];
+const HIGH_VALUE_OPERATIONS = ['/api/retreat-roles', '/api/user-management'];
 
 function generateCsrfToken(): string {
 	return crypto.randomBytes(32).toString('hex');

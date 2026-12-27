@@ -737,65 +737,6 @@ export const getUserRoleRequests = async () => {
   return response.data;
 };
 
-// Permission Override API functions
-export const setPermissionOverrides = async (
-  retreatId: string,
-  userId: string,
-  data: {
-    overrides: Array<{
-      resource: string;
-      operation: string;
-      granted: boolean;
-      reason?: string;
-      expiresAt?: Date;
-    }>;
-    reason?: string;
-  },
-) => {
-  const response = await api.post(
-    `/permission-overrides/retreats/${retreatId}/users/${userId}/overrides`,
-    data,
-  );
-  return response.data;
-};
-
-export const getPermissionOverrides = async (
-  retreatId: string,
-  userId: string,
-) => {
-  const response = await api.get(
-    `/permission-overrides/retreats/${retreatId}/users/${userId}/overrides`,
-  );
-  return response.data;
-};
-
-export const clearPermissionOverrides = async (
-  retreatId: string,
-  userId: string,
-) => {
-  const response = await api.delete(
-    `/permission-overrides/retreats/${retreatId}/users/${userId}/overrides`,
-  );
-  return response.data;
-};
-
-export const getRetreatPermissionOverrides = async (retreatId: string) => {
-  const response = await api.get(
-    `/permission-overrides/retreats/${retreatId}/overrides`,
-  );
-  return response.data;
-};
-
-export const getUserEffectivePermissions = async (
-  retreatId: string,
-  userId: string,
-) => {
-  const response = await api.get(
-    `/permission-overrides/retreats/${retreatId}/users/${userId}/effective-permissions`,
-  );
-  return response.data;
-};
-
 // RBAC Management API functions
 export const getRetreatUsersWithFilters = async (
   retreatId: string,

@@ -595,7 +595,7 @@ export const deleteRetreat = async (
 		}
 
 		// 5) Tablas legacy no mapeadas como entidad TypeORM (config.ts las excluye).
-		for (const table of ['permission_overrides', 'role_requests']) {
+		for (const table of ['role_requests']) {
 			try {
 				await manager.query(`DELETE FROM ${table} WHERE retreatId = ?`, [retreatId]);
 			} catch (err) {

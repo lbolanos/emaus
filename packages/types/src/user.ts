@@ -108,26 +108,6 @@ export const UpdateRoleRequestSchema = z.object({
 	}),
 });
 
-// Permission Override types
-export const PermissionOverrideSchema = z.object({
-	resource: z.string(),
-	operation: z.string(),
-	granted: z.boolean(),
-	reason: z.string().optional(),
-	expiresAt: z.date().optional(),
-});
-
-export const CreatePermissionOverrideSchema = z.object({
-	body: z.object({
-		overrides: z.array(PermissionOverrideSchema),
-		reason: z.string().optional(),
-	}),
-	params: z.object({
-		retreatId: z.guid(),
-		userId: z.guid(),
-	}),
-});
-
 // PUT /social/profile — partial update of the signed-in user's social profile.
 // Permissive on purpose: this endpoint historically accepted any body, so the
 // bounds only guard against nonsense — they must not break the profile page's
@@ -160,6 +140,4 @@ export type UserProfile = z.infer<typeof UserProfileSchema>;
 export type RoleRequest = z.infer<typeof RoleRequestSchema>;
 export type CreateRoleRequest = z.infer<typeof CreateRoleRequestSchema.shape.body>;
 export type UpdateRoleRequest = z.infer<typeof UpdateRoleRequestSchema.shape.body>;
-export type PermissionOverride = z.infer<typeof PermissionOverrideSchema>;
-export type CreatePermissionOverride = z.infer<typeof CreatePermissionOverrideSchema.shape.body>;
 export type UpdateSocialProfile = z.infer<typeof UpdateSocialProfileSchema.shape.body>;

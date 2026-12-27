@@ -127,7 +127,6 @@ vi.mock('@repo/ui', () => ({
 		props: ['value'],
 	},
 	Textarea: { template: '<textarea class="textarea-mock"></textarea>', props: ['modelValue'] },
-	Switch: { template: '<div class="switch-mock"></div>', props: ['checked'] },
 	Avatar: { template: '<div class="avatar-mock"><slot /></div>' },
 	AvatarImage: { template: '<img class="avatar-image-mock" />', props: ['src'] },
 	AvatarFallback: { template: '<span class="avatar-fallback-mock"><slot /></span>' },
@@ -158,9 +157,7 @@ vi.mock('lucide-vue-next', () => ({
 	X: { template: '<svg data-icon="X" />' },
 	Clock: { template: '<svg data-icon="Clock" />' },
 	Shield: { template: '<svg data-icon="Shield" />' },
-	Settings: { template: '<svg data-icon="Settings" />' },
 	UserMinus: { template: '<svg data-icon="UserMinus" />' },
-	Plus: { template: '<svg data-icon="Plus" />' },
 	Search: { template: '<svg data-icon="Search" />' },
 	Calendar: { template: '<svg data-icon="Calendar" />' },
 	Mail: { template: '<svg data-icon="Mail" />' },
@@ -273,6 +270,28 @@ describe('RetreatRoleManagementView - Quick Assign Dialog', () => {
 		it('should have ShieldPlus icon on the button', () => {
 			const icon = wrapper.find('[data-icon="ShieldPlus"]');
 			expect(icon.exists()).toBe(true);
+		});
+	});
+
+	describe('Actions on each person', () => {
+		it('offers only removing them: access comes from the role alone', async () => {
+			const person = (id: string, displayName: string) => ({
+				user: { id, displayName, email: `${id}@example.com` },
+				role: { id: 1, name: 'logistics', description: '' },
+				inviter: null,
+				status: 'active',
+				invitedAt: '2026-01-01',
+				expiresAt: null,
+			});
+			wrapper.vm.retreatUsers = [person('user-1', 'Juan Pérez'), person('current-user-id', 'Yo')];
+			await nextTick();
+
+			const rowButtons = wrapper
+				.findAll('button')
+				.filter((b) => b.text() === '' && b.find('[data-icon]').exists());
+			// One button for the other person, none for the signed-in user
+			expect(rowButtons.map((b) => b.find('[data-icon]').attributes('data-icon'))).toEqual(['UserMinus']);
+			expect(wrapper.text()).not.toMatch(/permisos personalizados/i);
 		});
 	});
 

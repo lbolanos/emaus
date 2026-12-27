@@ -143,7 +143,6 @@ describe('the token is not a session', () => {
 			'/api/user-management',
 			'/api/retreat-roles',
 			'/api/role-requests',
-			'/api/permission-overrides',
 			'/api/invitations',
 			'/api/audit',
 			'/api/domain-audit',

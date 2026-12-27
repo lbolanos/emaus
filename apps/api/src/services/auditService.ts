@@ -4,7 +4,6 @@ import { User } from '../entities/user.entity';
 import { Retreat } from '../entities/retreat.entity';
 import { UserRetreat } from '../entities/userRetreat.entity';
 import { RoleRequest } from '../entities/roleRequest.entity';
-import { PermissionOverride } from '../entities/permissionOverride.entity';
 import { AppDataSource } from '../data-source';
 
 export interface AuditLogOptions {

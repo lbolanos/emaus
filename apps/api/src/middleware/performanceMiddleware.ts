@@ -118,7 +118,7 @@ export class PerformanceMiddleware {
 				}
 
 				// If changing user roles, invalidate broader caches
-				if (req.path.includes('/retreat-roles') || req.path.includes('/permission-overrides')) {
+				if (req.path.includes('/retreat-roles')) {
 					if (req.params.userId) {
 						performanceOptimizationService.invalidateUserPermissionCache(req.params.userId);
 						performanceOptimizationService.invalidateUserRetreatCache(req.params.userId);
