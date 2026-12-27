@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 // Coacciona "" -> null para tolerar `<select>`/inputs vacíos del modal.
 const nullableParticipantIdSchema = z.preprocess(
@@ -40,11 +41,13 @@ export const CreatePreRetreatTaskTemplateSetSchema = z.object({
 	body: PreRetreatTaskTemplateSetSchema.omit({ id: true, createdAt: true, updatedAt: true }),
 });
 export const UpdatePreRetreatTaskTemplateSetSchema = z.object({
-	body: PreRetreatTaskTemplateSetSchema.omit({
-		id: true,
-		createdAt: true,
-		updatedAt: true,
-	}).partial(),
+	body: partialForUpdate(
+		PreRetreatTaskTemplateSetSchema.omit({
+			id: true,
+			createdAt: true,
+			updatedAt: true,
+		}),
+	),
 	params: z.object({ id: idSchema }),
 });
 
@@ -77,7 +80,9 @@ export const CreatePreRetreatTaskTemplateSchema = z.object({
 	body: preRetreatTaskTemplateBase.omit({ id: true, createdAt: true, updatedAt: true }),
 });
 export const UpdatePreRetreatTaskTemplateSchema = z.object({
-	body: preRetreatTaskTemplateBase.omit({ id: true, createdAt: true, updatedAt: true }).partial(),
+	body: partialForUpdate(
+		preRetreatTaskTemplateBase.omit({ id: true, createdAt: true, updatedAt: true }),
+	),
 	params: z.object({ id: idSchema }),
 });
 
@@ -138,7 +143,7 @@ export const CreateRetreatPreRetreatTaskSchema = z.object({
 });
 
 export const UpdateRetreatPreRetreatTaskSchema = z.object({
-	body: retreatPreRetreatTaskBase.omit({ id: true, retreatId: true }).partial(),
+	body: partialForUpdate(retreatPreRetreatTaskBase.omit({ id: true, retreatId: true })),
 	params: z.object({ id: idSchema }),
 });
 
@@ -150,7 +155,7 @@ export const SetPreRetreatTaskStatusSchema = z.object({
 export const MaterializePreRetreatTasksSchema = z.object({
 	body: z.object({
 		templateSetId: idSchema.optional(),
-		clearExisting: z.boolean().default(false).optional(),
+		clearExisting: z.boolean().optional(),
 		// Opcional: por defecto el server usa retreat.startDate.
 		baseDate: z
 			.string()

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export enum ServiceTeamType {
 	COCINA = 'cocina',
@@ -37,7 +37,7 @@ export type ServiceTeamMember = z.infer<typeof serviceTeamMemberSchema>;
 export const serviceTeamSchema = z.object({
 	id: idSchema,
 	name: z.string(),
-	teamType: z.nativeEnum(ServiceTeamType),
+	teamType: z.enum(ServiceTeamType),
 	description: z.string().nullable().optional(),
 	instructions: z.string().nullable().optional(),
 	retreatId: idSchema,
@@ -53,7 +53,7 @@ export type ServiceTeam = z.infer<typeof serviceTeamSchema>;
 
 export const createServiceTeamSchema = z.object({
 	name: z.string(),
-	teamType: z.nativeEnum(ServiceTeamType),
+	teamType: z.enum(ServiceTeamType),
 	description: z.string().optional(),
 	instructions: z.string().optional(),
 	retreatId: idSchema,
@@ -65,7 +65,7 @@ export type CreateServiceTeam = z.infer<typeof createServiceTeamSchema>;
 
 export const updateServiceTeamSchema = z.object({
 	name: z.string().optional(),
-	teamType: z.nativeEnum(ServiceTeamType).optional(),
+	teamType: z.enum(ServiceTeamType).optional(),
 	description: z.string().nullable().optional(),
 	instructions: z.string().nullable().optional(),
 	leaderId: idSchema.nullable().optional(),

@@ -18,7 +18,7 @@ const schema = z
 		email: z.string().email('Invalid email address').min(1, 'Email is required'),
 		sacraments: z.array(z.string()).min(1, 'At least one sacrament must be selected'),
 		acceptedPrivacyNotice: z.literal(true, {
-			errorMap: () => ({ message: 'Debes aceptar el aviso de privacidad' }),
+			error: 'Debes aceptar el aviso de privacidad',
 		}),
 		cellPhone: z.string().optional(),
 	})
@@ -30,7 +30,7 @@ const schema = z
 const messagesFor = (data: Record<string, unknown>) => {
 	const result = schema.safeParse(data)
 	if (result.success) throw new Error('expected a failure')
-	return Object.fromEntries(result.error.errors.map((e) => [e.path.join('.'), localizeRegistrationIssue(e, tEs)]))
+	return Object.fromEntries(result.error.issues.map((e) => [e.path.join('.'), localizeRegistrationIssue(e, tEs, data)]))
 }
 
 describe('localizeRegistrationIssue', () => {
@@ -56,6 +56,11 @@ describe('localizeRegistrationIssue', () => {
 		expect(messages.phoneNumbers).toBe('Escribe al menos un teléfono (celular, casa o trabajo).')
 	})
 
+	it('tells an untouched list (nothing or null) from a value that is not on it', () => {
+		expect(messagesFor({ maritalStatus: null }).maritalStatus).toBe('Este campo es obligatorio.')
+		expect(messagesFor({ maritalStatus: 'X' }).maritalStatus).toBe('Elige una opción.')
+	})
+
 	it('names the problem when the value is there but wrong, and keeps Spanish schema messages', () => {
 		const messages = messagesFor({ maritalStatus: 'X', email: 'no-es-correo' })
 		expect(messages.maritalStatus).toBe('Elige una opción.')
@@ -69,8 +74,9 @@ describe('localizeRegistrationIssue', () => {
 	])('every key it uses exists in %s.json', (_locale, messages) => {
 		const used: string[] = []
 		const record = (key: string) => (used.push(key), lookup(messages)(key))
-		const result = schema.safeParse({ birthDate: new Date(), email: 'x', sacraments: [], maritalStatus: 'X' })
-		if (!result.success) result.error.errors.forEach((e) => localizeRegistrationIssue(e, record))
+		const data = { birthDate: new Date(), email: 'x', sacraments: [], maritalStatus: 'X' }
+		const result = schema.safeParse(data)
+		if (!result.success) result.error.issues.forEach((e) => localizeRegistrationIssue(e, record, data))
 		for (const name of ['medicationDetails', 'medicationSchedule', 'dietaryDetails', 'phoneRequired'])
 			used.push(`serverRegistration.validation.${name}`)
 		for (const key of used) expect(lookup(messages)(key), key).not.toMatch(/^MISSING:/)

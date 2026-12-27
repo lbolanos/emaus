@@ -205,7 +205,7 @@ const addPhoneIssues = (fields: string[], data: Record<string, any>, ctx: z.Refi
 		const result = validatePhoneForCountry(data[field], retreatCountry.value)
 		if (!result.valid) {
 			ctx.addIssue({
-				code: z.ZodIssueCode.custom,
+				code: 'custom',
 				path: [field],
 				message: phoneValidationMessage(result)!,
 			})
@@ -219,11 +219,11 @@ const personalSchema = z
 		lastName: z.string().min(1, 'Last Name is required'),
 		nickname: z.string().min(1, 'Nickname is required'),
 		birthDate: z.string().min(1, 'Birth Date is required'),
-		maritalStatus: z.enum(['S', 'C', 'D', 'V', 'O']),
+		maritalStatus: z.enum(['S', 'C', 'D', 'V', 'O'], { error: 'Marital Status is required' }),
 		email: requiredEmailField(z.string().email('Invalid email address').min(1, 'Email is required')),
 		occupation: z.string().min(1, 'Occupation is required'),
 		acceptedPrivacyNotice: z.literal(true, {
-			errorMap: () => ({ message: 'Debes aceptar el aviso de privacidad' }),
+			error: 'Debes aceptar el aviso de privacidad',
 		}),
 	})
 	.passthrough()
@@ -247,11 +247,11 @@ const addressSchema = z.object({
 
 const healthSchema = z
 	.object({
-		snores: z.boolean({ required_error: 'This field is required' }),
-		hasMedication: z.boolean({ required_error: 'This field is required' }),
+		snores: z.boolean({ error: 'This field is required' }),
+		hasMedication: z.boolean({ error: 'This field is required' }),
 		medicationDetails: z.string().optional(),
 		medicationSchedule: z.string().optional(),
-		hasDietaryRestrictions: z.boolean({ required_error: 'This field is required' }),
+		hasDietaryRestrictions: z.boolean({ error: 'This field is required' }),
 		dietaryRestrictionsDetails: z.string().optional(),
 		hasDisability: z.boolean().optional(),
 		disabilitySupport: z.string().optional(),
@@ -320,7 +320,7 @@ const clearErrors = () => {
 
 const applyZodErrors = (error: z.ZodError) => {
 	const messages: string[] = []
-	error.errors.forEach((e) => {
+	error.issues.forEach((e) => {
 		const path = e.path.join('.')
 		formErrors[path] = e.message
 		messages.push(`${path} - ${e.message}`)

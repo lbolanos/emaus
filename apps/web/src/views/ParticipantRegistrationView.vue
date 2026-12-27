@@ -3,7 +3,7 @@ import { computed, ref, watch, reactive, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useToast } from '@repo/ui'
-import { z, type ZodIssue } from 'zod'
+import { z } from 'zod'
 import { participantSchema, Participant, validatePhoneForCountry, phoneValidationMessage, normalizeEmail } from '@repo/types'
 import { useParticipantStore } from '@/stores/participantStore'
 import { getApiUrl } from '@/config/runtimeConfig'
@@ -90,7 +90,7 @@ const addPhoneIssues = (fields: string[], data: Record<string, any>, ctx: z.Refi
   for (const field of fields) {
     const result = validatePhoneForCountry(data[field], retreatCountry.value)
     if (!result.valid) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: phoneValidationMessage(result)! })
+      ctx.addIssue({ code: 'custom', path: [field], message: phoneValidationMessage(result)! })
     }
   }
 }
@@ -317,7 +317,7 @@ const step1Schema = z.object({
   email: requiredEmailField(z.string().email('Invalid email address').min(1, 'Email is required')),
   occupation: z.string().min(1, 'Occupation is required'),
   acceptedPrivacyNotice: z.literal(true, {
-    errorMap: () => ({ message: 'Debes aceptar el aviso de privacidad' }),
+    error: 'Debes aceptar el aviso de privacidad',
   }),
 }).refine(data => data.cellPhone || data.workPhone || data.homePhone, {
   message: 'At least one phone number (Cell, Work, or Home) is required.',
@@ -341,11 +341,11 @@ const sacramentsField = isServerType.value
   : z.array(z.enum(['baptism', 'communion', 'confirmation', 'marriage', 'none'])).min(1, 'At least one sacrament must be selected')
 
 const step3Schema = z.object({
-  snores: z.boolean({ required_error: 'This field is required' }),
-  hasMedication: z.boolean({ required_error: 'This field is required' }),
+  snores: z.boolean({ error: 'This field is required' }),
+  hasMedication: z.boolean({ error: 'This field is required' }),
   medicationDetails: z.string().optional(),
   medicationSchedule: z.string().optional(),
-  hasDietaryRestrictions: z.boolean({ required_error: 'This field is required' }),
+  hasDietaryRestrictions: z.boolean({ error: 'This field is required' }),
   dietaryRestrictionsDetails: z.string().optional(),
   hasDisability: z.boolean().optional(),
   disabilitySupport: z.string().optional(),
@@ -440,7 +440,7 @@ const step4WalkerSchema = z.object({
 })
 
 const step5WalkerSchema = z.object({
-  tshirtSize: z.string({ required_error: 'T-shirt size is required' }).min(1, 'T-shirt size is required'),
+  tshirtSize: z.string({ error: 'T-shirt size is required' }).min(1, 'T-shirt size is required'),
   invitedBy: z.string().optional(),
   isInvitedByEmausMember: z.boolean().optional(),
   inviterHomePhone: z.string().optional(),
@@ -484,10 +484,10 @@ const validateStep = (step: number) => {
 
   const result = schema.safeParse(formData.value)
   if (!result.success) {
-    result.error.errors.forEach((e: ZodIssue) => {
-      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t)
+    result.error.issues.forEach((e: z.core.$ZodIssue) => {
+      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t, formData.value)
     })
-    console.error(`Validation errors in step ${step}:`, result.error.errors)
+    console.error(`Validation errors in step ${step}:`, result.error.issues)
     // The fields are marked in red with their own message; the toast only says
     // where to look (it used to list raw field keys and English messages).
     toast({
@@ -1023,10 +1023,10 @@ const submitRegistration = async () => {
 
   const zodResult = finalSchema.safeParse(formData.value)
   if (!zodResult.success) {
-    zodResult.error.errors.forEach((e) => {
-      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t)
+    zodResult.error.issues.forEach((e) => {
+      formErrors[e.path.join('.')] = localizeRegistrationIssue(e, t, formData.value)
     })
-    console.error('Validation Error:', zodResult.error.errors)
+    console.error('Validation Error:', zodResult.error.issues)
     toast({
       title: t('serverRegistration.toasts.validationTitle'),
       description: t('serverRegistration.toasts.reviewAllSteps'),

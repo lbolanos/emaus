@@ -63,6 +63,8 @@ describe('an oversized body over HTTP', () => {
 		app.use(express.json({ limit: '5mb' }));
 		app.use(bodyValueLimit);
 		app.post('/list', validateRequest(schema), handler);
+		const unbounded = z.object({ body: z.object({ list: z.array(z.string()) }) });
+		app.post('/unbounded', validateRequest(unbounded), handler);
 		app.use(errorHandler);
 		server = await listenForTests(app);
 	});
@@ -80,9 +82,18 @@ describe('an oversized body over HTTP', () => {
 	});
 
 	it('reports a bounded number of errors for an invalid body below the limit', async () => {
-		const res = await request(server).post('/list').send({ list: items(MAX_BODY_VALUES - 1) });
+		const list = items(MAX_BODY_VALUES - 1);
+		const res = await request(server).post('/unbounded').send({ list });
 		expect(res.status).toBe(400);
 		expect(res.body.errors).toHaveLength(MAX_REPORTED_ERRORS);
+	});
+
+	// GHSA-mrhx-c7xc-m3w5: zod 3 validated every item of a list that was already too long.
+	it('stops at the size of a list that is over its own limit', async () => {
+		const list = items(MAX_BODY_VALUES - 1);
+		const res = await request(server).post('/list').send({ list });
+		expect(res.status).toBe(400);
+		expect(res.body.errors).toEqual([expect.objectContaining({ code: 'too_big', path: ['body', 'list'] })]);
 	});
 
 	it('still accepts a valid body', async () => {

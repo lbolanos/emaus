@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export const followUpStatus = z.enum(['pending', 'contacted', 'confirmed', 'no_answer', 'declined']);
 export type FollowUpStatus = z.infer<typeof followUpStatus>;
@@ -154,6 +154,6 @@ export const timelineEventSchema = z.object({
 	contactKey: z.string().nullish(),
 	contactName: z.string().nullish(),
 	actorName: z.string().nullish(),
-	meta: z.record(z.unknown()).nullish(),
+	meta: z.record(z.string(), z.unknown()).nullish(),
 });
 export type TimelineEvent = z.infer<typeof timelineEventSchema>;

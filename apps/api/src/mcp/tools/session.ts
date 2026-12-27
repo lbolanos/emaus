@@ -1,4 +1,4 @@
-import { z } from 'zod4';
+import { z } from 'zod';
 import { defineTool, registerTool } from '../toolRegistry';
 
 export const whoami = defineTool({

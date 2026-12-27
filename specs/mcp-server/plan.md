@@ -22,7 +22,7 @@ nginx ── /api ──► API Express 4 (apps/api), un solo proceso
 ```
 
 Regla de arquitectura: los archivos bajo `apps/api/src/mcp/tools/` **solo** importan de
-`../toolRegistry`, `../apiClient`, `zod4` y funciones puras de `@repo/utils`. Nunca de
+`../toolRegistry`, `../apiClient`, `zod` y funciones puras de `@repo/utils`. Nunca de
 `services/`, `entities/`, `data-source` ni `middleware/`. `architecture.test.ts` lo exige.
 
 D2, la decisión de la que sale todo: las tools no hablan con la base, llaman al REST que usa la
@@ -37,7 +37,7 @@ En `apps/api/package.json`:
 | --- | --- | --- |
 | `@modelcontextprotocol/server` | `2.5.0` (exacta) | servidor MCP |
 | `@modelcontextprotocol/node` | `2.1.2` (exacta) | adaptador a `req`/`res` de Node |
-| `zod4` | `npm:zod@^4.3.6` (alias) | esquemas de las tools; el zod 3 del repo no sirve (`research.md` §10) |
+| `zod` | `^4.6.7` | esquemas de las tools; hasta el 2026-12-26 era el alias `zod4`, porque el resto del repo usaba zod 3 (`research.md` §10) |
 
 Los tres van a `rollupOptions.external` en `apps/api/vite.config.ts`. No se instala
 `@modelcontextprotocol/express`: el middleware bearer es propio (§3).
@@ -179,7 +179,7 @@ GET responde 405 y los clientes de la era anterior reciben `text/event-stream`: 
 
 ### 4.2 `toolRegistry.ts`
 
-`ToolDef` = `{ name (snake_case, único), description (español), input (zod4, cada campo con
+`ToolDef` = `{ name (snake_case, único), description (español), input (zod, cada campo con
 `.describe()`), permission (el del guard de la ruta REST), write, handler }`. Las tools se
 inscriben al importar su módulo: `tools/index.ts` es el único punto de entrada y
 `catalog.test.ts` compara lo registrado contra los `name:` de los archivos en disco.

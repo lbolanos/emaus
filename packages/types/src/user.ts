@@ -71,9 +71,9 @@ export const UserProfileSchema = z.object({
 
 // Role Request types
 export const RoleRequestSchema = z.object({
-	id: z.string().uuid(),
-	userId: z.string().uuid(),
-	retreatId: z.string().uuid(),
+	id: z.guid(),
+	userId: z.guid(),
+	retreatId: z.guid(),
 	requestedRoleId: z.number(),
 	requestedRole: z.string(),
 	message: z.string().optional(),
@@ -81,8 +81,8 @@ export const RoleRequestSchema = z.object({
 	requestedAt: z.date(),
 	approvedAt: z.date().nullable().optional(),
 	rejectedAt: z.date().nullable().optional(),
-	approvedBy: z.string().uuid().nullable().optional(),
-	rejectedBy: z.string().uuid().nullable().optional(),
+	approvedBy: z.guid().nullable().optional(),
+	rejectedBy: z.guid().nullable().optional(),
 	rejectionReason: z.string().optional(),
 });
 
@@ -104,7 +104,7 @@ export const UpdateRoleRequestSchema = z.object({
 		rejectionReason: z.string().optional(),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -123,8 +123,8 @@ export const CreatePermissionOverrideSchema = z.object({
 		reason: z.string().optional(),
 	}),
 	params: z.object({
-		retreatId: z.string().uuid(),
-		userId: z.string().uuid(),
+		retreatId: z.guid(),
+		userId: z.guid(),
 	}),
 });
 

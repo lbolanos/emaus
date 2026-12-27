@@ -1,4 +1,4 @@
-import { z } from 'zod4';
+import { z } from 'zod';
 import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 export const getRetreat = defineTool({

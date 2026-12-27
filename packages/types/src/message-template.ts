@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export const messageTemplateTypes = z.enum([
 	'WALKER_WELCOME',
@@ -161,9 +162,9 @@ export const CreateMessageTemplateSchema = z.object({
 });
 
 export const UpdateMessageTemplateSchema = z.object({
-	body: CreateMessageTemplateSchema.shape.body.partial(),
+	body: partialForUpdate(CreateMessageTemplateSchema.shape.body),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -186,15 +187,15 @@ export const CreateGlobalMessageTemplateSchema = z.object({
 });
 
 export const UpdateGlobalMessageTemplateSchema = z.object({
-	body: CreateGlobalMessageTemplateSchema.shape.body.partial(),
+	body: partialForUpdate(CreateGlobalMessageTemplateSchema.shape.body),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
 export const ImportTemplateToCommunitySchema = z.object({
 	body: z.object({
-		communityId: z.string().uuid(),
+		communityId: z.guid(),
 	}),
 });
 

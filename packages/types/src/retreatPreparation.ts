@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (YYYY-MM-DD)');
 const timeOnly = z.string().regex(/^\d{2}:\d{2}$/, 'Hora inválida (HH:MM)');
 
@@ -83,7 +84,7 @@ export const CreateRetreatPreparationSchema = z.object({
 export type CreateRetreatPreparation = z.infer<typeof CreateRetreatPreparationSchema>;
 
 export const UpdateRetreatPreparationSchema = z.object({
-	body: preparationWriteBase.partial(),
+	body: partialForUpdate(preparationWriteBase),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateRetreatPreparation = z.infer<typeof UpdateRetreatPreparationSchema>;
@@ -93,11 +94,11 @@ export const GenerateRetreatPreparationsSchema = z.object({
 		weeks: z.number().int().min(1).max(12),
 		firstDate: dateOnly,
 		time: timeOnly,
-		clearExisting: z.boolean().default(false).optional(),
+		clearExisting: z.boolean().optional(),
 		// Adjunta a cada semana las plantillas markdown por defecto (serie IX).
-		includeDefaultDocs: z.boolean().default(true).optional(),
+		includeDefaultDocs: z.boolean().optional(),
 		// Adjunta además el .docx original de cada semana (descarga opcional).
-		includeOriginalDocx: z.boolean().default(false).optional(),
+		includeOriginalDocx: z.boolean().optional(),
 	}),
 	params: z.object({ retreatId: idSchema }),
 });
@@ -107,7 +108,7 @@ export const ResyncRetreatPreparationDocsSchema = z.object({
 	body: z.object({
 		// Borra el .docx de fábrica tras crear la plantilla. Por defecto se
 		// conserva, como descarga opcional junto al markdown.
-		removeLegacy: z.boolean().default(false).optional(),
+		removeLegacy: z.boolean().optional(),
 	}),
 	params: z.object({ retreatId: idSchema }),
 });

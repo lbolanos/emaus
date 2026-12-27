@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 // Id de una Responsabilidad del retiro. Acepta uuid (uuidv4, creadas por el
 // servicio) y hex de 32 chars sin guiones (las creadas por migraciones batch con
@@ -10,7 +11,7 @@ const idSchema = z.string().uuid();
 const responsabilityIdSchema = z.preprocess(
 	(v) => (v === '' ? null : v),
 	z
-		.union([z.string().uuid(), z.string().regex(/^[0-9a-f]{32}$/i)])
+		.union([z.guid(), z.string().regex(/^[0-9a-f]{32}$/i)])
 		.nullable()
 		.optional(),
 );
@@ -64,7 +65,9 @@ export const CreateScheduleTemplateSetSchema = z.object({
 	body: ScheduleTemplateSetSchema.omit({ id: true, createdAt: true, updatedAt: true }),
 });
 export const UpdateScheduleTemplateSetSchema = z.object({
-	body: ScheduleTemplateSetSchema.omit({ id: true, createdAt: true, updatedAt: true }).partial(),
+	body: partialForUpdate(
+		ScheduleTemplateSetSchema.omit({ id: true, createdAt: true, updatedAt: true }),
+	),
 	params: z.object({ id: idSchema }),
 });
 
@@ -131,12 +134,14 @@ export const CreateScheduleTemplateSchema = z.object({
 	}),
 });
 export const UpdateScheduleTemplateSchema = z.object({
-	body: ScheduleTemplateSchema.omit({
-		id: true,
-		createdAt: true,
-		updatedAt: true,
-		attachments: true,
-	}).partial(),
+	body: partialForUpdate(
+		ScheduleTemplateSchema.omit({
+			id: true,
+			createdAt: true,
+			updatedAt: true,
+			attachments: true,
+		}),
+	),
 	params: z.object({ id: idSchema }),
 });
 
@@ -207,15 +212,15 @@ export const CreateRetreatScheduleItemSchema = z.object({
 });
 
 export const UpdateRetreatScheduleItemSchema = z.object({
-	body: RetreatScheduleItemSchema.omit({
-		id: true,
-		retreatId: true,
-		...RETREAT_ITEM_READONLY,
-	})
-		.partial()
-		.extend({
-			responsableParticipantIds: z.array(idSchema).optional(),
+	body: partialForUpdate(
+		RetreatScheduleItemSchema.omit({
+			id: true,
+			retreatId: true,
+			...RETREAT_ITEM_READONLY,
 		}),
+	).extend({
+		responsableParticipantIds: z.array(idSchema).optional(),
+	}),
 	params: z.object({ id: idSchema }),
 });
 
@@ -223,7 +228,7 @@ export const MaterializeScheduleSchema = z.object({
 	body: z.object({
 		baseDate: z.coerce.date(),
 		templateSetId: idSchema.optional(),
-		clearExisting: z.boolean().default(false).optional(),
+		clearExisting: z.boolean().optional(),
 	}),
 	params: z.object({ retreatId: idSchema }),
 });
@@ -231,7 +236,7 @@ export const MaterializeScheduleSchema = z.object({
 export const ShiftScheduleSchema = z.object({
 	body: z.object({
 		minutesDelta: z.number().int(),
-		propagate: z.boolean().default(true).optional(),
+		propagate: z.boolean().optional(),
 	}),
 	params: z.object({ id: idSchema }),
 });

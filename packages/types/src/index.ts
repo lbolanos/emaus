@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 import { httpUrlSchema, optionalHttpUrlSchema } from './url';
 import { normalizeEmail } from './text';
 import {
@@ -11,7 +12,7 @@ import {
 } from './flyer';
 
 // Base UUID schema for reuse
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 // Correos capturados en formularios: el autocompletado del celular pega espacios
 // y caracteres invisibles que hacen fallar `.email()` con el correo viéndose
@@ -158,16 +159,16 @@ export const flyerOptionsSchema = z.object({
 	/** Palette applied to every block, and the wash over the background image. */
 	theme: flyerThemeSchema.optional(),
 	/** Per-block overrides on top of the theme. Zod validates the keys against the enum. */
-	blockStyles: z.record(flyerBlockIdSchema, flyerBlockStyleSchema).optional(),
+	blockStyles: z.partialRecord(flyerBlockIdSchema, flyerBlockStyleSchema).optional(),
 	/** Texts left off the flyer entirely, as opposed to just not customised. */
 	hiddenTexts: z.array(flyerTextKeySchema).max(30).optional(),
 
 	titleOverride: z.string().max(FLYER_TEXT_MAX).optional(),
 	subtitleOverride: z.string().max(FLYER_TEXT_MAX).optional(),
-	cssStyles: z.record(z.string().max(FLYER_TEXT_MAX)).optional(),
+	cssStyles: z.record(z.string(), z.string().max(FLYER_TEXT_MAX)).optional(),
 	// Legacy, read-only: superseded by showQrCodesLocation/Registration below, and by
 	// blocks[].visible in v2. Kept so v1 rows keep parsing.
-	showQrCodes: z.boolean().default(true).optional(),
+	showQrCodes: z.boolean().optional(),
 	showQrCodesLocation: z.boolean().default(true),
 	showQrCodesRegistration: z.boolean().default(true),
 	/** Registration form, not the flyer design. Edited in the retreat modal. */
@@ -226,7 +227,7 @@ export const createFlyerTemplateSchema = z.object({
 		.superRefine((data, ctx) => {
 			if (data.scope === 'community' && !data.communityId) {
 				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
+					code: 'custom',
 					path: ['communityId'],
 					message: 'Elige la comunidad con la que se comparte',
 				});
@@ -237,16 +238,16 @@ export type CreateFlyerTemplate = z.infer<typeof createFlyerTemplateSchema>['bod
 
 /** Scope and community are immutable after creation: re-scoping would change who can see it. */
 export const updateFlyerTemplateSchema = z.object({
-	body: flyerTemplateSchema
-		.omit({
+	body: partialForUpdate(
+		flyerTemplateSchema.omit({
 			id: true,
 			scope: true,
 			communityId: true,
 			createdBy: true,
 			createdAt: true,
 			updatedAt: true,
-		})
-		.partial(),
+		}),
+	),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateFlyerTemplate = z.infer<typeof updateFlyerTemplateSchema>['body'];
@@ -310,7 +311,7 @@ export const createRetreatMemorySongSchema = z.object({
 });
 export type CreateRetreatMemorySong = z.infer<typeof createRetreatMemorySongSchema>;
 
-export const updateRetreatMemorySongSchema = createRetreatMemorySongSchema.partial();
+export const updateRetreatMemorySongSchema = partialForUpdate(createRetreatMemorySongSchema);
 export type UpdateRetreatMemorySong = z.infer<typeof updateRetreatMemorySongSchema>;
 
 // Hora de llegada en formato HH:MM (24h). Los campos son opcionales: el cliente
@@ -407,9 +408,12 @@ export const retreatSchema = z.object({
 	memorySongs: z.array(retreatMemorySongSchema).optional(),
 	notifyParticipant: z.boolean().default(true),
 	notifyInviter: z.boolean().default(true),
-	notifyPalanqueros: z.array(z.number().int().min(1).max(3)).transform(arr => [...new Set(arr)]).optional(),
-	createdBy: z.string().uuid().optional(),
-	santisimoEnabled: z.boolean().default(false).optional(),
+	notifyPalanqueros: z
+		.array(z.number().int().min(1).max(3))
+		.transform((arr) => [...new Set(arr)])
+		.optional(),
+	createdBy: z.guid().optional(),
+	santisimoEnabled: z.boolean().optional(),
 	timezone: z.string().nullable().optional(),
 	closingChurchName: z.string().nullable().optional(),
 	closingChurchAddress: z.string().nullable().optional(),
@@ -460,7 +464,7 @@ export const responsabilitySchema = z.object({
 	id: idSchema,
 	name: z.string(),
 	description: z.string().optional(),
-	responsabilityType: z.nativeEnum(ResponsabilityType).default(ResponsabilityType.OTRO),
+	responsabilityType: z.enum(ResponsabilityType).default(ResponsabilityType.OTRO),
 	isLeadership: z.boolean().default(false),
 	priority: z.number().int().min(0).default(0),
 	isActive: z.boolean().default(true),
@@ -884,7 +888,7 @@ export const logHealthDataExportSchema = z.object({
 		count: z.number().int().min(0),
 		// '' ("no retreat selected") normalizes to undefined — the repo's
 		// anti-empty-string pattern; a bare uuid().optional() would 400 it.
-		retreatId: z.preprocess((v) => (v === '' ? undefined : v), z.string().uuid().optional()),
+		retreatId: z.preprocess((v) => (v === '' ? undefined : v), z.guid().optional()),
 	}),
 });
 
@@ -931,7 +935,7 @@ export const createCoupleParticipantSchema = z.object({
 			retreatId: idSchema,
 			type: z.enum(['walker', 'server']),
 			acceptedPrivacyNotice: z.literal(true, {
-				errorMap: () => ({ message: 'Debes aceptar el aviso de privacidad' }),
+				error: 'Debes aceptar el aviso de privacidad',
 			}),
 			husband: coupleSpouseSchema,
 			wife: coupleSpouseSchema,
@@ -950,21 +954,21 @@ export const createCoupleParticipantSchema = z.object({
 				const s = d[slot];
 				if (!s.emergencyContact1Name) {
 					ctx.addIssue({
-						code: z.ZodIssueCode.custom,
+						code: 'custom',
 						message: 'Emergency contact 1 name is required',
 						path: [slot, 'emergencyContact1Name'],
 					});
 				}
 				if (!s.emergencyContact1Relation) {
 					ctx.addIssue({
-						code: z.ZodIssueCode.custom,
+						code: 'custom',
 						message: 'Emergency contact 1 relation is required',
 						path: [slot, 'emergencyContact1Relation'],
 					});
 				}
 				if (!s.emergencyContact1CellPhone) {
 					ctx.addIssue({
-						code: z.ZodIssueCode.custom,
+						code: 'custom',
 						message: 'Emergency contact 1 cell phone is required',
 						path: [slot, 'emergencyContact1CellPhone'],
 					});
@@ -976,9 +980,9 @@ export type CreateCoupleParticipant = z.infer<typeof createCoupleParticipantSche
 
 
 export const TableSchema = z.object({
-	id: z.string().uuid(),
+	id: z.guid(),
 	name: z.string(),
-	retreatId: z.string().uuid(),
+	retreatId: z.guid(),
 });
 export const createTableSchema = TableSchema.omit({ id: true });
 
@@ -996,7 +1000,7 @@ export const updateParticipantSchema = z.object({
 			}
 			return val;
 		},
-		participantSchema.omit({ retreatId: true, id_on_retreat: true }).partial(),
+		partialForUpdate(participantSchema.omit({ retreatId: true, id_on_retreat: true })),
 	),
 	params: z.object({ id: idSchema }),
 });
@@ -1029,7 +1033,7 @@ export interface QuickPhoneResult {
 // the schema only shapes and trims the payload.
 export const updateParticipantPhonesSchema = z.object({
 	body: quickPhoneFieldsSchema.extend({
-		retreatId: z.string().uuid(),
+		retreatId: z.guid(),
 	}),
 	params: z.object({ id: idSchema }),
 });
@@ -1058,9 +1062,9 @@ export type CreateRetreat = z.infer<typeof createRetreatSchema.shape.body>;
 
 // PUT /retreats/:id — createdBy must not be reassignable via an update request.
 export const updateRetreatSchema = z.object({
-	body: retreatSchema
-		.omit({ id: true, createdBy: true, memoryPhotos: true, memorySongs: true })
-		.partial(),
+	body: partialForUpdate(
+		retreatSchema.omit({ id: true, createdBy: true, memoryPhotos: true, memorySongs: true }),
+	),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateRetreat = z.infer<typeof updateRetreatSchema.shape.body>;
@@ -1084,7 +1088,7 @@ export type RetreatCloneSections = z.infer<typeof retreatCloneSectionsSchema>;
 export const cloneRetreatFromSchema = z.object({
 	body: z.object({
 		sourceRetreatId: idSchema,
-		sections: retreatCloneSectionsSchema.default({}),
+		sections: retreatCloneSectionsSchema.prefault({}),
 	}),
 	params: z.object({ id: idSchema }),
 });
@@ -1120,7 +1124,7 @@ export type CreateHouse = z.infer<typeof createHouseSchema.shape.body>;
 
 // PUT /houses/:id
 export const updateHouseSchema = z.object({
-	body: houseSchema.partial(),
+	body: partialForUpdate(houseSchema),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateHouse = z.infer<typeof updateHouseSchema.shape.body>;
@@ -1133,9 +1137,14 @@ export type CreateResponsability = z.infer<typeof createResponsabilitySchema.sha
 
 // PUT /responsibilities/:id
 export const updateResponsabilitySchema = z.object({
-	body: responsabilitySchema
-		.omit({ id: true, retreatId: true, participant: true, participantId: true })
-		.partial(),
+	body: partialForUpdate(
+		responsabilitySchema.omit({
+			id: true,
+			retreatId: true,
+			participant: true,
+			participantId: true,
+		}),
+	),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateResponsability = z.infer<typeof updateResponsabilitySchema.shape.body>;
@@ -1159,6 +1168,7 @@ export type {
 export { UpdateSocialProfileSchema } from './user';
 
 export * from './message-template';
+export * from './partial';
 // Shared flyer schemas: re-exported so @repo/types consumers keep seeing them
 // from the package root, unchanged, after the extraction to './flyer'.
 export * from './flyer';
@@ -1243,8 +1253,8 @@ export const createPaymentSchema = z.object({
 export type CreatePayment = z.infer<typeof createPaymentSchema.shape.body>;
 
 export const updatePaymentSchema = z.object({
-	body: paymentSchema
-		.omit({
+	body: partialForUpdate(
+		paymentSchema.omit({
 			id: true,
 			participantId: true,
 			retreatId: true,
@@ -1256,12 +1266,11 @@ export const updatePaymentSchema = z.object({
 			recordedByUser: true,
 			receiptUrl: true,
 			receiptS3Key: true,
-		})
-		.partial()
-		.extend({
-			amount: z.coerce.number().positive().optional(),
-			receiptPhoto: receiptPhotoSchema,
 		}),
+	).extend({
+		amount: z.coerce.number().positive().optional(),
+		receiptPhoto: receiptPhotoSchema,
+	}),
 	params: z.object({ id: idSchema }),
 });
 export type UpdatePayment = z.infer<typeof updatePaymentSchema.shape.body>;
@@ -1304,8 +1313,8 @@ export const createParticipantDebtSchema = z.object({
 export type CreateParticipantDebt = z.infer<typeof createParticipantDebtSchema.shape.body>;
 
 export const updateParticipantDebtSchema = z.object({
-	body: participantDebtSchema
-		.omit({
+	body: partialForUpdate(
+		participantDebtSchema.omit({
 			id: true,
 			participantId: true,
 			retreatId: true,
@@ -1315,9 +1324,8 @@ export const updateParticipantDebtSchema = z.object({
 			participant: true,
 			retreat: true,
 			recordedByUser: true,
-		})
-		.partial()
-		.extend({ amount: z.coerce.number().positive().optional() }),
+		}),
+	).extend({ amount: z.coerce.number().positive().optional() }),
 	params: z.object({ id: idSchema }),
 });
 export type UpdateParticipantDebt = z.infer<typeof updateParticipantDebtSchema.shape.body>;
@@ -1340,7 +1348,7 @@ export const retreatParticipantSchema = z.object({
 	roleInRetreat: z.enum(['walker', 'server', 'leader', 'coordinator', 'charlista']),
 	isPrimaryRetreat: z.boolean(),
 	notes: z.string().optional(),
-	metadata: z.record(z.any()).optional(),
+	metadata: z.record(z.string(), z.any()).optional(),
 	createdAt: z.coerce.date(),
 	// Relations
 	retreat: z

@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
-import { AnyZodObject, ZodError } from 'zod';
+import { ZodError, type ZodObject } from 'zod';
 
 /** Clients show the first few errors; a list of thousands only makes the response heavy. */
 export const MAX_REPORTED_ERRORS = 50;
 
 export const validateRequest =
 	(
-		schema: AnyZodObject,
+		schema: ZodObject,
 		options: { assignParsedBody?: boolean } = {},
 	) =>
 	(req: Request, res: Response, next: NextFunction) => {
@@ -43,14 +43,14 @@ export const validateRequest =
 		// Both failed — return the more useful error.
 		// If the wrapped error has field-level issues inside body (e.g. body.firstName),
 		// that's more useful than "body is required".
-		const wrappedErrors = wrappedResult.error.errors;
+		const wrappedErrors = wrappedResult.error.issues;
 		const hasDeepBodyErrors = wrappedErrors.some(
 			(e) => e.path.length > 1 && e.path[0] === 'body',
 		);
 
 		return res.status(400).json({
 			message: 'Validation error',
-			errors: (hasDeepBodyErrors ? wrappedErrors : bodyResult.error.errors).slice(
+			errors: (hasDeepBodyErrors ? wrappedErrors : bodyResult.error.issues).slice(
 				0,
 				MAX_REPORTED_ERRORS,
 			),
@@ -59,7 +59,7 @@ export const validateRequest =
 
 // Specialized validators for specific use cases
 export const validateQuery =
-	(schema: AnyZodObject) => (req: Request, res: Response, next: NextFunction) => {
+	(schema: ZodObject) => (req: Request, res: Response, next: NextFunction) => {
 		try {
 			schema.parse(req.query);
 			next();
@@ -67,7 +67,7 @@ export const validateQuery =
 			if (error instanceof ZodError) {
 				return res.status(400).json({
 					message: 'Query validation error',
-					errors: error.errors.slice(0, MAX_REPORTED_ERRORS),
+					errors: error.issues.slice(0, MAX_REPORTED_ERRORS),
 				});
 			}
 			next(error);
@@ -75,7 +75,7 @@ export const validateQuery =
 	};
 
 export const validateBody =
-	(schema: AnyZodObject) => (req: Request, res: Response, next: NextFunction) => {
+	(schema: ZodObject) => (req: Request, res: Response, next: NextFunction) => {
 		try {
 			schema.parse(req.body);
 			next();
@@ -83,7 +83,7 @@ export const validateBody =
 			if (error instanceof ZodError) {
 				return res.status(400).json({
 					message: 'Body validation error',
-					errors: error.errors.slice(0, MAX_REPORTED_ERRORS),
+					errors: error.issues.slice(0, MAX_REPORTED_ERRORS),
 				});
 			}
 			next(error);

@@ -235,13 +235,11 @@ export default defineConfig(({ mode }) => {
 							if (id.includes('chart.js') || id.includes('vue-chartjs')) return 'vendor-charts';
 							if (id.includes('lucide-vue-next')) return 'vendor-icons';
 							if (id.includes('country-state-city')) return 'vendor-geo';
-							// The AI SDK builds zod v4 schemas when its module loads, and zod v4
-							// probes `new Function` then: in the main vendor chunk that is one
-							// blocked eval (and one CSP report) on every page load. On its own
-							// chunk it loads only where the chat widget is mounted (AppLayout, so
-							// every page with a session): public pages stay clean, and the panel
-							// still logs one caught probe per load.
-							if (/node_modules\/(ai|@ai-sdk\/[^/]+|zod\/v4(-mini)?)\//.test(id)) return 'vendor-ai';
+							// The AI SDK loads only where the chat widget is mounted (AppLayout, so
+							// every page with a session). zod is shared with the public forms, so it
+							// needs a chunk of its own: inside vendor-ai it would drag the SDK there.
+							if (/node_modules\/(ai|@ai-sdk\/[^/]+)\//.test(id)) return 'vendor-ai';
+							if (/node_modules\/zod\//.test(id)) return 'vendor-zod';
 							return 'vendor';
 						}
 						// Split shared workspace packages to reduce chunk sizes
