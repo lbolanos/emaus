@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-2xl font-bold">Gestión de Roles del Retiro</h1>
-        <p class="text-gray-600">Administra roles, invitaciones y permisos personalizados</p>
+        <p class="text-gray-600">Administra roles e invitaciones</p>
         <p class="text-sm text-blue-600 mt-1">
           Retiro seleccionado: ID {{ retreatId }}
         </p>
@@ -174,13 +174,6 @@
                 <Button
                   v-if="isRetreatCreator && assignment.user.id !== currentUserId"
                   size="sm"
-                  @click="openPermissionOverrides(assignment)"
-                  variant="outline">
-                  <Settings class="w-4 h-4" />
-                </Button>
-                <Button
-                  v-if="isRetreatCreator && assignment.user.id !== currentUserId"
-                  size="sm"
                   @click="removeUser(assignment)"
                   variant="destructive">
                   <UserMinus class="w-4 h-4" />
@@ -199,84 +192,6 @@
       @close="showInviteModal = false"
       @invited="loadData"
     />
-
-    <!-- Permission Overrides Modal -->
-    <Dialog :open="showPermissionModal" @update:open="showPermissionModal = $event">
-      <DialogContent class="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle>Permisos Personalizados</DialogTitle>
-          <DialogDescription>
-            Gestiona permisos personalizados para el usuario: {{ selectedUser?.user.displayName }}
-          </DialogDescription>
-        </DialogHeader>
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium">Permisos Personalizados</span>
-            <Button size="sm" @click="addPermissionOverride">
-              <Plus class="w-4 h-4 mr-1" />
-              Agregar Permiso
-            </Button>
-          </div>
-          
-          <div v-if="permissionOverrides.length === 0" class="text-center py-4 text-gray-500">
-            No hay permisos personalizados configurados
-          </div>
-          
-          <div v-else class="space-y-2">
-            <div v-for="(override, index) in permissionOverrides" :key="index" 
-                 class="flex items-center gap-2 p-3 border rounded">
-              <Select v-model="override.resource" class="flex-1">
-                <SelectTrigger>
-                  <SelectValue placeholder="Recurso" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="resource in availableResources" :key="resource" :value="resource">
-                    {{ resource }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              
-              <Select v-model="override.operation" class="flex-1">
-                <SelectTrigger>
-                  <SelectValue placeholder="Operación" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="operation in availableOperations" :key="operation" :value="operation">
-                    {{ operation }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              
-              <Switch v-model="override.granted" />
-              <span class="text-sm">{{ override.granted ? 'Permitir' : 'Denegar' }}</span>
-              
-              <Button size="sm" variant="ghost" @click="removePermissionOverride(index)">
-                <X class="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-          
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <Label for="expiresAt">Expira</Label>
-              <Input id="expiresAt" v-model="overridesForm.expiresAt" type="datetime-local" />
-            </div>
-            <div>
-              <Label for="reason">Razón</Label>
-              <Input id="reason" v-model="overridesForm.reason" placeholder="Opcional" />
-            </div>
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" @click="showPermissionModal = false">
-            Cancelar
-          </Button>
-          <Button @click="savePermissionOverrides">
-            Guardar Cambios
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
 
     <!-- Request Action Modal -->
     <Dialog :open="showRequestModal" @update:open="showRequestModal = $event">
@@ -443,13 +358,13 @@ import {
   Card, CardHeader, CardTitle, CardDescription, CardContent,
   Button, Badge, Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogDescription, DialogFooter, Label, Input, Select, SelectTrigger,
-  SelectValue, SelectContent, SelectGroup, SelectItem, Textarea, Switch,
+  SelectValue, SelectContent, SelectGroup, SelectItem, Textarea,
   Avatar, AvatarImage, AvatarFallback,
   Command, CommandInput, CommandList, CommandGroup, CommandItem, CommandEmpty
 } from '@repo/ui'
 import {
   UserPlus, RefreshCw, UserCheck, Users, Check, X, Clock, Shield,
-  Settings, UserMinus, Plus, Search, Calendar, Mail, ShieldPlus
+  UserMinus, Search, Calendar, Mail, ShieldPlus
 } from 'lucide-vue-next'
 import InviteUsersModal from '@/components/InviteUsersModal.vue'
 import { useAuthStore } from '@/stores/authStore'
@@ -458,7 +373,6 @@ import api, { searchUsers } from '@/services/api'
 import type {
   RoleRequest,
   UserRetreat,
-  PermissionOverride,
   User
 } from '@repo/types'
 import { formatDate } from '@repo/utils'
@@ -494,9 +408,7 @@ interface RetreatUserAssignment {
 const retreatUsers = ref<RetreatUserAssignment[]>([])
 const pendingRequests = ref<RoleRequest[]>([])
 const showInviteModal = ref(false)
-const showPermissionModal = ref(false)
 const showRequestModal = ref(false)
-const selectedUser = ref<RetreatUserAssignment | null>(null)
 const selectedRequest = ref<RoleRequest | null>(null)
 const requestAction = ref<'approve' | 'reject'>('approve')
 const searchQuery = ref('')
@@ -526,19 +438,6 @@ onBeforeUnmount(() => {
 const requestForm = ref({
   rejectionReason: ''
 })
-
-const overridesForm = ref({
-  expiresAt: '',
-  reason: ''
-})
-
-const permissionOverrides = ref<PermissionOverride[]>([])
-
-const availableResources = Object.values([
-  'house', 'inventoryItem', 'retreat', 'participant', 'user', 'table', 'payment'
-])
-
-const availableOperations = ['create', 'read', 'update', 'delete', 'list']
 
 // Computed
 const isSuperadmin = computed(() =>
@@ -716,55 +615,6 @@ const processRequestAction = async () => {
     toast({
       title: 'Error',
       description: 'No se pudo procesar la solicitud',
-      variant: 'destructive'
-    })
-  }
-}
-
-const openPermissionOverrides = async (user: RetreatUserAssignment) => {
-  selectedUser.value = user
-  showPermissionModal.value = true
-
-  try {
-    const response = await api.get(`/permission-overrides/retreats/${retreatId.value}/users/${user.user.id}/overrides`)
-    permissionOverrides.value = response.data
-  } catch (error) {
-    permissionOverrides.value = []
-  }
-}
-
-const addPermissionOverride = () => {
-  permissionOverrides.value.push({
-    resource: '',
-    operation: '',
-    granted: true
-  })
-}
-
-const removePermissionOverride = (index: number) => {
-  permissionOverrides.value.splice(index, 1)
-}
-
-const savePermissionOverrides = async () => {
-  if (!selectedUser.value) return
-
-  try {
-    await api.post(`/permission-overrides/retreats/${retreatId.value}/users/${selectedUser.value.user.id}/overrides`, {
-      overrides: permissionOverrides.value,
-      reason: overridesForm.value.reason
-    })
-
-    toast({
-      title: 'Permisos actualizados',
-      description: 'Los permisos personalizados han sido guardados'
-    })
-
-    showPermissionModal.value = false
-    loadData()
-  } catch (error) {
-    toast({
-      title: 'Error',
-      description: 'No se pudieron guardar los permisos',
       variant: 'destructive'
     })
   }

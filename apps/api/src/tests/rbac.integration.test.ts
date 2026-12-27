@@ -5,8 +5,8 @@ import { House } from '@/entities/house.entity';
 import { Role } from '@/entities/role.entity';
 import { UserRetreat } from '@/entities/userRetreat.entity';
 import { retreatRoleService } from '@/services/retreatRoleService';
-// roleRequestService and permissionOverrideService skipped due to SQLite incompatibility
-// Their entities (RoleRequest, PermissionOverride) use PostgreSQL-specific types
+// roleRequestService skipped due to SQLite incompatibility
+// Its entity (RoleRequest) uses PostgreSQL-specific types
 import { authorizationService } from '@/middleware/authorization';
 import { AuditService } from '@/services/auditService';
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from './test-setup';
@@ -198,65 +198,6 @@ describe('RBAC Integration Tests', () => {
 		describe.skip('should approve role request', () => {});
 	});
 
-	describe('Permission Override System', () => {
-		// SKIP: PermissionOverride entity uses PostgreSQL-specific 'timestamp' and 'json' types incompatible with SQLite
-		// These tests require PostgreSQL to run
-		test.skip('should set permission override', async () => {
-			const overrides = [
-				{
-					resource: 'participants',
-					operation: 'delete',
-					granted: true,
-					reason: 'Temporary admin access',
-				},
-			];
-
-			await permissionOverrideService.setPermissionOverride(
-				testUser.id,
-				testRetreat.id,
-				overrides,
-				testUser.id,
-				'Granting temporary delete permissions',
-			);
-
-			const retrievedOverrides = await permissionOverrideService.getPermissionOverrides(
-				testUser.id,
-				testRetreat.id,
-			);
-
-			expect(retrievedOverrides).toHaveLength(1);
-			expect(retrievedOverrides[0].resource).toBe('participants');
-			expect(retrievedOverrides[0].operation).toBe('delete');
-			expect(retrievedOverrides[0].granted).toBe(true);
-		});
-
-		test.skip('should apply permission overrides', async () => {
-			const basePermissions = ['participants:read', 'participants:create'];
-			const finalPermissions = await permissionOverrideService.applyPermissionOverrides(
-				basePermissions,
-				testUser.id,
-				testRetreat.id,
-			);
-
-			expect(finalPermissions).toContain('participants:delete');
-		});
-
-		test.skip('should clear permission overrides', async () => {
-			await permissionOverrideService.clearPermissionOverrides(
-				testUser.id,
-				testRetreat.id,
-				testUser.id,
-			);
-
-			const clearedOverrides = await permissionOverrideService.getPermissionOverrides(
-				testUser.id,
-				testRetreat.id,
-			);
-
-			expect(clearedOverrides).toHaveLength(0);
-		});
-	});
-
 	describe('Audit Logging', () => {
 		// SKIP: AuditLog entity has same metadata issue as other services
 		// The AuditService creates repositories at module load time before test database is set up
@@ -303,38 +244,6 @@ describe('RBAC Integration Tests', () => {
 				(log) => log.actionType === 'role_request_created' && log.targetUserId === testUser.id,
 			);
 			expect(requestLog).toBeTruthy();
-		});
-
-		test.skip('should log permission override changes', async () => {
-			// Set permission override
-			const overrides = [
-				{
-					resource: 'inventory',
-					operation: 'manage',
-					granted: true,
-					reason: 'Inventory management access',
-				},
-			];
-
-			await permissionOverrideService.setPermissionOverride(
-				testUser.id,
-				testRetreat.id,
-				overrides,
-				testUser.id,
-				'Inventory management',
-			);
-
-			// Check audit logs
-			const { logs } = await auditService.getAuditLogs({
-				retreatId: testRetreat.id,
-				actionType: 'permission_override_added' as any,
-				limit: 10,
-			});
-
-			const overrideLog = logs.find(
-				(log) => log.actionType === 'permission_override_added' && log.targetUserId === testUser.id,
-			);
-			expect(overrideLog).toBeTruthy();
 		});
 
 		test.skip('should get audit statistics', async () => {

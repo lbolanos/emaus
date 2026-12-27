@@ -520,46 +520,6 @@ Approve or reject a role request.
 
 ---
 
-## Permission Overrides
-
-### POST /permission-overrides
-
-Create a permission override for a user.
-
-**Request Body:**
-
-```json
-{
-	"userId": "uuid",
-	"retreatId": "uuid",
-	"permissions": ["participant:delete", "audit:read"],
-	"reason": "Temporary additional access for event management",
-	"expiresAt": "2024-12-31T23:59:59Z"
-}
-```
-
-**Response:**
-
-```json
-{
-	"success": true,
-	"data": {
-		"id": "override-uuid",
-		"userId": "user-uuid",
-		"retreatId": "retreat-uuid",
-		"permissions": ["participant:delete", "audit:read"],
-		"reason": "Temporary additional access for event management",
-		"status": "active",
-		"createdAt": "2024-01-01T00:00:00Z",
-		"expiresAt": "2024-12-31T23:59:59Z"
-	}
-}
-```
-
-**Required Permissions:** `permission:override`
-
----
-
 ## Performance Endpoints
 
 ### GET /performance/cache-stats

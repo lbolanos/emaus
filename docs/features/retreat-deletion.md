@@ -49,7 +49,7 @@ intenta borrar un retiro ajeno recibe **403**.
      segmentos, memorias, chat, CRM, pagos y tablas de participantes, `user_retreats`, etc.
    - **Históricas** (`audit_logs`, `domain_audit_log`, `telemetry_events`, `telemetry_metrics`,
      `testimonials`): se **preserva el registro** poniendo `retreatId = NULL`.
-   - **Legacy** (`permission_overrides`, `role_requests`, no mapeadas como entidad TypeORM): limpieza
+   - **Legacy** (`role_requests`, no mapeada como entidad TypeORM): limpieza
      defensiva por SQL (ignora "no such table").
    - Finalmente, el propio `retreat`.
 3. Invalida las cachés de permisos/datos del retiro y registra el borrado en la auditoría de dominio.

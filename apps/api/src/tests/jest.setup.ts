@@ -59,7 +59,7 @@ import { Tag } from '../entities/tag.entity';
 import { ParticipantTag } from '../entities/participantTag.entity';
 import { AuditLog } from '../entities/auditLog.entity';
 import { RetreatParticipant } from '../entities/retreatParticipant.entity';
-// Note: RoleRequest and PermissionOverride excluded due to SQLite incompatibility
+// Note: RoleRequest excluded due to SQLite incompatibility
 import { Session } from '../entities/session.entity';
 import { UserProfile } from '../entities/userProfile.entity';
 import { Follow } from '../entities/follow.entity';

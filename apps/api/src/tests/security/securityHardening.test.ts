@@ -553,9 +553,9 @@ describe('LOW-3: Middleware consolidation', () => {
 // Second-pass security hardening tests
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ─── CRITICAL-P2-1: permissionOverrideRoutes factory invocation ──────────
+// ─── CRITICAL-P2-1: retreat guard factory invocation ─────────────────────
 
-describe('CRITICAL-P2-1: permissionOverrideRoutes middleware factory must be invoked', () => {
+describe('CRITICAL-P2-1: requireRetreatAccessOrCreator must be invoked', () => {
 	test('requireRetreatAccessOrCreator returns a middleware function when called with param', () => {
 		// Simulate the factory behavior from authorization.ts
 		const requireRetreatAccessOrCreator = (retreatIdParam: string = 'retreatId') => {
@@ -623,23 +623,22 @@ describe('CRITICAL-P2-1: permissionOverrideRoutes middleware factory must be inv
 		expect(mockNext).not.toHaveBeenCalled();
 	});
 
-	test('route file uses invoked factory (source code check)', () => {
+	test('every route file invokes the factory (source code check)', () => {
 		const fs = require('fs');
 		const path = require('path');
-		const routeFile = fs.readFileSync(
-			path.join(__dirname, '../../routes/permissionOverrideRoutes.ts'),
-			'utf8',
-		);
-		// Every non-import line containing requireRetreatAccessOrCreator must invoke it with (...)
-		const lines = routeFile.split('\n');
-		const routeLines = lines.filter(
-			(l: string) => l.includes('requireRetreatAccessOrCreator') && !l.includes('import'),
-		);
-		// Each route usage should have the factory invoked: requireRetreatAccessOrCreator(
-		for (const line of routeLines) {
-			expect(line).toMatch(/requireRetreatAccessOrCreator\(/);
-		}
-		expect(routeLines.length).toBeGreaterThanOrEqual(5); // 5 routes
+		const routesDir = path.join(__dirname, '../../routes');
+		const usages = fs
+			.readdirSync(routesDir)
+			.filter((file: string) => file.endsWith('.ts'))
+			.flatMap((file: string) => {
+				// Imports name the factory without calling it
+				const source = fs
+					.readFileSync(path.join(routesDir, file), 'utf8')
+					.replace(/import\s[\s\S]*?from\s+['"][^'"]+['"];?/g, '');
+				return (source.match(/requireRetreatAccessOrCreator\s*\(?/g) ?? []).map((usage: string) => ({ file, usage }));
+			});
+		expect(usages.length).toBeGreaterThan(0);
+		expect(usages.filter(({ usage }: { usage: string }) => !usage.endsWith('('))).toEqual([]);
 	});
 });
 

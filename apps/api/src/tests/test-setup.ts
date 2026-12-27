@@ -41,8 +41,8 @@ import { CommunityAuditLog } from '../entities/communityAuditLog.entity';
 import { CommunityDuplicateDismissal } from '../entities/communityDuplicateDismissal.entity';
 import { DomainAuditLog } from '../entities/domainAuditLog.entity';
 import { IdempotencyKey } from '../entities/idempotencyKey.entity';
-// Note: RoleRequest and PermissionOverride excluded due to SQLite incompatibility
-// They use 'timestamp' and 'json' types which PostgreSQL supports but SQLite doesn't
+// Note: RoleRequest excluded due to SQLite incompatibility
+// It uses the 'timestamp' type, which PostgreSQL supports but SQLite doesn't
 import { Session } from '../entities/session.entity';
 import { Community } from '../entities/community.entity';
 import { CommunityMember } from '../entities/communityMember.entity';

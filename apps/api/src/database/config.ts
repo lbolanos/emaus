@@ -208,7 +208,6 @@ export function createDatabaseConfig() {
 		PaymentReceiptClaim,
 	ParticipantEmailProof,
 		// Temporarily excluding entities with enum issues
-		// PermissionOverride,
 		// RoleRequest,
 	];
 

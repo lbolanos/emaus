@@ -1335,8 +1335,6 @@ export type {
 	RoleRequest,
 	CreateRoleRequest,
 	UpdateRoleRequest,
-	PermissionOverride,
-	CreatePermissionOverride,
 } from './user';
 
 // Retreat Participant Schema
