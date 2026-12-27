@@ -1293,8 +1293,12 @@ describe('LandingView', () => {
 				defaultMeetingDayOfWeek: 'monday',
 				defaultMeetingTime: '20:00',
 			});
-			// Meeting real específico
-			const realMeeting = makeMeeting(comQro, { title: 'Reunión especial' });
+			// Meeting real específico, en miércoles: con la fecha relativa de la factory
+			// ("mañana") caía en lunes todos los domingos y la prueba fallaba ese día.
+			const realMeeting = makeMeeting(comQro, {
+				title: 'Reunión especial',
+				startDate: '2099-01-07T18:00:00.000Z',
+			});
 			const w = await mountWithCommunities([comQro], [realMeeting]);
 			await nextTick();
 
@@ -1304,6 +1308,7 @@ describe('LandingView', () => {
 			const text = rows[0].text();
 			expect(text).toContain('Emaús Querétaro');
 			// El default day "Monday" del fallback NO debe estar (el real meeting es otra fecha)
+			expect(text).toContain('landing.detail.days.wednesday');
 			expect(text).not.toContain('landing.detail.days.monday');
 			w.unmount();
 		});

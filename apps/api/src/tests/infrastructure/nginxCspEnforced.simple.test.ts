@@ -22,7 +22,6 @@ import path from 'path';
 const root = path.join(__dirname, '..', '..', '..', '..', '..');
 const nginxConf = readFileSync(path.join(root, 'nginx.conf'), 'utf8');
 const indexHtml = readFileSync(path.join(root, 'apps', 'web', 'index.html'), 'utf8');
-const viteConfig = readFileSync(path.join(root, 'apps', 'web', 'vite.config.ts'), 'utf8');
 
 const policy = (() => {
 	const match = /set \$csp_strict "([^"]+)";/.exec(nginxConf);
@@ -43,10 +42,6 @@ describe('nginx: strict CSP, enforced (round 5, M3)', () => {
 		// Every CSP header of the template is the strict variable, enforced.
 		expect(anyCsp.length).toBe(enforced.length);
 		expect(nginxConf).not.toContain('Content-Security-Policy-Report-Only');
-	});
-
-	it("the web build does not need 'unsafe-eval': vue-i18n compiles without `new Function`", () => {
-		expect(viteConfig).toMatch(/__INTLIFY_JIT_COMPILATION__:\s*true/);
 	});
 
 	it('allows no inline script but the polyfill of index.html, by its hash', () => {

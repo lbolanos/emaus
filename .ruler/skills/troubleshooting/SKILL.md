@@ -1914,8 +1914,9 @@ queda en blanco. En consola: `[Vue errorHandler] … EvalError: Evaluating a str
 violates … script-src`. En Report-Only solo se ve como reportes `script-src blocked=eval` con
 `source` en el chunk `vendor`, uno por carga, y parece una sonda inofensiva.
 
-**Causa**: vue-i18n 9 compila cada mensaje con `new Function` salvo que el build defina
-`__INTLIFY_JIT_COMPILATION__: true` (`define` de `apps/web/vite.config.ts`). El
+**Causa**: vue-i18n 9 compilaba cada mensaje con `new Function` salvo que el build definiera
+`__INTLIFY_JIT_COMPILATION__: true`. Desde la 10 interpreta los mensajes y la bandera ya no existe;
+lo fija `localeMessagesCompile.test.ts`, que traduce con `Function` y `eval` prohibidos. El
 `safeMessageCompiler` de `apps/web/src/i18n.ts` no interviene: solo lo usa `createSafeI18n`, que
 no es la instancia de la app.
 

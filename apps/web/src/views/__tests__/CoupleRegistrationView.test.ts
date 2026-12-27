@@ -223,6 +223,118 @@ describe('CoupleRegistrationView', () => {
 		expect(wrapper.text()).toContain('coupleRegistration.husbandSection');
 	});
 
+	describe('validation messages', () => {
+		const V = 'serverRegistration.validation.';
+		const errorsOf = (wrapper: any, name: string): Record<string, string> => ({
+			...wrapper.findComponent({ name }).props('errors'),
+		});
+
+		it('every step explains what is wrong with the texts of the app, never the ones of the schemas', async () => {
+			const wrapper = await mountView();
+
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step1PersonalInfo')).toMatchObject({
+				firstName: V + 'required',
+				email: V + 'required',
+				// Written for the person by the schema itself: kept as it is.
+				acceptedPrivacyNotice: 'Debes aceptar el aviso de privacidad',
+			});
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse({ email: 'no-es-correo' }));
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step1PersonalInfo')).toEqual({ email: V + 'invalidEmail' });
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse({ cellPhone: '' }));
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step1PersonalInfo')).toEqual({ phoneNumbers: V + 'phoneRequired' });
+
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse());
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse({ firstName: '' }));
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step1PersonalInfo')).toEqual({ firstName: V + 'required' });
+
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse({ firstName: 'Ana' }));
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step2AddressInfo', { ...validAddress, city: '' });
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step2AddressInfo')).toEqual({ city: V + 'required' });
+
+			await emitModel(wrapper, 'Step2AddressInfo', validAddress);
+			await clickNext(wrapper);
+			await emitModel(
+				wrapper,
+				'Step3ServiceInfo',
+				validSpouse({
+					snores: undefined,
+					hasMedication: true,
+					hasDietaryRestrictions: true,
+					sacraments: [],
+				}),
+			);
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step3ServiceInfo')).toMatchObject({
+				snores: V + 'required',
+				sacraments: V + 'selectAtLeastOne',
+			});
+			await emitModel(
+				wrapper,
+				'Step3ServiceInfo',
+				validSpouse({ hasMedication: true, hasDietaryRestrictions: true }),
+			);
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step3ServiceInfo')).toEqual({
+				medicationDetails: V + 'medicationDetails',
+				medicationSchedule: V + 'medicationSchedule',
+				dietaryRestrictionsDetails: V + 'dietaryDetails',
+			});
+
+			await emitModel(wrapper, 'Step3ServiceInfo', validSpouse());
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step3ServiceInfo', validSpouse());
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step4EmergencyContact', {
+				...validEmergency,
+				emergencyContact2Name: '',
+			});
+			await clickNext(wrapper);
+			expect(errorsOf(wrapper, 'Step4EmergencyContact')).toEqual({
+				emergencyContact2Name: V + 'required',
+			});
+		});
+
+		it('the notice says where to look instead of listing field names', async () => {
+			const wrapper = await mountView();
+			await clickNext(wrapper);
+			expect(toastMock).toHaveBeenCalledWith({
+				title: 'coupleRegistration.validationError',
+				description: 'serverRegistration.toasts.fixStepDescription',
+				variant: 'destructive',
+			});
+		});
+
+		it('a missing shirt size is said under its own select', async () => {
+			const wrapper = await mountView();
+			const noShirt = { tshirtSize: '' };
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse(noShirt));
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step1PersonalInfo', validSpouse(noShirt));
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step2AddressInfo', validAddress);
+			await clickNext(wrapper);
+			await clickNext(wrapper);
+			await clickNext(wrapper);
+			await emitModel(wrapper, 'Step4EmergencyContact', validEmergency);
+			await clickNext(wrapper);
+			expect(wrapper.text()).toContain('coupleRegistration.shirtsTitle');
+			expect(wrapper.text()).not.toContain(V + 'selectOption');
+
+			await clickNext(wrapper);
+			expect(wrapper.findAll('p.text-red-500').map((p: any) => p.text())).toEqual([
+				V + 'selectOption',
+				V + 'selectOption',
+			]);
+		});
+	});
+
 	it('al completar los datos de él, avanza y pre-llena email y apellido de ella', async () => {
 		const wrapper = await mountView();
 		await emitModel(wrapper, 'Step1PersonalInfo', validSpouse());
