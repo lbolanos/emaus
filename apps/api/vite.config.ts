@@ -49,10 +49,9 @@ export default defineConfig({
 				'@aws-sdk/s3-request-presigner',
 				'sharp',
 				'sanitize-html',
-				// MCP SDK (specs/mcp-server) + zod4 alias for tool schemas
+				// MCP SDK (specs/mcp-server)
 				'@modelcontextprotocol/server',
 				'@modelcontextprotocol/node',
-				'zod4',
 				'winston',
 				'winston-daily-rotate-file',
 			],

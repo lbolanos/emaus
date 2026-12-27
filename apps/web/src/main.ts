@@ -6,6 +6,8 @@ if ((window as any).__EMAUS_BOOTED) {
 
 	(async function boot() {
 		await import('./assets/main.css');
+		// Before any module that builds a zod schema (stores, views, @repo/types).
+		await import('./config/zod');
 		const { createApp } = await import('vue');
 		const { createPinia } = await import('pinia');
 		const App = (await import('./App.vue')).default;

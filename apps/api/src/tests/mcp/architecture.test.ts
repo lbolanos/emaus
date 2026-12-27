@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { z } from 'zod4';
+import { z } from 'zod';
 import { ID_PATTERN, allTools } from '../../mcp/toolRegistry';
 // The catalog as the server loads it: tools register themselves on import.
 import '../../mcp/tools';

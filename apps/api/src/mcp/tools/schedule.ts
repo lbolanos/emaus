@@ -1,4 +1,4 @@
-import { z } from 'zod4';
+import { z } from 'zod';
 import { defineTool, idSchema, registerTool } from '../toolRegistry';
 
 const nameOf = (p: any) => [p?.firstName, p?.lastName].filter(Boolean).join(' ');

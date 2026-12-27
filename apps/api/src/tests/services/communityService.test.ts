@@ -134,10 +134,10 @@ describe('Community Service', () => {
 			const updated = await service.updateMemberState(
 				testCommunity.id,
 				member.id,
-				MemberStateEnum.Enum.far_from_location,
+				MemberStateEnum.enum.far_from_location,
 			);
 
-			expect(updated?.state).toBe(MemberStateEnum.Enum.far_from_location);
+			expect(updated?.state).toBe(MemberStateEnum.enum.far_from_location);
 		});
 	});
 
@@ -166,7 +166,7 @@ describe('Community Service', () => {
 		it('should calculate dashboard stats', async () => {
 			const p = await TestDataFactory.createTestParticipant(testRetreat.id);
 			await TestDataFactory.createTestCommunityMember(testCommunity.id, p.id, {
-				state: MemberStateEnum.Enum.active_member,
+				state: MemberStateEnum.enum.active_member,
 			});
 
 			const stats = await service.getDashboardStats(testCommunity.id);
@@ -1270,10 +1270,10 @@ describe('Community Service', () => {
 		it('getDashboardStats no cuenta al miembro con datos borrados en totales ni distribución', async () => {
 			const { pNormal, pDeleted } = await makeNormalAndDeleted();
 			await TestDataFactory.createTestCommunityMember(testCommunity.id, pNormal.id, {
-				state: MemberStateEnum.Enum.active_member,
+				state: MemberStateEnum.enum.active_member,
 			});
 			await TestDataFactory.createTestCommunityMember(testCommunity.id, pDeleted.id, {
-				state: MemberStateEnum.Enum.active_member,
+				state: MemberStateEnum.enum.active_member,
 			});
 
 			const stats = await service.getDashboardStats(testCommunity.id);

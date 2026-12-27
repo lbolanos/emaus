@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export const SantisimoSlotSchema = z.object({
 	id: idSchema,
@@ -33,7 +33,7 @@ export const CreateSantisimoSlotSchema = z.object({
 	body: z.object({
 		startTime: z.coerce.date(),
 		endTime: z.coerce.date(),
-		capacity: z.number().int().min(0).default(1).optional(),
+		capacity: z.number().int().min(0).optional(),
 		isDisabled: z.boolean().optional(),
 		intention: z.string().nullable().optional(),
 		notes: z.string().nullable().optional(),
@@ -59,9 +59,9 @@ export const GenerateSantisimoSlotsSchema = z.object({
 	body: z.object({
 		startDateTime: z.coerce.date(),
 		endDateTime: z.coerce.date(),
-		slotMinutes: z.number().int().min(15).max(240).default(60).optional(),
-		capacity: z.number().int().min(0).default(1).optional(),
-		clearExisting: z.boolean().default(false).optional(),
+		slotMinutes: z.number().int().min(15).max(240).optional(),
+		capacity: z.number().int().min(0).optional(),
+		clearExisting: z.boolean().optional(),
 	}),
 	params: z.object({ retreatId: idSchema }),
 });

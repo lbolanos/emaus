@@ -55,6 +55,7 @@ Cuando el usuario reporta un problema, primero ubicá el **síntoma** en la tabl
 | "al pegar en el editor sale `Can not convert <> to a Fragment`", "el editor de plantillas dejó de pegar tras subir tiptap" | [#42 Dos copias de prosemirror en el editor](#42-dos-copias-de-prosemirror-en-el-editor) |
 | "todas las páginas en blanco tras endurecer la CSP", "`EvalError` en el `errorHandler` de Vue", "reportes `script-src blocked=eval` desde el chunk `vendor`", "cambié la cabecera en nginx y el navegador sigue con la vieja" | [#43 CSP sin 'unsafe-eval': vue-i18n y el service worker](#43-csp-sin-unsafe-eval-vue-i18n-y-el-service-worker) |
 | "is not a constructor" en un doble, "vi.spyOn() can only spy on a function. Received undefined", contadores que suben tras actualizar Vitest | [#44 Dobles que Vitest 4 rechaza](#44-dobles-que-vitest-4-rechaza) |
+| "editar un campo cambió otros", "al guardar volvió a pendiente/activo", "400 `Invalid UUID` con un id que existe", "el esquema de zod se comporta distinto" | [#45 Esquemas de zod 4: defaults, ids y mensajes](#45-esquemas-de-zod-4-defaults-ids-y-mensajes) |
 
 ---
 
@@ -1918,10 +1919,13 @@ violates … script-src`. En Report-Only solo se ve como reportes `script-src bl
 `safeMessageCompiler` de `apps/web/src/i18n.ts` no interviene: solo lo usa `createSafeI18n`, que
 no es la instancia de la app.
 
-**Lo que sí es una sonda** (dentro de `try/catch`, se degrada sola): `allowsEval` de zod v4 —que
-llega con el SDK de IA, por eso vive en el chunk `vendor-ai`— e `isEvalSupported` de pdf.js. El
-widget de chat monta en `AppLayout`, así que `vendor-ai` carga en toda página con sesión: un
-reporte `script-src blocked=eval` por carga del panel es lo esperado; en páginas públicas, ninguno.
+**Lo que sí es una sonda** (dentro de `try/catch`, se degrada sola): `allowsEval` de zod 4 e
+`isEvalSupported` de pdf.js. La de zod está apagada con `config({ jitless: true })` en
+`apps/web/src/config/zod.ts`, que `main.ts` carga antes que cualquier módulo que construya un
+esquema: corre una sola vez, así que configurarlo después no sirve. Lo esperado es cero reportes
+`script-src blocked=eval` en todas las páginas; uno por carga significa que algo construyó un
+esquema antes. zod va en su propio chunk (`vendor-zod`): dentro de `vendor-ai` arrastraría el SDK
+de IA a las páginas públicas.
 
 **Lo que un recorrido de vistas no ve**: `connect-src` también rige los `fetch()` de librerías.
 html-to-image (exportar el volante) descarga con `fetch` las hojas `@import` de Google Fonts y sus
@@ -1977,3 +1981,32 @@ en blanco. Guarda: `apps/api/src/tests/infrastructure/nginxCspEnforced.simple.te
 código 1, a ratos): un temporizador que dejó un componente se disparó cuando el entorno del archivo ya
 no existía. `src/test/pendingTimers.ts` los cancela al terminar cada archivo; si vuelve a salir, mirar
 que `setup.ts` siga llamándolo antes de alargar esperas en la prueba que nombra el error.
+
+## 45. Esquemas de zod 4: defaults, ids y mensajes
+
+zod 4 desde 2026-12-26 en todo el monorepo (antes, 3 en general y 4 solo en el MCP). Lo que cambia
+en silencio, sin error de tipos:
+
+- **`.default()` se aplica también dentro de `.partial()` y de `.optional()`.** Un esquema de
+  edición hecho con `.partial()` devuelve los campos que nadie mandó: editar la nota de una tarea
+  previa la regresaría a `pending` y a la posición 0, y editar el sitio web de una comunidad
+  cambiaría su `status` (se vio al preparar la subida, no llegó a producción). Pasa en las rutas con `assignParsedBody`, que guardan lo que
+  devuelve el esquema. Los esquemas de edición usan **`partialForUpdate()`**
+  (`packages/types/src/partial.ts`). Lo vigila `updateSchemasKeepAbsentFields.simple.test.ts`,
+  que recorre todos los esquemas exportados.
+- **`z.uuid()` y `z.string().uuid()` exigen versión y variante.** Hay filas creadas por migraciones
+  con `randomblob` que no las traen (plantillas, tallas, inventario) y cada edición daría 400.
+  Para ids: **`z.guid()`**.
+- **`.default({})` ya no llena los defaults internos** del objeto: `.prefault({})`.
+- **`z.record(enum, …)` exige todas las claves**: `z.partialRecord`. `z.record` pide dos argumentos.
+- **`.url()` recorta espacios** al validar: el `.refine` del protocolo va antes (`url.ts`).
+- **Errores**: `error.issues` (ya no hay `error.errors`), `error:` en vez de `errorMap` y
+  `required_error`, `Enum.enum.x` en vez de `Enum.Enum.x`. El issue no trae el valor recibido;
+  `localizeRegistrationIssue(issue, t, data)` lo busca en los datos para distinguir «vacío» de
+  «no está en la lista».
+- **Una lista más larga que su `.max()` da un solo error**, sin revisar cada elemento. Es el
+  arreglo de GHSA-mrhx-c7xc-m3w5.
+
+Para comprobar un cambio de versión de zod no alcanza la suite: comparar los esquemas exportados de
+las dos versiones con las mismas entradas, y las dos API con las mismas escrituras sobre copias de
+la base, mirando las tablas al final.

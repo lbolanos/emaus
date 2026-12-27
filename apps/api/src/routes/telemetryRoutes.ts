@@ -39,9 +39,9 @@ export const collectMetricSchema = z.object({
 	]),
 	unit: z.enum(['ms', '%', 'count', 'bytes', 'eps']),
 	value: z.number(),
-	tags: z.record(z.string().max(200)).optional(),
+	tags: z.record(z.string(), z.string().max(200)).optional(),
 	metadata: z
-		.record(z.unknown())
+		.record(z.string(), z.unknown())
 		.refine((val) => JSON.stringify(val).length <= 5000, {
 			message: 'metadata must be less than 5KB',
 		})
@@ -87,7 +87,7 @@ export const collectEventSchema = z.object({
 	resourceType: z.string().max(100).optional(),
 	resourceId: z.string().max(100).optional(),
 	eventData: z
-		.record(z.unknown())
+		.record(z.string(), z.unknown())
 		.refine((val) => JSON.stringify(val).length <= 5000, {
 			message: 'eventData must be less than 5KB',
 		})
@@ -121,7 +121,7 @@ const sessionSchema = z.object({
 			timezone: z.string().optional(),
 		})
 		.optional(),
-	sessionData: z.record(z.any()).optional(),
+	sessionData: z.record(z.string(), z.any()).optional(),
 });
 
 const dateRangeSchema = z.object({
@@ -632,7 +632,7 @@ router.post(
 			userId: z.string(),
 			feature: z.string(),
 			action: z.string(),
-			metadata: z.record(z.any()).optional(),
+			metadata: z.record(z.string(), z.any()).optional(),
 		}),
 	),
 	async (req, res) => {

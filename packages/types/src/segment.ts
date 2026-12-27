@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 /**
  * Criterios de filtrado guardados en un "segmento" reutilizable. Replican los

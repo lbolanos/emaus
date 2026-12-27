@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const availabilityBlockSchema = z
 	.object({
-		id: z.string().uuid().optional(),
+		id: z.guid().optional(),
 		startTime: z.coerce.date(),
 		endTime: z.coerce.date(),
 	})

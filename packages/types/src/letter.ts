@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 // 'attached': el adjunto foto de esta carta se registró como comprobante de
 // pago (payment.receipt_from_letter) — sale de la revisión pero queda con traza.
@@ -63,7 +63,7 @@ export const MarkLetterMailboxSharedSchema = z.object({
 export type MarkLetterMailboxShared = z.infer<typeof MarkLetterMailboxSharedSchema>;
 
 // Query params llegan como strings; tolerar '' para filtros vacíos del frontend.
-const optionalIdQuery = z.string().uuid().or(z.literal('')).optional();
+const optionalIdQuery = z.guid().or(z.literal('')).optional();
 
 export const ListLettersQuerySchema = z.object({
 	params: z.object({ retreatId: idSchema }),

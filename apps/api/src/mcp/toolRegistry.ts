@@ -1,4 +1,4 @@
-import { z } from 'zod4';
+import { z } from 'zod';
 
 /**
  * An id as the API issues it: letters, digits, '-' and '_'. Nothing else may
@@ -17,7 +17,7 @@ export interface ToolDef<I = any> {
 	name: string;
 	/** Spanish; states what it returns and when to use it. */
 	description: string;
-	/** zod4 object schema — every field carries .describe() in Spanish. */
+	/** zod object schema — every field carries .describe() in Spanish. */
 	input: z.ZodType<I>;
 	/**
 	 * The permission of the REST route the tool invokes (plan.md §5). null

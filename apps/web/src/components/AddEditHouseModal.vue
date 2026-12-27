@@ -851,7 +851,7 @@ const validateField = (fieldName: string) => {
   const fieldValue = formData.value[fieldName as keyof typeof formData.value];
   const result = fieldSchema.safeParse(fieldValue);
   if (!result.success) {
-    formErrors[fieldName] = result.error.errors[0].message;
+    formErrors[fieldName] = result.error.issues[0].message;
   } else {
     delete formErrors[fieldName];
   }
@@ -867,7 +867,7 @@ const validateBedField = (index: number, fieldName: string) => {
   const result = schema.safeParse(tempData);
 
   if (!result.success) {
-    const bedError = result.error.errors.find(e =>
+    const bedError = result.error.issues.find(e =>
       e.path.length === 3 &&
       e.path[0] === 'beds' &&
       e.path[1] === 0 &&
@@ -892,7 +892,7 @@ const validateStep = (step: number) => {
   const result = schema.safeParse(formData.value);
   if (!result.success) {
     const errors: string[] = [];
-    result.error.errors.forEach((e: z.ZodIssue) => {
+    result.error.issues.forEach((e) => {
       const path = e.path.join('.');
       formErrors[path] = e.message;
       errors.push(e.message);

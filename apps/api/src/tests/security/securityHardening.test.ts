@@ -101,7 +101,7 @@ describe('HIGH-2: validateRequest no fallback bypass', () => {
 					} catch (wrappedError) {
 						return res.status(400).json({
 							message: 'Validation error',
-							errors: (bodyError as ZodError).errors,
+							errors: (bodyError as ZodError).issues,
 						});
 					}
 				} else {

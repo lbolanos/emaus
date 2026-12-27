@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { segmentFiltersSchema } from './segment';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export const sequenceTrigger = z.enum([
 	'participant_created',
@@ -221,8 +221,8 @@ export type UpdateGlobalMessageSequence = z.infer<typeof updateGlobalMessageSequ
  */
 export const previewSequenceStepSchema = z.object({
 	body: z.object({
-		retreatId: z.string().uuid(),
-		participantId: z.string().uuid(),
+		retreatId: z.guid(),
+		participantId: z.guid(),
 		templateType: z.string().min(1).max(60),
 		// M3: cuando el editor ya fijó una plantilla concreta, el preview la usa
 		// (id gana sobre el tipo); nullish para clientes que sólo mandan tipo.
@@ -250,8 +250,8 @@ export interface SequenceStepPreview {
  */
 export const previewSequenceScheduleSchema = z.object({
 	body: z.object({
-		retreatId: z.string().uuid(),
-		participantId: z.string().uuid(),
+		retreatId: z.guid(),
+		participantId: z.guid(),
 		trigger: sequenceTrigger,
 		steps: z
 			.array(
@@ -282,7 +282,7 @@ export interface SequenceSchedulePreview {
 export const runSequencesSchema = z.object({
 	body: z
 		.object({
-			sendNowStepIds: z.array(z.string().uuid()).max(200).optional(),
+			sendNowStepIds: z.array(z.guid()).max(200).optional(),
 		})
 		.optional(),
 });
@@ -322,7 +322,7 @@ export const rescheduleStepSchema = z.object({
 		.refine((b) => b.immediate || !!b.date, {
 			message: 'Se requiere immediate o date',
 		}),
-	params: z.object({ stepId: z.string().uuid() }),
+	params: z.object({ stepId: z.guid() }),
 });
 export type RescheduleStepRequest = z.infer<typeof rescheduleStepSchema>;
 

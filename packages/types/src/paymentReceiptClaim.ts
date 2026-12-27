@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const idSchema = z.string().uuid();
+const idSchema = z.guid();
 
 export const PAYMENT_RECEIPT_CLAIM_STATUSES = ['pending', 'attached', 'dismissed'] as const;
 export type PaymentReceiptClaimStatus = (typeof PAYMENT_RECEIPT_CLAIM_STATUSES)[number];

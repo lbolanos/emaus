@@ -507,21 +507,22 @@ export const createParticipant = async (
 
     // Validate request body with Zod schema
     // For non-walker types, emergency contact fields are optional
-    let bodySchema = participantSchema.omit({
+    const baseSchema = participantSchema.omit({
       id: true,
       lastUpdatedDate: true,
       registrationDate: true,
     });
-    if (participantData.type && participantData.type !== "walker") {
-      bodySchema = bodySchema.extend({
-        emergencyContact1Name: z.string().optional(),
-        emergencyContact1Relation: z.string().optional(),
-        emergencyContact1CellPhone: z.string().optional(),
-      });
-    }
+    const bodySchema =
+      participantData.type && participantData.type !== "walker"
+        ? baseSchema.extend({
+            emergencyContact1Name: z.string().optional(),
+            emergencyContact1Relation: z.string().optional(),
+            emergencyContact1CellPhone: z.string().optional(),
+          })
+        : baseSchema;
     const zodResult = bodySchema.safeParse(participantData);
     if (!zodResult.success) {
-      const errors = zodResult.error.errors.map(
+      const errors = zodResult.error.issues.map(
         (e) => `${e.path.join(".")}: ${e.message}`,
       );
       return res.status(400).json({ message: "Validation failed", errors });
@@ -670,7 +671,7 @@ export const createCoupleParticipant = async (
       createCoupleParticipantSchema.shape.body.safeParse(coupleData);
 
     if (!zodResult.success) {
-      const errors = zodResult.error.errors.map(
+      const errors = zodResult.error.issues.map(
         (e) => `${e.path.join(".")}: ${e.message}`,
       );
       return res.status(400).json({ message: "Validation failed", errors });

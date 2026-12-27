@@ -29,6 +29,11 @@ import * as bcrypt from 'bcrypt';
 let defaultPhoneSeq = 0;
 const nextDefaultPhone = () => `55${String(++defaultPhoneSeq).padStart(8, '0')}`;
 
+// And one email: two participants created in the same millisecond would share a
+// `Date.now()` address and count as duplicates of each other.
+let defaultEmailSeq = 0;
+const nextDefaultEmail = () => `participant-${Date.now()}-${++defaultEmailSeq}@example.com`;
+
 export class TestDataFactory {
 	private static testDataSource: DataSource = AppDataSource;
 
@@ -313,7 +318,7 @@ export class TestDataFactory {
 		const defaultParticipant: Partial<Participant> = {
 			firstName: 'Test',
 			lastName: `Participant ${Date.now()}`,
-			email: `participant-${Date.now()}@example.com`,
+			email: nextDefaultEmail(),
 			birthDate: new Date('1990-01-01'),
 			maritalStatus: 'S',
 			street: 'Main St',

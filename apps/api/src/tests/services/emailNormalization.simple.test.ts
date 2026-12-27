@@ -121,7 +121,7 @@ describe('participantSchema — correos del autofill', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       // Falla por el correo, no de rebote por otro campo del fixture.
-      expect(result.error.errors.map((e) => e.path.join('.'))).toContain('email');
+      expect(result.error.issues.map((e) => e.path.join('.'))).toContain('email');
     }
   });
 });

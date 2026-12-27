@@ -20,7 +20,7 @@ const renameTableBodySchema = z.object({
  * — absent means the server numbers it from the stored tables.
  */
 const createTableBodySchema = z.object({
-	retreatId: z.string().uuid(),
+	retreatId: z.guid(),
 	name: z
 		.string()
 		.transform(tableMesaService.normalizeTableName)
@@ -106,7 +106,7 @@ export const createTable = async (req: Request, res: Response, next: NextFunctio
 	try {
 		const parsed = createTableBodySchema.safeParse(req.body);
 		if (!parsed.success) {
-			return res.status(400).json({ message: 'Validation error', errors: parsed.error.errors });
+			return res.status(400).json({ message: 'Validation error', errors: parsed.error.issues });
 		}
 		if (!(await ensureRetreatAccess(req, res, parsed.data.retreatId))) return;
 		const newTable = await tableMesaService.createTable(parsed.data);
@@ -125,7 +125,7 @@ export const updateTable = async (req: Request, res: Response, next: NextFunctio
 	try {
 		const parsed = renameTableBodySchema.safeParse(req.body);
 		if (!parsed.success) {
-			return res.status(400).json({ message: 'Validation error', errors: parsed.error.errors });
+			return res.status(400).json({ message: 'Validation error', errors: parsed.error.issues });
 		}
 		const retreatId = await tableMesaService.findTableRetreatId(req.params.id);
 		if (!retreatId) {
@@ -159,7 +159,7 @@ export const setTablePhoto = async (req: Request, res: Response, next: NextFunct
 	try {
 		const parsed = createRetreatMemoryPhotoSchema.safeParse(req.body);
 		if (!parsed.success) {
-			return res.status(400).json({ message: 'Validation error', errors: parsed.error.errors });
+			return res.status(400).json({ message: 'Validation error', errors: parsed.error.issues });
 		}
 		const retreatId = await tableMesaService.findTableRetreatId(req.params.id);
 		if (!retreatId) {

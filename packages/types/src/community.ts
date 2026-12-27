@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { partialForUpdate } from './partial';
 import {
 	FLYER_LAYOUT_VERSION,
 	FLYER_TEXT_MAX,
@@ -118,7 +119,7 @@ export const meetingFlyerOptionsSchema = z.object({
 	/** Palette applied to every block, plus the wash over the background image. */
 	theme: flyerThemeSchema.optional(),
 	/** Per-block overrides on top of the theme. Zod validates the keys against the enum. */
-	blockStyles: z.record(meetingFlyerBlockIdSchema, flyerBlockStyleSchema).optional(),
+	blockStyles: z.partialRecord(meetingFlyerBlockIdSchema, flyerBlockStyleSchema).optional(),
 	/** Texts left off the flyer entirely, as opposed to just not customised. */
 	hiddenTexts: z.array(meetingFlyerTextKeySchema).max(20).optional(),
 
@@ -135,7 +136,7 @@ export type MeetingFlyerOptions = z.infer<typeof meetingFlyerOptionsSchema>;
 
 // Community schema
 export const communitySchema = z.object({
-	id: z.string().uuid(),
+	id: z.guid(),
 	// Reconocimiento facial en la asistencia (D3). Read-only here: it changes only through
 	// the owner-only PATCH /:id/face-recognition, so the write schemas below omit it.
 	faceRecognitionEnabled: z.boolean().optional(),
@@ -150,7 +151,7 @@ export const communitySchema = z.object({
 	latitude: z.number().optional(),
 	longitude: z.number().optional(),
 	googleMapsUrl: optionalHttpUrlSchema,
-	createdBy: z.string().uuid().nullable().optional(),
+	createdBy: z.guid().nullable().optional(),
 	status: CommunityStatusEnum.default('active'),
 	parish: z.string().optional().nullable(),
 	diocese: z.string().optional().nullable(),
@@ -162,7 +163,7 @@ export const communitySchema = z.object({
 	contactPhone: z.string().optional().nullable(),
 	submittedAt: z.coerce.date().optional().nullable(),
 	approvedAt: z.coerce.date().optional().nullable(),
-	approvedBy: z.string().uuid().optional().nullable(),
+	approvedBy: z.guid().optional().nullable(),
 	rejectionReason: z.string().optional().nullable(),
 	defaultMeetingDayOfWeek: z.string().optional().nullable(),
 	defaultMeetingInterval: z.number().int().positive().optional().nullable(),
@@ -200,9 +201,9 @@ export type DayOfWeek = z.infer<typeof DayOfWeekEnum>;
 
 // CommunityMember schema
 export const communityMemberSchema = z.object({
-	id: z.string().uuid(),
-	communityId: z.string().uuid(),
-	participantId: z.string().uuid(),
+	id: z.guid(),
+	communityId: z.guid(),
+	participantId: z.guid(),
 	state: MemberStateEnum.default('active_member'),
 	joinedAt: z.coerce.date(),
 	updatedAt: z.coerce.date(),
@@ -254,8 +255,8 @@ export type CommunityMember = z.infer<typeof communityMemberSchema>;
 
 // CommunityMeeting schema
 export const communityMeetingSchema = z.object({
-	id: z.string().uuid(),
-	communityId: z.string().uuid(),
+	id: z.guid(),
+	communityId: z.guid(),
 	title: z.string().min(1).max(200),
 	description: z.string().optional(),
 	flyerTemplate: z.string().optional(),
@@ -278,7 +279,7 @@ export const communityMeetingSchema = z.object({
 	recurrenceDayOfMonth: z.number().int().positive().max(31).nullable(),
 	recurrenceEndDate: z.coerce.date().nullable().optional(),
 	isRecurrenceTemplate: z.boolean().default(false),
-	parentMeetingId: z.string().uuid().nullable(),
+	parentMeetingId: z.guid().nullable(),
 	instanceDate: z.coerce.date().nullable(),
 	exceptionType: z.enum(['modified', 'cancelled']).nullable(),
 	createdAt: z.coerce.date(),
@@ -287,11 +288,11 @@ export type CommunityMeeting = z.infer<typeof communityMeetingSchema>;
 
 // CommunityAdmin schema
 export const communityAdminSchema = z.object({
-	id: z.string().uuid(),
-	communityId: z.string().uuid(),
-	userId: z.string().uuid(),
+	id: z.guid(),
+	communityId: z.guid(),
+	userId: z.guid(),
 	role: z.enum(['owner', 'admin']),
-	invitedBy: z.string().uuid().optional(),
+	invitedBy: z.guid().optional(),
 	invitedAt: z.coerce.date().optional(),
 	acceptedAt: z.coerce.date().optional(),
 	status: z.enum(['pending', 'active', 'revoked']).default('pending'),
@@ -305,9 +306,9 @@ export type CommunityAdmin = z.infer<typeof communityAdminSchema>;
 
 // CommunityAttendance schema
 export const communityAttendanceSchema = z.object({
-	id: z.string().uuid(),
-	meetingId: z.string().uuid(),
-	memberId: z.string().uuid(),
+	id: z.guid(),
+	meetingId: z.guid(),
+	memberId: z.guid(),
 	attended: z.boolean(),
 	notes: z.string().optional(),
 	recordedAt: z.coerce.date(),
@@ -327,8 +328,8 @@ export const createCommunitySchema = z.object({
 });
 
 export const updateCommunitySchema = z.object({
-	body: communitySchema
-		.omit({
+	body: partialForUpdate(
+		communitySchema.omit({
 			id: true,
 			createdBy: true,
 			createdAt: true,
@@ -343,9 +344,9 @@ export const updateCommunitySchema = z.object({
 			flyerOptions: true,
 			// Owner-only PATCH /:id/face-recognition is the one way to change it.
 			faceRecognitionEnabled: true,
-		})
-		.partial(),
-	params: z.object({ id: z.string().uuid() }),
+		}),
+	),
+	params: z.object({ id: z.guid() }),
 });
 
 export const createCommunityMeetingSchema = z.object({
@@ -366,13 +367,13 @@ export const createCommunityMeetingSchema = z.object({
 		recurrenceEndDate: z.coerce.date().nullable().optional(),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
 export const updateCommunityMeetingSchema = z.object({
-	body: communityMeetingSchema
-		.omit({
+	body: partialForUpdate(
+		communityMeetingSchema.omit({
 			id: true,
 			communityId: true,
 			createdAt: true,
@@ -382,9 +383,9 @@ export const updateCommunityMeetingSchema = z.object({
 			// Album publication goes through POST/DELETE …/album (random server-side token).
 			albumToken: true,
 			albumPublishedAt: true,
-		})
-		.partial(),
-	params: z.object({ id: z.string().uuid() }),
+		}),
+	),
+	params: z.object({ id: z.guid() }),
 });
 
 // Subida de la foto única de una reunión: data-URI base64 de imagen.
@@ -398,7 +399,7 @@ export const setCommunityMeetingPhotoSchema = z.object({
 				message: 'photoData debe ser un data-URI de imagen válido',
 			}),
 	}),
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 /**
@@ -417,8 +418,8 @@ export const setCommunityMemberPhotoSchema = z.object({
 			}),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
@@ -458,13 +459,13 @@ export const setCommunityFlyerBackgroundSchema = z.object({
 			message: 'Envía exactamente una de: preset o imageDataUrl',
 		}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
 export const deleteCommunityFlyerBackgroundSchema = z.object({
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -477,7 +478,7 @@ export const setCommunityFlyerCardOpacitySchema = z.object({
 		opacity: z.number().min(0.3).max(1),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -491,13 +492,13 @@ export const setCommunityFlyerOptionsSchema = z.object({
 		flyerOptions: meetingFlyerOptionsSchema,
 	}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
 export const deleteCommunityFlyerOptionsSchema = z.object({
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -519,25 +520,25 @@ export const updateMemberBirthdaySchema = z.object({
 			}),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
 /** DELETE de la foto: no lleva cuerpo, pero los ids se validan igual que en el POST. */
 export const deleteCommunityMemberPhotoSchema = z.object({
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
 export const importMembersSchema = z.object({
 	body: z.object({
-		retreatId: z.string().uuid(),
+		retreatId: z.guid(),
 		// The largest retreat has a few hundred people; the cap keeps the roster
 		// query's IN list and the per-row loop of one request bounded.
-		participantIds: z.array(z.string().uuid()).max(1000),
+		participantIds: z.array(z.guid()).max(1000),
 	}),
 });
 
@@ -566,7 +567,7 @@ export interface ImportMembersSkip {
  * admin reconozca a la persona y confirme el vínculo.
  */
 export const memberCandidateSchema = z.object({
-	participantId: z.string().uuid(),
+	participantId: z.guid(),
 	firstName: z.string(),
 	lastName: z.string(),
 	matchedBy: z.enum(['email', 'phone']),
@@ -612,14 +613,14 @@ export const createCommunityMemberSchema = z.object({
 				})
 				.optional(),
 			joinedAt: z.coerce.date().optional(),
-			linkParticipantId: z.string().uuid().optional(),
+			linkParticipantId: z.guid().optional(),
 			forceNewParticipant: z.boolean().optional(),
 		})
 		.refine((d) => !(d.linkParticipantId && d.forceNewParticipant), {
 			message: 'linkParticipantId y forceNewParticipant son mutuamente excluyentes',
 		}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -628,8 +629,8 @@ export const updateMemberStateSchema = z.object({
 		state: MemberStateEnum,
 	}),
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
@@ -692,15 +693,15 @@ export const updateMemberProfileSchema = z.object({
 			message: 'At least one field must be provided',
 		}),
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
 export const recordAttendanceSchema = z.object({
 	body: z.array(
 		z.object({
-			memberId: z.string().uuid(),
+			memberId: z.guid(),
 			attended: z.boolean(),
 			notes: z.string().optional(),
 		}),
@@ -712,7 +713,7 @@ export const recordAttendanceSchema = z.object({
 // = ausente (bug recurrente de `.optional()` con strings vacíos).
 export const recordSingleAttendanceSchema = z.object({
 	body: z.object({
-		memberId: z.string().uuid(),
+		memberId: z.guid(),
 		attended: z.boolean(),
 		occurredAt: z.preprocess(
 			(v) => (v === '' || v === null ? undefined : v),
@@ -720,8 +721,8 @@ export const recordSingleAttendanceSchema = z.object({
 		),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
-		meetingId: z.string().uuid(),
+		id: z.guid(),
+		meetingId: z.guid(),
 	}),
 });
 
@@ -729,12 +730,12 @@ export const recordSingleAttendanceSchema = z.object({
 
 export const setCommunityFaceRecognitionSchema = z.object({
 	body: z.object({ enabled: z.boolean() }),
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 export const setMemberFaceRecognitionOptOutSchema = z.object({
 	body: z.object({ optOut: z.boolean() }),
-	params: z.object({ id: z.string().uuid(), memberId: z.string().uuid() }),
+	params: z.object({ id: z.guid(), memberId: z.guid() }),
 });
 
 /** Máximo de un data-URI de imagen para análisis: 5 MB (el límite del `express.json`). */
@@ -763,16 +764,16 @@ export const faceMatchSchema = z.object({
 			.max(FACE_MATCH_MAX_DATA_URL_CHARS, 'image is too large')
 			.regex(FACE_IMAGE_DATA_URL, 'image must be a jpeg, png or webp data URL'),
 	}),
-	params: z.object({ id: z.string().uuid(), meetingId: z.string().uuid() }),
+	params: z.object({ id: z.guid(), meetingId: z.guid() }),
 });
 
 export const faceMatchConfirmSchema = z.object({
 	body: z.object({
-		present: z.array(z.string().uuid()).max(500),
+		present: z.array(z.guid()).max(500),
 		photos: z
 			.array(
 				z.object({
-					memberId: z.string().uuid(),
+					memberId: z.guid(),
 					crop: z
 						.string()
 						.max(600_000, 'crop is too large')
@@ -782,15 +783,15 @@ export const faceMatchConfirmSchema = z.object({
 			.max(200)
 			.default([]),
 		tags: z
-			.array(z.object({ memberId: z.string().uuid(), box: faceBoxSchema }))
+			.array(z.object({ memberId: z.guid(), box: faceBoxSchema }))
 			.max(500)
 			.default([]),
 	}),
-	params: z.object({ id: z.string().uuid(), meetingId: z.string().uuid() }),
+	params: z.object({ id: z.guid(), meetingId: z.guid() }),
 });
 
 export const albumMeetingParamsSchema = z.object({
-	params: z.object({ id: z.string().uuid(), meetingId: z.string().uuid() }),
+	params: z.object({ id: z.guid(), meetingId: z.guid() }),
 });
 
 // Asistencia de UN miembro en VARIAS reuniones (una llamada). Usado por el
@@ -799,14 +800,14 @@ export const bulkMemberAttendanceSchema = z.object({
 	body: z.object({
 		records: z.array(
 			z.object({
-				meetingId: z.string().uuid(),
+				meetingId: z.guid(),
 				attended: z.boolean(),
 			}),
 		),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
-		memberId: z.string().uuid(),
+		id: z.guid(),
+		memberId: z.guid(),
 	}),
 });
 
@@ -822,13 +823,13 @@ const dateOnly = z
 
 export const attendanceStatsFiltersSchema = z.object({
 	meetingType: MeetingTypeEnum.optional(),
-	seriesId: z.string().uuid().optional(),
+	seriesId: z.guid().optional(),
 	from: dateOnly.optional(),
 	to: dateOnly.optional(),
 	// Acota el ranking al equipo servidor de este retiro (que debe estar
 	// vinculado a la comunidad). No recorta las reuniones: el % de una reunión
 	// se mide contra su padrón, no contra el equipo de un retiro.
-	retreatId: z.string().uuid().optional(),
+	retreatId: z.guid().optional(),
 });
 export type AttendanceStatsFilters = z.infer<typeof attendanceStatsFiltersSchema>;
 
@@ -848,20 +849,20 @@ const emptyToUndefined = (schema: z.ZodTypeAny) =>
 export const communityAttendanceStatsQuerySchema = z.object({
 	query: z.object({
 		meetingType: emptyToUndefined(MeetingTypeEnum.optional()),
-		seriesId: emptyToUndefined(z.string().uuid().optional()),
+		seriesId: emptyToUndefined(z.guid().optional()),
 		from: emptyToUndefined(dateOnly.optional()),
 		to: emptyToUndefined(dateOnly.optional()),
-		retreatId: emptyToUndefined(z.string().uuid().optional()),
+		retreatId: emptyToUndefined(z.guid().optional()),
 	}),
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 // La asistencia del equipo servidor mide las preparaciones DEL RETIRO, así que
 // no lleva filtros: el conjunto ya está delimitado por su calendario.
 export const serverAttendanceQuerySchema = z.object({
 	params: z.object({
-		id: z.string().uuid(),
-		retreatId: z.string().uuid(),
+		id: z.guid(),
+		retreatId: z.guid(),
 	}),
 });
 
@@ -869,7 +870,7 @@ export const serverAttendanceQuerySchema = z.object({
 // `eligible` = miembros del roster canónico que ya se habían unido a la fecha
 // de la reunión. Puede ser 0 en datos históricos; entonces `ratePercent` es 0.
 export const attendanceStatsMeetingRowSchema = z.object({
-	id: z.string().uuid(),
+	id: z.guid(),
 	title: z.string(),
 	startDate: z.coerce.date(),
 	meetingType: MeetingTypeEnum,
@@ -883,8 +884,8 @@ export type AttendanceStatsMeetingRow = z.infer<typeof attendanceStatsMeetingRow
 // `total` es el denominador que le cuenta a ESE miembro (respeta su joinedAt),
 // así que dos miembros pueden tener denominadores distintos.
 export const attendanceStatsMemberRowSchema = z.object({
-	memberId: z.string().uuid(),
-	participantId: z.string().uuid(),
+	memberId: z.guid(),
+	participantId: z.guid(),
 	firstName: z.string(),
 	lastName: z.string(),
 	state: MemberStateEnum,
@@ -915,9 +916,7 @@ export const communityAttendanceStatsSchema = z.object({
 		z.object({ meetingType: MeetingTypeEnum, count: z.number().int().positive() }),
 	),
 	// Retiros de la comunidad, para el filtro por retiro.
-	retreats: z.array(
-		z.object({ id: z.string().uuid(), label: z.string(), startDate: z.coerce.date() }),
-	),
+	retreats: z.array(z.object({ id: z.guid(), label: z.string(), startDate: z.coerce.date() })),
 	// Preparaciones del retiro filtrado que están sincronizadas. 0 con un retiro
 	// elegido = "sin sincronizar", que es distinto de "sin asistencia".
 	retreatLinkedMeetingCount: z.number().int().nonnegative(),
@@ -933,8 +932,8 @@ export type CommunityAttendanceStats = z.infer<typeof communityAttendanceStatsSc
 // Un servidor que NO está en el padrón de la comunidad no aparece en `entries`:
 // "no está en el padrón" no es "no asistió", y devolverlo como 0% mentiría.
 export const serverAttendanceEntrySchema = z.object({
-	participantId: z.string().uuid(),
-	memberId: z.string().uuid(),
+	participantId: z.guid(),
+	memberId: z.guid(),
 	attended: z.number().int().nonnegative(),
 	total: z.number().int().nonnegative(),
 	ratePercent: z.number(),
@@ -943,8 +942,8 @@ export const serverAttendanceEntrySchema = z.object({
 export type ServerAttendanceEntry = z.infer<typeof serverAttendanceEntrySchema>;
 
 export const retreatServerAttendanceSchema = z.object({
-	communityId: z.string().uuid(),
-	retreatId: z.string().uuid(),
+	communityId: z.guid(),
+	retreatId: z.guid(),
 	meetingCount: z.number().int().nonnegative(),
 	serverCount: z.number().int().nonnegative(),
 	matchedCount: z.number().int().nonnegative(),
@@ -964,9 +963,9 @@ export type RetreatServerAttendance = z.infer<typeof retreatServerAttendanceSche
 export const mergeParticipantsSchema = z.object({
 	body: z.object({
 		/** Ficha que sobrevive y absorbe. */
-		keepId: z.string().uuid(),
+		keepId: z.guid(),
 		/** Ficha absorbida: queda como lápida, no se borra. */
-		mergeId: z.string().uuid(),
+		mergeId: z.guid(),
 		/**
 		 * Huella que hizo aparecer el par (email/phone/name). Opcional: sólo
 		 * viaja al audit log para registrar cómo se detectó el duplicado;
@@ -974,7 +973,7 @@ export const mergeParticipantsSchema = z.object({
 		 */
 		matchedBy: z.enum(['name', 'phone', 'email']).optional(),
 	}),
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 /**
@@ -983,15 +982,15 @@ export const mergeParticipantsSchema = z.object({
  * en `{ body, params }`: reusar ese aquí hacía que el parse fallara siempre.
  */
 export const mergePreviewQuerySchema = z.object({
-	keepId: z.string().uuid(),
-	mergeId: z.string().uuid(),
+	keepId: z.guid(),
+	mergeId: z.guid(),
 });
 
 export const duplicateCandidateSchema = z.object({
 	matchedBy: z.enum(['name', 'phone', 'email']),
 	participants: z.array(
 		z.object({
-			id: z.string().uuid(),
+			id: z.guid(),
 			firstName: z.string(),
 			lastName: z.string(),
 			email: z.string().nullable(),
@@ -1021,26 +1020,26 @@ export type CommunityDuplicateCount = z.infer<typeof communityDuplicateCountSche
  */
 export const dismissDuplicatePairSchema = z.object({
 	body: z.object({
-		participantAId: z.string().uuid(),
-		participantBId: z.string().uuid(),
+		participantAId: z.guid(),
+		participantBId: z.guid(),
 	}),
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 /** Deshacer un descarte: el par vuelve a proponerse. */
 export const undoDuplicateDismissalSchema = z.object({
-	params: z.object({ id: z.string().uuid(), dismissalId: z.string().uuid() }),
+	params: z.object({ id: z.guid(), dismissalId: z.guid() }),
 });
 
 export const communityDuplicateDismissalSchema = z.object({
-	id: z.string().uuid(),
+	id: z.guid(),
 	participantA: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 		firstName: z.string(),
 		lastName: z.string(),
 	}),
 	participantB: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 		firstName: z.string(),
 		lastName: z.string(),
 	}),
@@ -1049,8 +1048,8 @@ export const communityDuplicateDismissalSchema = z.object({
 export type CommunityDuplicateDismissal = z.infer<typeof communityDuplicateDismissalSchema>;
 
 export const mergePreviewSchema = z.object({
-	keepId: z.string().uuid(),
-	mergeId: z.string().uuid(),
+	keepId: z.guid(),
+	mergeId: z.guid(),
 	keepLabel: z.string(),
 	mergeLabel: z.string(),
 	moves: z.array(
@@ -1076,7 +1075,7 @@ export const inviteCommunityAdminSchema = z.object({
 
 export const addCommunityAdminSchema = z.object({
 	body: z.object({
-		userId: z.string().uuid(),
+		userId: z.guid(),
 	}),
 });
 
@@ -1099,7 +1098,7 @@ export const publicJoinRequestSchema = z.object({
 			.optional(),
 	}),
 	params: z.object({
-		id: z.string().uuid(),
+		id: z.guid(),
 	}),
 });
 
@@ -1146,11 +1145,11 @@ export type PublicRegisterCommunityInput = z.infer<
 >['body'];
 
 export const approveCommunitySchema = z.object({
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 });
 
 export const rejectCommunitySchema = z.object({
-	params: z.object({ id: z.string().uuid() }),
+	params: z.object({ id: z.guid() }),
 	body: z.object({
 		rejectionReason: z.string().trim().max(2000).optional(),
 	}),
