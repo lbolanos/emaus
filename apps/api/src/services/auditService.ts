@@ -231,48 +231,6 @@ export class AuditService {
 		});
 	}
 
-	async logPermissionOverrideAdded(
-		overrideId: string,
-		userId: string,
-		targetUserId: string,
-		retreatId: string,
-		permissions: string[],
-		options: Omit<AuditLogOptions, 'targetUserId' | 'retreatId'> = {},
-	): Promise<void> {
-		await this.createAuditLog({
-			actionType: AuditActionType.PERMISSION_OVERRIDE_ADDED,
-			resourceType: AuditResourceType.PERMISSION_OVERRIDE,
-			resourceId: overrideId,
-			userId,
-			targetUserId,
-			retreatId,
-			description: `Override de permisos añadido: ${permissions.join(', ')}`,
-			newValues: { permissions },
-			...options,
-		});
-	}
-
-	async logPermissionOverrideRemoved(
-		overrideId: string,
-		userId: string,
-		targetUserId: string,
-		retreatId: string,
-		permissions: string[],
-		options: Omit<AuditLogOptions, 'targetUserId' | 'retreatId'> = {},
-	): Promise<void> {
-		await this.createAuditLog({
-			actionType: AuditActionType.PERMISSION_OVERRIDE_REMOVED,
-			resourceType: AuditResourceType.PERMISSION_OVERRIDE,
-			resourceId: overrideId,
-			userId,
-			targetUserId,
-			retreatId,
-			description: `Override de permisos removido: ${permissions.join(', ')}`,
-			oldValues: { permissions },
-			...options,
-		});
-	}
-
 	async logRetreatAccessGranted(
 		userRetreatId: string,
 		userId: string,

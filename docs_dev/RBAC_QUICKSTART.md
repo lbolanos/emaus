@@ -89,19 +89,6 @@ await authorizationService.assignRetreatRole(
 );
 ```
 
-### Temporary Permissions
-
-```typescript
-// Delegate permissions temporarily (7 days)
-await permissionInheritanceService.delegatePermissions({
-	fromUserId: 'admin-id',
-	toUserId: 'temp-admin-id',
-	retreatId: retreatId,
-	permissions: ['participant:create', 'participant:update'],
-	expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-});
-```
-
 ## API Reference
 
 ### Key Endpoints
@@ -112,7 +99,6 @@ await permissionInheritanceService.delegatePermissions({
 | DELETE | `/api/retreat-roles/:retreatId/users/:userId`             | Remove user role            | `retreat:manage`      |
 | GET    | `/api/retreat-roles/:retreatId/users`                     | List retreat users          | `retreat:read`        |
 | GET    | `/api/retreat-roles/:retreatId/users/:userId/permissions` | Get user permissions        | `retreat:read`        |
-| POST   | `/api/permission-delegations`                             | Delegate permissions        | `permission:delegate` |
 | GET    | `/api/audit/retreat/:retreatId`                           | View audit logs             | `audit:read`          |
 
 ### Role IDs Reference

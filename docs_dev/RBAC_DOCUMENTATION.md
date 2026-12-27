@@ -52,9 +52,6 @@ user_roles (user_id, role_id, ...)
 -- Retreat-Specific User Roles
 user_retreats (user_id, retreat_id, role_id, status, ...)
 
--- Permission Delegations
-permission_delegations (from_user_id, to_user_id, retreat_id, permissions, ...)
-
 -- Audit Logs
 audit_logs (id, user_id, action_type, resource_type, ...)
 ```
@@ -76,12 +73,6 @@ audit_logs (id, user_id, action_type, resource_type, ...)
 - Batch operations for efficiency
 - Memory management and cleanup
 - Performance metrics collection
-
-#### Permission Inheritance Service (`permissionInheritanceService.ts`)
-
-- Role hierarchy resolution
-- Permission delegation
-- Inherited permission calculation
 
 ## API Endpoints
 
@@ -147,21 +138,6 @@ Response:
   ],
   "roles": ["retreat_admin"],
   "inheritedPermissions": ["audit:read"]
-}
-```
-
-#### Delegate Permissions
-
-```http
-POST /api/permission-delegations
-Content-Type: application/json
-
-{
-  "fromUserId": "admin-uuid",
-  "toUserId": "user-uuid",
-  "retreatId": "retreat-uuid",
-  "permissions": ["participant:create", "participant:update"],
-  "expiresAt": "2024-12-31T23:59:59Z"
 }
 ```
 
@@ -249,26 +225,7 @@ router.post(
 );
 ```
 
-### Example 3: Permission Delegation
-
-```typescript
-// Retreat admin delegates participant management to a trusted user
-await permissionInheritanceService.delegatePermissions({
-	fromUserId: 'admin-id',
-	toUserId: 'manager-id',
-	retreatId: 'retreat-id',
-	permissions: ['participant:create', 'participant:update', 'participant:read'],
-	expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
-});
-
-// The delegated user can now perform these operations
-const canCreateParticipants = await authorizationService.hasPermission(
-	'manager-id',
-	'participant:create',
-); // true
-```
-
-### Example 4: Using Performance Optimization
+### Example 3: Using Performance Optimization
 
 ```typescript
 // Batch permission checking for multiple users (optimized)
@@ -365,7 +322,6 @@ All role changes are logged with:
 ### Permission Inheritance
 
 - Role hierarchy with automatic permission inheritance
-- Permission delegation with expiration
 - Cascading permission revocation
 
 ### Data Validation
@@ -428,7 +384,6 @@ CACHE_CHECK_PERIOD=60          # Cache cleanup check period
 MEMORY_THRESHOLD=80            # Memory cleanup threshold percentage
 
 # Security
-PERMISSION_DELEGATION_MAX_DAYS=30  # Maximum delegation period
 ROLE_EXPIRATION_DAYS=365           # Default role expiration
 ```
 
@@ -482,21 +437,14 @@ await testMigrationCompatibility();
 - Regularly review and audit role assignments
 - Set appropriate expiration dates for temporary roles
 
-### 2. Permission Delegation
-
-- Delegate only necessary permissions
-- Use short expiration times for temporary delegation
-- Monitor delegated permissions through audit logs
-- Revoke delegation when no longer needed
-
-### 3. Performance Optimization
+### 2. Performance Optimization
 
 - Leverage caching for frequently accessed permissions
 - Use batch operations for multiple user permission checks
 - Monitor performance metrics regularly
-- Clean up expired roles and delegations
+- Clean up expired roles
 
-### 4. Security
+### 3. Security
 
 - Implement proper error handling to prevent information leakage
 - Use audit logs for security monitoring

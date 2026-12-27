@@ -799,33 +799,6 @@ export const getAvailableRoles = async () => {
   return response.data;
 };
 
-export const getAvailablePermissions = async () => {
-  const response = await api.get("/permissions");
-  return response.data;
-};
-
-// Permission Delegation API functions
-export const delegatePermissions = async (data: {
-  fromUserId: string;
-  toUserId: string;
-  retreatId: string;
-  permissions: string[];
-  expiresAt: Date;
-}) => {
-  const response = await api.post("/permission-delegations", data);
-  return response.data;
-};
-
-export const getPermissionDelegations = async (retreatId: string) => {
-  const response = await api.get(`/permission-delegations/${retreatId}`);
-  return response.data;
-};
-
-export const revokePermissionDelegation = async (delegationId: string) => {
-  const response = await api.delete(`/permission-delegations/${delegationId}`);
-  return response.data;
-};
-
 // Audit Log API functions
 export const getAuditLogs = async (
   retreatId: string,
