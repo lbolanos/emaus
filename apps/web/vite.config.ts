@@ -39,10 +39,6 @@ export default defineConfig(({ mode }) => {
 		cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
 		define: {
 			__APP_VERSION__: JSON.stringify(gitHash),
-			// vue-i18n compiles each message with `new Function` unless this is on.
-			// The JIT compiler interprets the message AST instead, so the page works
-			// under a Content-Security-Policy without 'unsafe-eval' (nginx.conf).
-			__INTLIFY_JIT_COMPILATION__: true,
 		},
 		plugins: [
 			vue({

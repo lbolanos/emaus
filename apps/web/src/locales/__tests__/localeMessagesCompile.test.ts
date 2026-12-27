@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { createRequire } from 'node:module'
 import es from '../es.json'
 import en from '../en.json'
@@ -14,8 +14,8 @@ import en from '../en.json'
  * up with no fields until the next deploy. Write a literal `@` as `{'@'}`.
  */
 
-// Resolve the compiler through vue-i18n itself, so the test parses with the same
-// version the app ships, not with whatever other @intlify version the workspace has.
+// Resolve the compiler through vue-i18n itself: it is not a dependency of the app,
+// and this way the test parses with the same version the app ships.
 const requireFromVueI18n = createRequire(require.resolve('vue-i18n'))
 const requireFromCoreBase = createRequire(requireFromVueI18n.resolve('@intlify/core-base'))
 const { baseCompile } = requireFromCoreBase('@intlify/message-compiler') as {
@@ -52,5 +52,35 @@ describe('locale messages compile with vue-i18n', () => {
 	it('flags a bare @ (guard against a vacuous pass)', () => {
 		expect(compileErrors({ k: 'escribe a alguien@example.com' }).length).toBeGreaterThan(0)
 		expect(compileErrors({ k: "escribe a alguien{'@'}example.com" })).toEqual([])
+	})
+})
+
+/**
+ * The site is served with a Content-Security-Policy without 'unsafe-eval'
+ * (nginx.conf). vue-i18n 9 compiled each message with `new Function` unless the
+ * build said otherwise, and under that policy every translated view came up blank.
+ */
+describe("vue-i18n needs no 'unsafe-eval'", () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	it('renders messages with code generation forbidden, as the browser does', async () => {
+		const { createI18n } = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
+		const forbidden = vi.fn(() => {
+			throw new EvalError('blocked by the Content-Security-Policy')
+		})
+		vi.stubGlobal('Function', forbidden)
+		vi.stubGlobal('eval', forbidden)
+		const { t } = createI18n({
+			legacy: false,
+			locale: 'es',
+			messages: { es: { plain: 'Hola', named: 'Hola, {name}', plural: 'nadie | uno | {n} personas' } },
+		}).global
+
+		expect([t('plain'), t('named', { name: 'Ana' }), t('plural', 3)]).toEqual([
+			'Hola',
+			'Hola, Ana',
+			'3 personas',
+		])
+		expect(forbidden).not.toHaveBeenCalled()
 	})
 })

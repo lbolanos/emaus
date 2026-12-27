@@ -1,7 +1,7 @@
 import { createI18n } from 'vue-i18n';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import type { MessageFunction, MessageContext } from '@intlify/core-base';
+import type { MessageFunction, MessageContext } from 'vue-i18n';
 
 const getBrowserLocale = () => {
 	const navigatorLocale = navigator.language.split('-')[0];
