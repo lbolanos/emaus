@@ -30,6 +30,7 @@ import EmailProofDialog from '@/components/registration/EmailProofDialog.vue'
 import ShirtConfirmBanner from '@/components/registration/ShirtConfirmBanner.vue'
 import { Input } from '@repo/ui'
 import { emailsNeedingProof } from '@/services/apiError'
+import { localizeRegistrationIssue } from '@/utils/registrationValidationMessages'
 
 const props = defineProps<{ retreatId?: string; slug?: string; type: string }>()
 
@@ -318,15 +319,22 @@ const clearErrors = () => {
 	for (const key in formErrors) delete formErrors[key]
 }
 
-const applyZodErrors = (error: z.ZodError) => {
-	const messages: string[] = []
-	error.issues.forEach((e) => {
-		const path = e.path.join('.')
-		formErrors[path] = e.message
-		messages.push(`${path} - ${e.message}`)
-	})
-	return messages
+/** Validates one part of the form and leaves what is wrong in `formErrors`, in the person's language. */
+const check = (schema: z.ZodTypeAny, data: unknown): boolean => {
+	const result = schema.safeParse(data)
+	if (result.success) return true
+	for (const issue of result.error.issues) {
+		formErrors[issue.path.join('.')] = localizeRegistrationIssue(issue, t, data)
+	}
+	return false
 }
+
+const inviterSchema = z
+	.object({})
+	.passthrough()
+	.superRefine((data, ctx) => {
+		addPhoneIssues(['inviterHomePhone', 'inviterWorkPhone', 'inviterCellPhone'], data, ctx)
+	})
 
 const scrollToFirstError = async () => {
 	await nextTick()
@@ -340,71 +348,49 @@ const scrollToFirstError = async () => {
 
 const validateCurrentStep = (): boolean => {
 	clearErrors()
-	const key = currentStepKey.value
-	let result: { success: boolean; error?: z.ZodError } = { success: true }
+	let valid = true
 
-	switch (key) {
+	switch (currentStepKey.value) {
 		case 'husband-personal':
-			result = personalSchema.safeParse(husbandData.value)
+			valid = check(personalSchema, husbandData.value)
 			break
 		case 'wife-personal':
-			result = personalSchema.safeParse(wifeData.value)
+			valid = check(personalSchema, wifeData.value)
 			break
 		case 'address':
-			result = addressSchema.safeParse(sharedAddress.value)
+			valid = check(addressSchema, sharedAddress.value)
 			break
 		case 'husband-health':
-			result = healthSchema.safeParse(husbandData.value)
+			valid = check(healthSchema, husbandData.value)
 			break
 		case 'wife-health':
-			result = healthSchema.safeParse(wifeData.value)
+			valid = check(healthSchema, wifeData.value)
 			break
-		case 'emergency': {
-			if (useDifferentEmergencyContacts.value) {
-				const husbandResult = emergencySchema.value.safeParse(husbandData.value)
-				if (!husbandResult.success) {
-					result = husbandResult
-					break
-				}
-				result = emergencySchema.value.safeParse(wifeData.value)
-			} else {
-				result = emergencySchema.value.safeParse(sharedEmergency.value)
-			}
+		case 'emergency':
+			valid = useDifferentEmergencyContacts.value
+				? check(emergencySchema.value, husbandData.value) &&
+					check(emergencySchema.value, wifeData.value)
+				: check(emergencySchema.value, sharedEmergency.value)
 			break
-		}
-		case 'other': {
+		case 'other':
 			if (isWalker.value) {
 				if (!husbandData.value.tshirtSize) {
-					formErrors['husband.tshirtSize'] = t('walkerRegistration.fields.tshirtSize.label')
+					formErrors['husband.tshirtSize'] = t('serverRegistration.validation.selectOption')
 				}
 				if (!wifeData.value.tshirtSize) {
-					formErrors['wife.tshirtSize'] = t('walkerRegistration.fields.tshirtSize.label')
+					formErrors['wife.tshirtSize'] = t('serverRegistration.validation.selectOption')
 				}
-				const inviterCheck = z
-					.object({})
-					.passthrough()
-					.superRefine((data, ctx) => {
-						addPhoneIssues(
-							['inviterHomePhone', 'inviterWorkPhone', 'inviterCellPhone'],
-							data,
-							ctx,
-						)
-					})
-					.safeParse(sharedOther.value)
-				if (!inviterCheck.success) applyZodErrors(inviterCheck.error)
-				result = { success: Object.keys(formErrors).length === 0 }
+				check(inviterSchema, sharedOther.value)
+				valid = Object.keys(formErrors).length === 0
 			}
 			break
-		}
 	}
 
-	if (!result.success) {
-		if (result.error) applyZodErrors(result.error)
+	if (!valid) {
+		// Each field shows its own message; the toast only says where to look.
 		toast({
 			title: t('coupleRegistration.validationError'),
-			description: Object.entries(formErrors)
-				.map(([k, v]) => `${k} - ${v}`)
-				.join('\n'),
+			description: t('serverRegistration.toasts.fixStepDescription', { step: currentStep.value }),
 			variant: 'destructive',
 		})
 		return false
@@ -939,6 +925,9 @@ onMounted(async () => {
 												<SelectItem v-for="s in walkerSizes" :key="s" :value="s">{{ s }}</SelectItem>
 											</SelectContent>
 										</Select>
+										<p v-if="formErrors['husband.tshirtSize']" class="text-red-500 text-sm mt-1">
+											{{ formErrors['husband.tshirtSize'] }}
+										</p>
 									</div>
 									<div>
 										<Label>
@@ -957,6 +946,9 @@ onMounted(async () => {
 												<SelectItem v-for="s in walkerSizes" :key="s" :value="s">{{ s }}</SelectItem>
 											</SelectContent>
 										</Select>
+										<p v-if="formErrors['wife.tshirtSize']" class="text-red-500 text-sm mt-1">
+											{{ formErrors['wife.tshirtSize'] }}
+										</p>
 									</div>
 								</CardContent>
 							</Card>
