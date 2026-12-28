@@ -48,7 +48,7 @@ Internationalization (i18n): The web application supports English and Spanish. A
 
 - **Locale Files**: Translation keys are stored in JSON files located at `apps/web/src/locales/`. There is one file per supported language (e.g., `en.json`, `es.json`).
 - **Usage**: In Vue components, use the `$t('key.path')` function to display translated text.
-- **Language Switching**: The `LanguageSwitcher.vue` component provides a dropdown in the header to allow users to change the language manually.
+- **Language Switching**: Users change the language from the user menu in `apps/web/src/components/layout/Sidebar.vue`.
 - **Default Language**: The application will attempt to set the initial language based on the user's browser settings. If the browser's language is not supported, it will default to English.
 
 </PROJECT:ARCHITECTURE_RULES>
