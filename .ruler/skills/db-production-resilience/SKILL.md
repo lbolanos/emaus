@@ -183,8 +183,8 @@ contar el efecto de datos.
 reiniciar pm2. Hasta el 2026-12-26 `migration-cli.ts` imprimía el ❌ y terminaba con código 0: el
 deploy salía verde. El API sigue corriendo la versión anterior, pero el `dist` y el `src/` nuevos ya
 están en el servidor: un `pm2 restart` a mano arrancaría el código nuevo sin esa migración. Las que
-venían detrás sí se aplican (el runner no se para en la primera). `scripts/manual-deploy.sh` no mira
-ese código. En una base creada desde cero el código 1 es lo normal: tres migraciones de datos piden
+venían detrás sí se aplican (el runner no se para en la primera). `scripts/manual-deploy.sh` también se
+detiene ahí y deja el `dist` anterior en su sitio (hasta el 2026-12-27 seguía adelante). En una base creada desde cero el código 1 es lo normal: tres migraciones de datos piden
 filas o variables que ahí no existen.
 
 > Cualquier cambio de **schema** sigue el patrón de `sqlite-migrations` (recreate-table, `transaction = false`).
