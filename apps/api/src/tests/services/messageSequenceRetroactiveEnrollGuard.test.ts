@@ -7,7 +7,8 @@ jest.mock('@/services/emailService', () => ({
 
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-setup';
 import { TestDataFactory } from '../test-utils/testDataFactory';
-import { MessageSequenceService } from '@/services/messageSequenceService';
+import { MessageSequenceService, messageSequenceService } from '@/services/messageSequenceService';
+import { createParticipant } from '@/services/participantService';
 import { AppDataSource } from '@/data-source';
 import { ScheduledMessage } from '@/entities/scheduledMessage.entity';
 import { Retreat } from '@/entities/retreat.entity';
@@ -98,6 +99,26 @@ describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 
 		it('birthday: nunca retroactivo (computeScheduledFor elige la próxima ocurrencia)', () => {
 			expect(svc.isRetroactiveAtEnroll('birthday', new Date('2026-09-30T15:00:00.000Z'), now, TZ)).toBe(false);
+		});
+	});
+
+	describe('participant_created anchor', () => {
+		const step = { offsetDays: 0, sendHour: 9 };
+		const retreat = { timezone: TZ } as Retreat;
+		const recorded = { registrationDate: new Date('2026-06-10T18:00:00Z') } as Participant;
+		const dayFor = (joinedAt?: Date) =>
+			svc.computeScheduledFor('participant_created', step, recorded, retreat, joinedAt)?.toISOString();
+
+		it('is the join to the retreat when it came after the record', () => {
+			expect(dayFor(new Date('2026-09-20T18:00:00Z'))).toBe('2026-09-20T15:00:00.000Z');
+		});
+
+		it('is the record when it came after the join', () => {
+			expect(dayFor(new Date('2026-05-01T18:00:00Z'))).toBe('2026-06-10T15:00:00.000Z');
+		});
+
+		it('is the record for someone who is not in the retreat, like a community member', () => {
+			expect(dayFor()).toBe('2026-06-10T15:00:00.000Z');
 		});
 	});
 
@@ -233,6 +254,55 @@ describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 			expect(await svc.enrollSequence(seq)).toBe(1);
 			const [row] = await AppDataSource.getRepository(ScheduledMessage).find({ where: { sequenceId: seq.id } });
 			expect(row.participantId).toBe(returning.id);
+		});
+
+		it('participant_created: registering again with an old record queues every registration message', async () => {
+			// The real registration, not hand-made rows: it reuses the record found
+			// by email and keeps its old registrationDate.
+			const past = await TestDataFactory.createTestRetreat({
+				startDate: new Date(Date.now() - 100 * 86400000),
+				endDate: new Date(Date.now() - 98 * 86400000),
+				timezone: TZ,
+			});
+			const old = await TestDataFactory.createTestParticipant(past.id, {
+				type: 'walker',
+				email: 'returning@example.com',
+				registrationDate: new Date(Date.now() - 120 * 86400000),
+			} as any);
+			await backdateJoin(past.id, old.id, 120);
+			const next = await TestDataFactory.createTestRetreat({
+				startDate: new Date(Date.now() + 60 * 86400000),
+				endDate: new Date(Date.now() + 62 * 86400000),
+				timezone: TZ,
+				isPublic: true,
+			});
+			await svc.createDefaultMessageSequencesForRetreat(next);
+
+			const run = jest.spyOn(messageSequenceService, 'runForRetreat');
+			const { id, registrationDate, lastUpdatedDate, retreatId, ...sameData } = old as any;
+			const registered = await createParticipant({
+				...sameData,
+				type: 'walker',
+				retreatId: next.id,
+				invitedBy: 'Inviter',
+				inviterCellPhone: '5550001111',
+			});
+			await run.mock.results[0].value;
+			run.mockRestore();
+
+			expect(registered.id).toBe(old.id);
+			const rows = await AppDataSource.getRepository(ScheduledMessage).find({
+				where: { participantId: old.id },
+				relations: ['sequence'],
+			});
+			expect(rows.map((r) => r.sequence.name).sort()).toEqual([
+				'Aviso al invitador (nuevo caminante)',
+				'Aviso de privacidad',
+				'Bienvenida al caminante',
+			]);
+			expect(new Set(rows.map((r) => r.retreatId))).toEqual(new Set([next.id]));
+			// The hourly run afterwards does not queue them twice
+			expect(await svc.enrollAll()).toBe(0);
 		});
 
 		it('participant_created: a returning person who joined weeks ago is still not backfilled', async () => {
