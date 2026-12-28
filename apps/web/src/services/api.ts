@@ -657,11 +657,6 @@ export const exportBadgesToDocx = async (retreatId: string): Promise<void> => {
 };
 
 // Retreat Role Management API functions
-export const getRetreatUsers = async (retreatId: string) => {
-  const response = await api.get(`/retreat-roles/retreat/${retreatId}/users`);
-  return response.data;
-};
-
 export const inviteUserToRetreat = async (
   retreatId: string,
   data: {
@@ -684,21 +679,6 @@ export const removeUserFromRetreat = async (
 ) => {
   const response = await api.delete(
     `/retreat-roles/retreat/${retreatId}/users/${userId}`,
-  );
-  return response.data;
-};
-
-export const updateUserRetreatRole = async (
-  retreatId: string,
-  userId: string,
-  data: {
-    roleId: number;
-    expiresAt?: Date;
-  },
-) => {
-  const response = await api.put(
-    `/retreat-roles/retreat/${retreatId}/users/${userId}`,
-    data,
   );
   return response.data;
 };
@@ -759,17 +739,6 @@ export const getRetreatUsersWithFilters = async (
   return response.data;
 };
 
-export const assignRetreatRole = async (data: {
-  userId: string;
-  retreatId: string;
-  roleId: number;
-  invitedBy?: string;
-  expiresAt?: Date;
-}) => {
-  const response = await api.post("/retreat-roles", data);
-  return response.data;
-};
-
 export const revokeRetreatRole = async (
   retreatId: string,
   userId: string,
@@ -784,51 +753,7 @@ export const revokeRetreatRole = async (
   return response.data;
 };
 
-export const getUserRetreatPermissions = async (
-  retreatId: string,
-  userId: string,
-) => {
-  const response = await api.get(
-    `/retreat-roles/${retreatId}/users/${userId}/permissions`,
-  );
-  return response.data;
-};
-
-export const getAvailableRoles = async () => {
-  const response = await api.get("/roles");
-  return response.data;
-};
-
 // Audit Log API functions
-export const getAuditLogs = async (
-  retreatId: string,
-  options?: {
-    actionType?: string;
-    resourceType?: string;
-    targetUserId?: string;
-    limit?: number;
-    offset?: number;
-    startDate?: string;
-    endDate?: string;
-  },
-) => {
-  const params = new URLSearchParams();
-  if (options?.actionType) params.append("actionType", options.actionType);
-  if (options?.resourceType)
-    params.append("resourceType", options.resourceType);
-  if (options?.targetUserId)
-    params.append("targetUserId", options.targetUserId);
-  if (options?.limit) params.append("limit", options.limit.toString());
-  if (options?.offset) params.append("offset", options.offset.toString());
-  if (options?.startDate) params.append("startDate", options.startDate);
-  if (options?.endDate) params.append("endDate", options.endDate);
-
-  const response = await api.get(
-    `/audit/retreat/${retreatId}?${params.toString()}`,
-  );
-  return response.data;
-};
-
 export const getUserAuditLogs = async (
   userId: string,
   options?: {
@@ -843,23 +768,6 @@ export const getUserAuditLogs = async (
   if (options?.offset) params.append("offset", options.offset.toString());
 
   const response = await api.get(`/audit/user/${userId}?${params.toString()}`);
-  return response.data;
-};
-
-export const getAuditStats = async (
-  retreatId: string,
-  options?: {
-    startDate?: string;
-    endDate?: string;
-  },
-) => {
-  const params = new URLSearchParams();
-  if (options?.startDate) params.append("startDate", options.startDate);
-  if (options?.endDate) params.append("endDate", options.endDate);
-
-  const response = await api.get(
-    `/audit/retreat/${retreatId}/stats?${params.toString()}`,
-  );
   return response.data;
 };
 
