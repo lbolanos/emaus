@@ -514,6 +514,19 @@ describe('ResponsabilityAttachmentsDialog — markdown downloads', () => {
 		expect(pdfHtml).toHaveBeenCalled();
 		expect(pdfSave).toHaveBeenCalledWith('Charla.pdf');
 	});
+
+	it('downloadPdf leaves out the characters the PDF fonts cannot draw', async () => {
+		apiList.mockResolvedValueOnce([
+			makeAttachment({ id: 'm2', kind: 'markdown', fileName: 'Guion.md', content: 'Día 1 🚌\n\nparroquia → casa' }),
+		]);
+		const wrapper = await mountDialog();
+		await wrapper
+			.findAll('button')
+			.find((b) => b.text().includes('⬇ PDF'))!
+			.trigger('click');
+		// Line breaks survive: they are what makes the markdown
+		expect((pdfHtml.mock.lastCall![0] as HTMLElement).textContent).toBe('Día 1 \n\nparroquia -> casa');
+	});
 });
 
 describe('ResponsabilityAttachmentsDialog — sanitises every markdown it renders (round 5)', () => {

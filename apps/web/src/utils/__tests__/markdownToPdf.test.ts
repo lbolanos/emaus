@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import jsPDF from 'jspdf';
 import { marked } from 'marked';
 import { buildPreparationPdf, toUnits, flattenInline } from '../markdownToPdf';
 
@@ -228,5 +229,180 @@ describe('buildPreparationPdf — imágenes intercaladas', () => {
 			[`- ${img(1)} primer punto`, '- segundo punto', '', `> ${img(2)} una cita`].join('\n'),
 		);
 		expect(countImages(pdf)).toBe(2);
+	});
+});
+
+/**
+ * Where things land on the page. The content stream is compressed, so these
+ * record what is asked of jsPDF: every text and every image, with its position.
+ */
+describe('buildPreparationPdf — layout', () => {
+	const RIGHT_EDGE = 210 - 16;
+	const BOTTOM_EDGE = 297 - 18;
+	const HEADER_RULE = 16.5;
+	const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+	const LONG_HEADING =
+		'Cómo acompañar a los caminantes durante el fin de semana del retiro sin perder de vista el horario';
+
+	interface DrawnText {
+		text: string;
+		font: string;
+		x: number;
+		y: number;
+		right: number;
+		page: number;
+	}
+	let texts: DrawnText[];
+	let images: Array<{ left: number; right: number; top: number; bottom: number }>;
+
+	// `text` lives on each document, not on the prototype: this hook runs on creation.
+	const events = (jsPDF.API as unknown as { events: unknown[] }).events;
+	const recorder = [
+		'initialized',
+		function (this: jsPDF) {
+			const { text, addImage } = this as unknown as Record<string, (...args: unknown[]) => unknown>;
+			Object.assign(this, {
+				text: (value: string | string[], x: number, y: number, ...rest: unknown[]) => {
+					texts.push({
+						text: String(value),
+						font: this.getFont().fontName,
+						x,
+						y,
+						right: x + this.getTextWidth(String(value)),
+						page: this.getCurrentPageInfo().pageNumber,
+					});
+					return text.call(this, value, x, y, ...rest);
+				},
+				addImage: (...args: unknown[]) => {
+					// (data, [format,] x, y, width, height)
+					const [x, y, width, height] = args.filter((arg) => typeof arg === 'number') as number[];
+					images.push({ left: x, right: x + width, top: y, bottom: y + height });
+					return addImage.apply(this, args);
+				},
+			});
+		},
+	];
+
+	beforeEach(() => {
+		texts = [];
+		images = [];
+		events.push(recorder);
+		vi.stubGlobal('fetch', async () => {
+			const bytes = Uint8Array.from(atob(PNG), (c) => c.charCodeAt(0));
+			return { blob: async () => new Blob([bytes], { type: 'image/png' }) } as unknown as Response;
+		});
+	});
+	afterEach(() => {
+		events.splice(events.indexOf(recorder), 1);
+		vi.unstubAllGlobals();
+	});
+
+	/** Headings are drawn letter by letter, in the serif font. */
+	const headingLetters = () => texts.filter((t) => t.font === 'times' && t.text.length === 1);
+	const baselines = (letters: DrawnText[]) => [...new Set(letters.map((t) => t.y))];
+
+	it.each([1, 2, 3])('wraps a level %i heading that is wider than the page', async (depth) => {
+		await buildRaw(`${'#'.repeat(depth)} ${LONG_HEADING}\n\nAfter`);
+		const letters = headingLetters();
+		expect(Math.max(...letters.map((t) => t.right))).toBeLessThanOrEqual(RIGHT_EDGE);
+		expect(baselines(letters).length).toBeGreaterThan(1);
+		// No word is lost or cut: only the spaces at the line breaks go away.
+		expect(letters.map((t) => t.text).join('').replace(/ /g, '')).toBe(
+			LONG_HEADING.toUpperCase().replace(/ /g, ''),
+		);
+		const after = texts.find((t) => t.text === 'After');
+		expect(after?.y).toBeGreaterThan(Math.max(...letters.map((t) => t.y)));
+	});
+
+	it('keeps a heading that fits on one line', async () => {
+		await buildRaw('## Peticiones previas al retiro');
+		expect(baselines(headingLetters())).toHaveLength(1);
+	});
+
+	it('never splits a wrapped heading between two pages', async () => {
+		const heading = Array(3).fill(LONG_HEADING).join(' ');
+		const pages = new Set<number>();
+		// One more paragraph each time walks the heading across the page break
+		for (let paragraphs = 24; paragraphs <= 36; paragraphs++) {
+			texts = [];
+			await buildRaw(`${'Relleno\n\n'.repeat(paragraphs)}# ${heading}`);
+			const letters = headingLetters();
+			expect(new Set(letters.map((t) => t.page)).size).toBe(1);
+			expect(Math.max(...letters.map((t) => t.y))).toBeLessThanOrEqual(BOTTOM_EDGE);
+			pages.add(letters[0].page);
+		}
+		expect([...pages]).toEqual([1, 2]);
+	});
+
+	it('leaves the logo between the header rule and the title', async () => {
+		await buildRaw('Text', { title: 'Solicitud de Apoyo al Párroco', logoUrl: '/logo.png' });
+		const title = texts.find((t) => t.text === 'Solicitud de Apoyo al Párroco');
+		expect(images).toHaveLength(1);
+		expect(images[0].top).toBeGreaterThan(HEADER_RULE + 2);
+		// 16pt letters rise 4mm above their baseline
+		expect(images[0].bottom).toBeLessThan(title!.y - 4 - 2);
+	});
+
+	it('keeps a label and its text together at the end of a page', async () => {
+		const pages = new Set<number>();
+		for (let paragraphs = 24; paragraphs <= 36; paragraphs++) {
+			texts = [];
+			await buildRaw(`${'Relleno\n\n'.repeat(paragraphs)}**Obediencia:** Seamos obedientes`);
+			const label = texts.find((t) => t.text === 'Obediencia:');
+			const first = texts.find((t) => t.text === 'Seamos');
+			expect([first?.page, first?.y]).toEqual([label?.page, label?.y]);
+			pages.add(label!.page);
+		}
+		expect([...pages]).toEqual([1, 2]);
+	});
+
+	describe('characters the PDF fonts do not have', () => {
+		const WIN_ANSI = /^[ -~\u00a0-\u00ff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/;
+		const garbled = () => texts.map((t) => t.text).filter((t) => !WIN_ANSI.test(t));
+
+		/** A canvas where every symbol is as wide as `ems`. */
+		const stubCanvas = (ems: number) =>
+			vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+				measureText: () => ({ width: 96 * ems }),
+				fillText: () => {},
+			} as never);
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('draws them as an image in their place', async () => {
+			stubCanvas(1);
+			vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(`data:image/png;base64,${PNG}`);
+			await buildRaw('**Salmo 103,8** 📖 _“El Señor es compasivo”_');
+			expect(garbled()).toEqual([]);
+			expect(images).toHaveLength(1);
+			const before = texts.find((t) => t.text === '103,8')!;
+			const after = texts.find((t) => t.text === '“El')!;
+			expect(images[0].left).toBeGreaterThan(before.right);
+			expect(images[0].right).toBeLessThan(after.x);
+			// On the line of the text, not on another one
+			expect(images[0].top).toBeLessThan(before.y);
+			expect(images[0].bottom).toBeGreaterThan(before.y);
+			expect(images[0].bottom - images[0].top).toBeLessThan(6);
+		});
+
+		it('leaves them out, and the text readable, without a canvas', async () => {
+			vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+			await buildRaw('🙏🏽 Oremos☀️juntos');
+			expect(garbled()).toEqual([]);
+			expect(images).toHaveLength(0);
+			expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Oremos', 'juntos']));
+		});
+
+		it('spells out arrows in tables and drops other symbols from titles and tables', async () => {
+			await buildRaw('## 📖 Lecturas\n\n| Día | Ruta |\n| --- | --- |\n| 1 | parroquia → casa 🚌 |', {
+				title: 'Guion 🚌',
+				meta: '7ª ✨\nmiércoles',
+			});
+			const drawn = texts.map((t) => t.text);
+			expect(garbled()).toEqual([]);
+			expect(drawn).toEqual(expect.arrayContaining(['parroquia -> casa', 'Guion', '7ª', 'miércoles']));
+			expect(headingLetters().map((t) => t.text).join('')).toBe('LECTURAS');
+		});
 	});
 });

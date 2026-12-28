@@ -320,6 +320,7 @@ import {
 import { renderMarkdown } from '@/composables/useMarkdown';
 import jsPDF from 'jspdf';
 import { printMarkdownDocument } from '@/composables/usePrintableDocument';
+import { toPdfText } from '@/utils/pdfSymbols';
 import {
   responsabilityAttachmentApi,
   type ResponsabilityAttachmentDTO,
@@ -708,7 +709,7 @@ function printMarkdown(att: ResponsabilityAttachmentDTO) {
 function downloadPdf(att: ResponsabilityAttachmentDTO) {
   try {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-    const html = renderMarkdown(att.content ?? '');
+    const html = renderMarkdown(toPdfText(att.content ?? ''));
     const wrapper = document.createElement('div');
     wrapper.innerHTML = html;
     wrapper.style.padding = '40px';
