@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import jsPDF from 'jspdf';
 import { marked } from 'marked';
 import { buildPreparationPdf, toUnits, flattenInline } from '../markdownToPdf';
 
@@ -228,5 +229,114 @@ describe('buildPreparationPdf — imágenes intercaladas', () => {
 			[`- ${img(1)} primer punto`, '- segundo punto', '', `> ${img(2)} una cita`].join('\n'),
 		);
 		expect(countImages(pdf)).toBe(2);
+	});
+});
+
+/**
+ * Where things land on the page. The content stream is compressed, so these
+ * record what is asked of jsPDF: every text and every image, with its position.
+ */
+describe('buildPreparationPdf — layout', () => {
+	const RIGHT_EDGE = 210 - 16;
+	const BOTTOM_EDGE = 297 - 18;
+	const HEADER_RULE = 16.5;
+	const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+	const LONG_HEADING =
+		'Cómo acompañar a los caminantes durante el fin de semana del retiro sin perder de vista el horario';
+
+	interface DrawnText {
+		text: string;
+		font: string;
+		y: number;
+		right: number;
+		page: number;
+	}
+	let texts: DrawnText[];
+	let images: Array<{ top: number; bottom: number }>;
+
+	// `text` lives on each document, not on the prototype: this hook runs on creation.
+	const events = (jsPDF.API as unknown as { events: unknown[] }).events;
+	const recorder = [
+		'initialized',
+		function (this: jsPDF) {
+			const { text, addImage } = this as unknown as Record<string, (...args: unknown[]) => unknown>;
+			Object.assign(this, {
+				text: (value: string, x: number, y: number, ...rest: unknown[]) => {
+					texts.push({
+						text: value,
+						font: this.getFont().fontName,
+						y,
+						right: x + this.getTextWidth(value),
+						page: this.getCurrentPageInfo().pageNumber,
+					});
+					return text.call(this, value, x, y, ...rest);
+				},
+				addImage: (...args: unknown[]) => {
+					// (data, x, y, width, height)
+					images.push({ top: args[2] as number, bottom: (args[2] as number) + (args[4] as number) });
+					return addImage.apply(this, args);
+				},
+			});
+		},
+	];
+
+	beforeEach(() => {
+		texts = [];
+		images = [];
+		events.push(recorder);
+		vi.stubGlobal('fetch', async () => {
+			const bytes = Uint8Array.from(atob(PNG), (c) => c.charCodeAt(0));
+			return { blob: async () => new Blob([bytes], { type: 'image/png' }) } as unknown as Response;
+		});
+	});
+	afterEach(() => {
+		events.splice(events.indexOf(recorder), 1);
+		vi.unstubAllGlobals();
+	});
+
+	/** Headings are drawn letter by letter, in the serif font. */
+	const headingLetters = () => texts.filter((t) => t.font === 'times' && t.text.length === 1);
+	const baselines = (letters: DrawnText[]) => [...new Set(letters.map((t) => t.y))];
+
+	it.each([1, 2, 3])('wraps a level %i heading that is wider than the page', async (depth) => {
+		await buildRaw(`${'#'.repeat(depth)} ${LONG_HEADING}\n\nAfter`);
+		const letters = headingLetters();
+		expect(Math.max(...letters.map((t) => t.right))).toBeLessThanOrEqual(RIGHT_EDGE);
+		expect(baselines(letters).length).toBeGreaterThan(1);
+		// No word is lost or cut: only the spaces at the line breaks go away.
+		expect(letters.map((t) => t.text).join('').replace(/ /g, '')).toBe(
+			LONG_HEADING.toUpperCase().replace(/ /g, ''),
+		);
+		const after = texts.find((t) => t.text === 'After');
+		expect(after?.y).toBeGreaterThan(Math.max(...letters.map((t) => t.y)));
+	});
+
+	it('keeps a heading that fits on one line', async () => {
+		await buildRaw('## Peticiones previas al retiro');
+		expect(baselines(headingLetters())).toHaveLength(1);
+	});
+
+	it('never splits a wrapped heading between two pages', async () => {
+		const heading = Array(3).fill(LONG_HEADING).join(' ');
+		const pages = new Set<number>();
+		// One more paragraph each time walks the heading across the page break
+		for (let paragraphs = 24; paragraphs <= 36; paragraphs++) {
+			texts = [];
+			await buildRaw(`${'Relleno\n\n'.repeat(paragraphs)}# ${heading}`);
+			const letters = headingLetters();
+			expect(new Set(letters.map((t) => t.page)).size).toBe(1);
+			expect(Math.max(...letters.map((t) => t.y))).toBeLessThanOrEqual(BOTTOM_EDGE);
+			pages.add(letters[0].page);
+		}
+		expect([...pages]).toEqual([1, 2]);
+	});
+
+	it('leaves the logo between the header rule and the title', async () => {
+		await buildRaw('Text', { title: 'Solicitud de Apoyo al Párroco', logoUrl: '/logo.png' });
+		const title = texts.find((t) => t.text === 'Solicitud de Apoyo al Párroco');
+		expect(images).toHaveLength(1);
+		expect(images[0].top).toBeGreaterThan(HEADER_RULE + 2);
+		// 16pt letters rise 4mm above their baseline
+		expect(images[0].bottom).toBeLessThan(title!.y - 4 - 2);
 	});
 });

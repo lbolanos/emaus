@@ -263,24 +263,38 @@ function writeRich(
 	return ctx.y - before;
 }
 
-/** Versalitas simuladas: jsPDF no tiene small-caps. */
-function writeSmallCaps(
-	ctx: Ctx,
+/**
+ * Simulated small caps: jsPDF has none. Places one character after another and
+ * returns the total width; `draw` gets each one with its offset.
+ */
+function layoutSmallCaps(
+	doc: jsPDF,
 	text: string,
-	opts: { size: number; color: [number, number, number]; family?: string },
-) {
-	const { doc } = ctx;
-	const family = opts.family ?? SERIF;
-	setFont(doc, family, true);
-	doc.setTextColor(...opts.color);
-	let x = MARGIN_X;
+	size: number,
+	draw?: (glyph: string, offset: number) => void,
+): number {
+	setFont(doc, SERIF, true);
+	let width = 0;
 	for (const ch of text) {
 		const isLower = ch !== ch.toUpperCase() && ch === ch.toLowerCase();
-		doc.setFontSize(isLower ? opts.size * 0.82 : opts.size);
+		doc.setFontSize(isLower ? size * 0.82 : size);
 		const glyph = isLower ? ch.toUpperCase() : ch;
-		doc.text(glyph, x, ctx.y);
-		x += doc.getTextWidth(glyph);
+		draw?.(glyph, width);
+		width += doc.getTextWidth(glyph);
 	}
+	return width;
+}
+
+/** Splits a small-caps text into lines that fit between the margins. */
+function wrapSmallCaps(doc: jsPDF, text: string, size: number): string[] {
+	const lines: string[] = [];
+	for (const word of text.split(' ')) {
+		const last = lines.length - 1;
+		const candidate = last < 0 ? word : `${lines[last]} ${word}`;
+		if (last >= 0 && layoutSmallCaps(doc, candidate, size) <= CONTENT_W) lines[last] = candidate;
+		else lines.push(word);
+	}
+	return lines;
 }
 
 function drawHeading(ctx: Ctx, token: Tokens.Heading) {
@@ -295,12 +309,22 @@ function drawHeading(ctx: Ctx, token: Tokens.Heading) {
 	const size = token.depth <= 1 ? 15 : token.depth === 2 ? 12.5 : 11;
 	const color = token.depth <= 1 ? NAVY : token.depth === 2 ? BLUE : SLATE;
 
-	ensureSpace(ctx, size * 0.7 + 6);
-	ctx.y += token.depth === 1 ? 3 : 5;
-	ensureSpace(ctx, size * 0.7 + 4);
+	const lines = wrapSmallCaps(doc, text, size);
+	const lineHeight = size * 0.42 * ctx.leading;
+	// The lines after the first one, so that a page break never splits a heading
+	const extra = (lines.length - 1) * lineHeight;
 
-	writeSmallCaps(ctx, text, { size, color });
-	ctx.y += 1.6;
+	ensureSpace(ctx, size * 0.7 + 6 + extra);
+	ctx.y += token.depth === 1 ? 3 : 5;
+	ensureSpace(ctx, size * 0.7 + 4 + extra);
+
+	doc.setTextColor(...color);
+	lines.forEach((line, i) => {
+		layoutSmallCaps(doc, line, size, (glyph, offset) => {
+			doc.text(glyph, MARGIN_X + offset, ctx.y + i * lineHeight);
+		});
+	});
+	ctx.y += extra + 1.6;
 	if (token.depth <= 2) {
 		doc.setDrawColor(...(token.depth === 1 ? STEEL : MIST));
 		doc.setLineWidth(token.depth === 1 ? 0.5 : 0.25);
@@ -572,7 +596,10 @@ async function drawHeaderLogo(ctx: Ctx, src: string) {
 			w = maxW;
 			h = (props.height / props.width) * w;
 		}
-		ctx.doc.addImage(dataUrl, MARGIN_X + (CONTENT_W - w) / 2, ctx.y, w, h);
+		// The title is placed by its baseline and its letters rise about 4mm above
+		// it. That room comes from lifting the logo towards the header rule, not
+		// from lowering the title: the priest letter already fills its only page.
+		ctx.doc.addImage(dataUrl, MARGIN_X + (CONTENT_W - w) / 2, ctx.y - 4, w, h);
 		ctx.y += h + 3;
 	} catch (err) {
 		// Sin logo el documento sigue siendo válido; lo que no vale es tumbarlo.

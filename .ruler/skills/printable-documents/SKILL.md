@@ -212,6 +212,9 @@ adaptador (`cleanChurchName`), no en la plantilla.
   `pyftsubset` los deja en ~60 KB cada uno.
 - **Versalitas**: jsPDF no tiene small-caps; se simulan escribiendo carácter a carácter con el
   tamaño reducido en las minúsculas.
+- **`doc.text()` no parte renglones**: lo que no quepa se sale del papel sin error. Los encabezados
+  pasan por `wrapSmallCaps`. Y la `y` del texto es su **línea base**: lo que vaya encima necesita además
+  el alto de las letras (~4 mm a 16pt), o se enciman como el logo y el título de la carta.
 - **Imágenes pegadas al texto** (2026-09-07): si el markdown no deja una línea en blanco entre la
   imagen y el párrafo, marked **no** emite un bloque `image` — la mete DENTRO del párrafo (o del
   encabezado, en `## ![](…)`). Un renderizador que solo dibuje el párrafo que es *exclusivamente*
