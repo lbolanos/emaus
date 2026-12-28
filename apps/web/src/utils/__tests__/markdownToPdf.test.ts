@@ -247,12 +247,13 @@ describe('buildPreparationPdf — layout', () => {
 	interface DrawnText {
 		text: string;
 		font: string;
+		x: number;
 		y: number;
 		right: number;
 		page: number;
 	}
 	let texts: DrawnText[];
-	let images: Array<{ top: number; bottom: number }>;
+	let images: Array<{ left: number; right: number; top: number; bottom: number }>;
 
 	// `text` lives on each document, not on the prototype: this hook runs on creation.
 	const events = (jsPDF.API as unknown as { events: unknown[] }).events;
@@ -261,19 +262,21 @@ describe('buildPreparationPdf — layout', () => {
 		function (this: jsPDF) {
 			const { text, addImage } = this as unknown as Record<string, (...args: unknown[]) => unknown>;
 			Object.assign(this, {
-				text: (value: string, x: number, y: number, ...rest: unknown[]) => {
+				text: (value: string | string[], x: number, y: number, ...rest: unknown[]) => {
 					texts.push({
-						text: value,
+						text: String(value),
 						font: this.getFont().fontName,
+						x,
 						y,
-						right: x + this.getTextWidth(value),
+						right: x + this.getTextWidth(String(value)),
 						page: this.getCurrentPageInfo().pageNumber,
 					});
 					return text.call(this, value, x, y, ...rest);
 				},
 				addImage: (...args: unknown[]) => {
-					// (data, x, y, width, height)
-					images.push({ top: args[2] as number, bottom: (args[2] as number) + (args[4] as number) });
+					// (data, [format,] x, y, width, height)
+					const [x, y, width, height] = args.filter((arg) => typeof arg === 'number') as number[];
+					images.push({ left: x, right: x + width, top: y, bottom: y + height });
 					return addImage.apply(this, args);
 				},
 			});
@@ -338,5 +341,68 @@ describe('buildPreparationPdf — layout', () => {
 		expect(images[0].top).toBeGreaterThan(HEADER_RULE + 2);
 		// 16pt letters rise 4mm above their baseline
 		expect(images[0].bottom).toBeLessThan(title!.y - 4 - 2);
+	});
+
+	it('keeps a label and its text together at the end of a page', async () => {
+		const pages = new Set<number>();
+		for (let paragraphs = 24; paragraphs <= 36; paragraphs++) {
+			texts = [];
+			await buildRaw(`${'Relleno\n\n'.repeat(paragraphs)}**Obediencia:** Seamos obedientes`);
+			const label = texts.find((t) => t.text === 'Obediencia:');
+			const first = texts.find((t) => t.text === 'Seamos');
+			expect([first?.page, first?.y]).toEqual([label?.page, label?.y]);
+			pages.add(label!.page);
+		}
+		expect([...pages]).toEqual([1, 2]);
+	});
+
+	describe('characters the PDF fonts do not have', () => {
+		const WIN_ANSI = /^[ -~\u00a0-\u00ff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/;
+		const garbled = () => texts.map((t) => t.text).filter((t) => !WIN_ANSI.test(t));
+
+		/** A canvas where every symbol is as wide as `ems`. */
+		const stubCanvas = (ems: number) =>
+			vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+				measureText: () => ({ width: 96 * ems }),
+				fillText: () => {},
+			} as never);
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('draws them as an image in their place', async () => {
+			stubCanvas(1);
+			vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(`data:image/png;base64,${PNG}`);
+			await buildRaw('**Salmo 103,8** 📖 _“El Señor es compasivo”_');
+			expect(garbled()).toEqual([]);
+			expect(images).toHaveLength(1);
+			const before = texts.find((t) => t.text === '103,8')!;
+			const after = texts.find((t) => t.text === '“El')!;
+			expect(images[0].left).toBeGreaterThan(before.right);
+			expect(images[0].right).toBeLessThan(after.x);
+			// On the line of the text, not on another one
+			expect(images[0].top).toBeLessThan(before.y);
+			expect(images[0].bottom).toBeGreaterThan(before.y);
+			expect(images[0].bottom - images[0].top).toBeLessThan(6);
+		});
+
+		it('leaves them out, and the text readable, without a canvas', async () => {
+			vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+			await buildRaw('🙏🏽 Oremos☀️juntos');
+			expect(garbled()).toEqual([]);
+			expect(images).toHaveLength(0);
+			expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Oremos', 'juntos']));
+		});
+
+		it('spells out arrows in tables and drops other symbols from titles and tables', async () => {
+			await buildRaw('## 📖 Lecturas\n\n| Día | Ruta |\n| --- | --- |\n| 1 | parroquia → casa 🚌 |', {
+				title: 'Guion 🚌',
+				meta: '7ª ✨\nmiércoles',
+			});
+			const drawn = texts.map((t) => t.text);
+			expect(garbled()).toEqual([]);
+			expect(drawn).toEqual(expect.arrayContaining(['parroquia -> casa', 'Guion', '7ª', 'miércoles']));
+			expect(headingLetters().map((t) => t.text).join('')).toBe('LECTURAS');
+		});
 	});
 });

@@ -212,6 +212,12 @@ adaptador (`cleanChurchName`), no en la plantilla.
   `pyftsubset` los deja en ~60 KB cada uno.
 - **Versalitas**: jsPDF no tiene small-caps; se simulan escribiendo carácter a carácter con el
   tamaño reducido en las minúsculas.
+- **Emojis y flechas**: las fuentes estándar solo tienen WinAnsi, y **un solo** carácter de fuera
+  (📖, 👉, →) estropea la cadena entera, no solo ese carácter. La regla vive en
+  `apps/web/src/utils/pdfSymbols.ts`: el cuerpo de `markdownToPdf` los dibuja como imagen; títulos,
+  tablas y el PDF de `ResponsabilityAttachmentsDialog.vue` (que usa `doc.html()`) pasan por
+  `toPdfText`, que escribe `->` y quita el resto. Cualquier `doc.text()` nuevo con texto de usuario
+  tiene que pasar por ahí.
 - **`doc.text()` no parte renglones**: lo que no quepa se sale del papel sin error. Los encabezados
   pasan por `wrapSmallCaps`. Y la `y` del texto es su **línea base**: lo que vaya encima necesita además
   el alto de las letras (~4 mm a 16pt), o se enciman como el logo y el título de la carta.

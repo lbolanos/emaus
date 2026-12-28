@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { marked, type Token, type Tokens } from 'marked';
+import { SYMBOL_RUN, toPdfText } from './pdfSymbols';
 
 /**
  * Genera el PDF de un documento de preparación **en el navegador**, con panel
@@ -39,6 +40,11 @@ const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
 const SERIF = 'times';
 const SANS = 'helvetica';
+
+/** For what is drawn as plain text, without `writeRich`: titles and tables. */
+function plainText(text: string): string {
+	return toPdfText(text).replace(/\s+/g, ' ').trim();
+}
 
 export type { Piece };
 
@@ -122,6 +128,46 @@ export function flattenInline(tokens: Token[] | undefined, inherited: Piece = { 
 	return out;
 }
 
+interface SymbolImage {
+	dataUrl: string;
+	/** In ems, like the height (`SYMBOL_HEIGHT`). */
+	width: number;
+}
+
+const SYMBOL_HEIGHT = 1.3;
+const symbolImages = new Map<string, SymbolImage | null>();
+
+/** Draws a run of symbols with the browser's own fonts. Null if it has no canvas or nothing to show. */
+function symbolImage(text: string, color: [number, number, number]): SymbolImage | null {
+	const key = `${text}|${color.join()}`;
+	const cached = symbolImages.get(key);
+	if (cached !== undefined) return cached;
+
+	const em = 96;
+	const font = `${em}px sans-serif`;
+	const canvas = document.createElement('canvas');
+	const context = canvas.getContext('2d');
+	let image: SymbolImage | null = null;
+	if (context) {
+		context.font = font;
+		const width = Math.ceil(context.measureText(text).width);
+		if (width > 0) {
+			canvas.width = width;
+			canvas.height = em * SYMBOL_HEIGHT;
+			// Resizing the canvas resets its context
+			context.font = font;
+			context.fillStyle = `rgb(${color.join(',')})`;
+			context.fillText(text, 0, em);
+			image = { dataUrl: canvas.toDataURL('image/png'), width: width / em };
+		}
+	}
+	symbolImages.set(key, image);
+	return image;
+}
+
+/** Font size in points → one em in mm. */
+const emInMm = (size: number) => (size * 25.4) / 72;
+
 function pieceWidth(doc: jsPDF, piece: Piece, family: string, size: number): number {
 	setFont(doc, family, piece.bold, piece.italic);
 	doc.setFontSize(size);
@@ -141,6 +187,8 @@ function ensureSpace(ctx: Ctx, needed: number) {
 export interface TextUnit extends Piece {
 	spaceBefore: boolean;
 	newline?: boolean;
+	/** Characters the PDF fonts do not have: drawn as an image. */
+	symbol?: boolean;
 }
 
 /**
@@ -165,13 +213,18 @@ export function toUnits(pieces: Piece[], forceItalic?: boolean): TextUnit[] {
 				pendingSpace = true;
 				continue;
 			}
-			units.push({
-				...piece,
-				italic: piece.italic || forceItalic,
-				text: chunk,
-				spaceBefore: pendingSpace,
+			// The odd positions of a split with a capture group are the matches
+			chunk.split(SYMBOL_RUN).forEach((text, i) => {
+				if (!text) return;
+				units.push({
+					...piece,
+					italic: piece.italic || forceItalic,
+					text,
+					spaceBefore: pendingSpace,
+					...(i % 2 === 1 && { symbol: true }),
+				});
+				pendingSpace = false;
 			});
-			pendingSpace = false;
 		}
 	}
 	return units;
@@ -216,6 +269,11 @@ function writeRich(
 		return doc.getTextWidth(' ');
 	};
 
+	const unitWidth = (unit: TextUnit) =>
+		unit.symbol
+			? (symbolImage(unit.text, color)?.width ?? 0) * emInMm(size)
+			: pieceWidth(doc, unit, family, size);
+
 	const flush = () => {
 		if (!line.length) {
 			ctx.y += lineHeight;
@@ -232,6 +290,13 @@ function writeRich(
 		doc.setTextColor(...color);
 		line.forEach((unit, i) => {
 			if (i > 0 && unit.spaceBefore) x += spaceWidth();
+			if (unit.symbol) {
+				const image = symbolImage(unit.text, color);
+				const em = emInMm(size);
+				if (image) doc.addImage(image.dataUrl, 'PNG', x, ctx.y - em, image.width * em, SYMBOL_HEIGHT * em);
+				x += unitWidth(unit);
+				return;
+			}
 			setFont(doc, family, unit.bold, unit.italic);
 			doc.setFontSize(size);
 			doc.text(unit.text, x, ctx.y);
@@ -247,7 +312,7 @@ function writeRich(
 			flush();
 			continue;
 		}
-		const w = pieceWidth(doc, unit, family, size);
+		const w = unitWidth(unit);
 		const gap = line.length && unit.spaceBefore ? spaceWidth() : 0;
 		if (lineWidth + gap + w > maxWidth && line.length) {
 			flush();
@@ -299,11 +364,11 @@ function wrapSmallCaps(doc: jsPDF, text: string, size: number): string[] {
 
 function drawHeading(ctx: Ctx, token: Tokens.Heading) {
 	const { doc } = ctx;
-	const text = flattenInline(token.tokens)
-		.map((p) => p.text)
-		.join(' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+	const text = plainText(
+		flattenInline(token.tokens)
+			.map((p) => p.text)
+			.join(' '),
+	);
 	if (!text) return;
 
 	const size = token.depth <= 1 ? 15 : token.depth === 2 ? 12.5 : 11;
@@ -347,7 +412,7 @@ function drawParagraph(ctx: Ctx, token: Tokens.Paragraph) {
 	if (!pieces.length) return;
 
 	const first = pieces[0];
-	const label = first.bold ? first.text.trim() : '';
+	const label = first.bold ? plainText(first.text) : '';
 	const restText = pieces
 		.slice(1)
 		.map((p) => p.text)
@@ -357,7 +422,6 @@ function drawParagraph(ctx: Ctx, token: Tokens.Paragraph) {
 		!!label && label.length <= 24 && (/[:：]$/.test(label) || /^[:：]/.test(restText));
 
 	if (isLabeled) {
-		const startY = ctx.y;
 		ensureSpace(ctx, 5);
 		setFont(ctx.doc, SANS, true);
 		ctx.doc.setFontSize(10.5);
@@ -366,7 +430,6 @@ function drawParagraph(ctx: Ctx, token: Tokens.Paragraph) {
 		const rest = pieces.slice(1);
 		if (rest.length) rest[0] = { ...rest[0], text: rest[0].text.replace(/^\s*[:：]\s*/, '') };
 		// Mismo renglón que el rótulo, indentado a su columna.
-		ctx.y = startY;
 		writeRich(ctx, rest, { indent: LABEL_COL, width: CONTENT_W - LABEL_COL });
 		ctx.y += 1.6;
 		return;
@@ -551,8 +614,8 @@ async function drawBlockquote(ctx: Ctx, token: Tokens.Blockquote) {
 }
 
 function drawTable(ctx: Ctx, token: Tokens.Table) {
-	const head = [token.header.map((cell) => cell.text)];
-	const body = token.rows.map((row) => row.map((cell) => cell.text));
+	const head = [token.header.map((cell) => plainText(cell.text))];
+	const body = token.rows.map((row) => row.map((cell) => plainText(cell.text)));
 
 	autoTable(ctx.doc, {
 		head,
@@ -642,7 +705,7 @@ function paintChrome(doc: jsPDF, input: PdfDocumentInput) {
 			setFont(doc, SANS, false);
 			doc.setFontSize(8);
 			doc.setTextColor(...SLATE);
-			doc.text(input.subtitle, MARGIN_X, 13);
+			doc.text(plainText(input.subtitle), MARGIN_X, 13);
 		}
 		if (input.meta) {
 			setFont(doc, SANS, true);
@@ -650,7 +713,7 @@ function paintChrome(doc: jsPDF, input: PdfDocumentInput) {
 			doc.setTextColor(...NAVY);
 			const lines = input.meta.split('\n');
 			lines.forEach((line, i) => {
-				doc.text(line, PAGE_W - MARGIN_X, 11 + i * 3.4, { align: 'right' });
+				doc.text(plainText(line), PAGE_W - MARGIN_X, 11 + i * 3.4, { align: 'right' });
 			});
 		}
 		doc.setDrawColor(...MIST);
@@ -741,7 +804,7 @@ export async function buildPreparationPdf(input: PdfDocumentInput): Promise<Blob
 	setFont(doc, SERIF, true);
 	doc.setFontSize(16);
 	doc.setTextColor(...NAVY);
-	doc.text(input.title, PAGE_W / 2, ctx.y, { align: 'center' });
+	doc.text(plainText(input.title), PAGE_W / 2, ctx.y, { align: 'center' });
 	ctx.y += 2.4;
 	doc.setDrawColor(...STEEL);
 	doc.setLineWidth(0.6);
