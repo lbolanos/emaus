@@ -396,20 +396,22 @@ export class MessageSequenceService {
 	}
 
 	/**
-	 * When each participant joined the retreat (`retreat_participants.createdAt`),
-	 * by participant id. Cancelled rows count too: a segment may include them,
-	 * and their join date is still the right anchor.
+	 * When each participant joined the retreat, by participant id: the sign-up
+	 * (`retreat_participants.createdAt`) or, for someone who was on the waiting
+	 * list, when they got their place. Cancelled rows count too: a segment may
+	 * include them, and their join date is still the right anchor.
 	 */
 	private async getRetreatJoinDates(retreatId: string, participantId?: string): Promise<Map<string, Date>> {
 		const where: Record<string, unknown> = { retreatId };
 		if (participantId) where.participantId = participantId;
 		const rows = await AppDataSource.getRepository(RetreatParticipant).find({
 			where,
-			select: ['participantId', 'createdAt'],
+			select: ['participantId', 'createdAt', 'leftWaitingListAt'],
 		});
 		const map = new Map<string, Date>();
 		for (const row of rows) {
-			if (row.participantId && row.createdAt) map.set(row.participantId, row.createdAt);
+			const joinedAt = latestDate(row.createdAt, row.leftWaitingListAt);
+			if (row.participantId && joinedAt) map.set(row.participantId, joinedAt);
 		}
 		return map;
 	}

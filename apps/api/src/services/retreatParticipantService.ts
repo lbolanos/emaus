@@ -93,6 +93,7 @@ export interface UpdateHistoryData extends Omit<RetreatSnapshotFields, 'shirtOrd
  */
 export function stripWriteProtectedFields<T extends Record<string, unknown>>(data: T): T {
 	delete (data as { shirtOrderConfirmedAt?: unknown }).shirtOrderConfirmedAt;
+	delete (data as { leftWaitingListAt?: unknown }).leftWaitingListAt;
 	return data;
 }
 
@@ -430,6 +431,10 @@ export const syncRetreatFields = async (
 	const repo = entityManager
 		? entityManager.getRepository(RetreatParticipant)
 		: AppDataSource.getRepository(RetreatParticipant);
+	if (fields.type && fields.type !== 'waiting') {
+		// Before the update below, which overwrites the type this one looks for
+		await repo.update({ participantId, retreatId, type: 'waiting' }, { leftWaitingListAt: new Date() });
+	}
 	await repo.update({ participantId, retreatId }, fields);
 };
 

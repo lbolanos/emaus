@@ -6,6 +6,8 @@ These three screens help you track participants by their situation in the retrea
 
 Shows participants marked as **waiting** (when the retreat capacity is exceeded) who do **not yet have a table assigned**. From here you see their number, name, type (walker or server) and whether they are canceled, so you can decide who to promote when a spot opens up.
 
+When you change their type to walker or server, their registration messages (such as the welcome) are scheduled in the next automatic check, which runs every hour, even if they signed up weeks earlier. WhatsApp ones go to the inbox.
+
 ## Canceled
 
 Lists the retreat's **canceled** participants. You'll see name, email, phone, parish, remaining balance and type, to follow up (for example, refunds or contact). The email is not editable; the other fields are.
