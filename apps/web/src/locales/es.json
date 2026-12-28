@@ -4512,7 +4512,9 @@
       "contact": "Informes",
       "payment": "Costo y pago",
       "whatToBring": "Qué llevar",
-      "registrationQr": "QR de registro"
+      "registrationQr": "QR de registro",
+      "image1": "Imagen 1",
+      "image2": "Imagen 2"
     },
     "slots": {
       "left": "Columna izquierda",
@@ -4536,7 +4538,11 @@
       "current": "Actual",
       "hint": "Se ve mejor con imágenes de al menos 1200 px de ancho.",
       "tooLarge": "La imagen pesa demasiado. Prueba con una más ligera.",
-      "failed": "No se pudo subir la imagen."
+      "failed": "No se pudo subir la imagen.",
+      "image1": "Imagen 1",
+      "image2": "Imagen 2",
+      "blockImagesTitle": "Imágenes dentro del volante",
+      "blockImagesHint": "Cada imagen aparece en su propio bloque. Muévelo en la pestaña Diseño y ajusta su tamaño arrastrando el borde del bloque."
     },
     "texts": {
       "hint": "Deja un campo vacío para usar el texto predeterminado.",
@@ -4660,7 +4666,9 @@
         "contact": "Destacado son los teléfonos y correos (mono de fábrica); las cajitas siguen al Título.",
         "payment": "Destacado es el precio (Oswald de fábrica); Texto, la información de pago.",
         "whatToBring": "Título es \"QUÉ LLEVAR\"; Texto, el subtítulo ámbar y la lista.",
-        "registrationQr": "Destacado es el enlace bajo el código (mono de fábrica); Texto, \"Escanea…\"."
+        "registrationQr": "Destacado es el enlace bajo el código (mono de fábrica); Texto, \"Escanea…\".",
+        "image1": "Elige la imagen en la pestaña Imágenes. El tamaño se ajusta arrastrando el borde derecho del bloque.",
+        "image2": "Elige la imagen en la pestaña Imágenes. El tamaño se ajusta arrastrando el borde derecho del bloque."
       },
       "contentlessNotice": "Este bloque no dibuja nada en este retiro: no tiene teléfonos ni correos. Los estilos quedan guardados para cuando lleguen.",
       "columnGap": "Separación de columnas",

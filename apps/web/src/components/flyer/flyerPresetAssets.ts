@@ -34,6 +34,9 @@ export const FLYER_PRESET_ASSETS: Record<keyof FlyerImages, FlyerPresetAsset[]> 
 		{ url: '/crossRoseButtT.png', label: 'Cruz y rosa' },
 		{ url: '/logo_oficial.png', label: 'Emaús' },
 	],
+	// Picture blocks: always an upload, there is no bundled artwork for them
+	image1: [],
+	image2: [],
 };
 
 export const FLYER_IMAGE_KEYS = [
@@ -42,3 +45,6 @@ export const FLYER_IMAGE_KEYS = [
 	'footerBackground',
 	'logo',
 ] as const satisfies readonly (keyof FlyerImages)[];
+
+/** Pictures shown by the retreat flyer's image blocks (Imágenes tab, retreat only). */
+export const FLYER_BLOCK_IMAGE_KEYS = ['image1', 'image2'] as const satisfies readonly (keyof FlyerImages)[];

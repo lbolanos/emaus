@@ -88,6 +88,9 @@ export const flyerBlockIdSchema = z.enum([
 	'payment',
 	'whatToBring',
 	'registrationQr',
+	// Free picture blocks; the URL lives in `images.image1` / `images.image2`
+	'image1',
+	'image2',
 ]);
 export type FlyerBlockId = z.infer<typeof flyerBlockIdSchema>;
 
@@ -126,6 +129,8 @@ export const flyerAssetKindSchema = z.enum([
 	'headerBackground',
 	'footerBackground',
 	'logo',
+	'image1',
+	'image2',
 ]);
 export type FlyerAssetKind = z.infer<typeof flyerAssetKindSchema>;
 
@@ -152,7 +157,7 @@ export type UploadFlyerAsset = z.infer<typeof uploadFlyerAssetSchema>['body'];
 export const flyerOptionsSchema = z.object({
 	/** 1 = legacy (no `blocks`); 2 = block layout. Resolved on read, never migrated in place. */
 	layoutVersion: z.number().int().min(1).max(FLYER_LAYOUT_VERSION).optional(),
-	// Capped: there are only 8 block ids, and the canvas mounts a component per entry,
+	// Capped: there are only 10 block ids, and the canvas mounts a component per entry,
 	// so an unbounded array would let one coordinator freeze the flyer for everyone else.
 	blocks: z.array(flyerBlockLayoutSchema).max(32).optional(),
 	images: flyerImagesSchema.optional(),

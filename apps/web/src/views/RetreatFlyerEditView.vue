@@ -131,6 +131,23 @@
 								:model-value="store.images[key]"
 								@update="store.setImage(key, $event)"
 							/>
+
+							<!-- Free pictures, each shown by its own block on the flyer -->
+							<div class="space-y-4 border-t pt-4" data-block-images>
+								<div>
+									<p class="text-sm font-medium">{{ t('retreatFlyerEditor.images.blockImagesTitle') }}</p>
+									<p class="text-[11px] text-muted-foreground">
+										{{ t('retreatFlyerEditor.images.blockImagesHint') }}
+									</p>
+								</div>
+								<FlyerImagePicker
+									v-for="key in FLYER_BLOCK_IMAGE_KEYS"
+									:key="key"
+									:image-key="key"
+									:model-value="store.images[key]"
+									@update="setBlockImage(key, $event)"
+								/>
+							</div>
 						</TabsContent>
 
 						<TabsContent value="texts" class="mt-4">
@@ -255,7 +272,7 @@ import FlyerDesignPanel from '@/components/flyer/editor/FlyerDesignPanel.vue';
 import FlyerTextPanel from '@/components/flyer/editor/FlyerTextPanel.vue';
 import FlyerImagePicker from '@/components/flyer/editor/FlyerImagePicker.vue';
 import FlyerTemplatePanel from '@/components/flyer/editor/FlyerTemplatePanel.vue';
-import { FLYER_IMAGE_KEYS } from '@/components/flyer/flyerPresetAssets';
+import { FLYER_BLOCK_IMAGE_KEYS, FLYER_IMAGE_KEYS } from '@/components/flyer/flyerPresetAssets';
 import { FLYER_PRESET_IMAGES } from '@/components/flyer/blockRegistry';
 
 const route = useRoute();
@@ -319,6 +336,17 @@ async function copyDesignFrom(sourceId: string) {
 		const select = document.querySelector('[data-copy-design-select]') as HTMLSelectElement | null;
 		if (select) select.value = '';
 	}
+}
+
+/**
+ * Picking a picture for an image block also turns the block on: those blocks
+ * start hidden, and an upload that changes nothing on the preview reads as
+ * broken. Clearing the picture hides the block again so no empty box is left.
+ */
+function setBlockImage(key: (typeof FLYER_BLOCK_IMAGE_KEYS)[number], url: string | undefined) {
+	store.setImage(key, url);
+	const block = store.blocks.find((b) => b.id === key);
+	if (block && block.visible === !url) store.toggleVisibility(key);
 }
 
 /** Double-clicked copy on the flyer: open the Texts tab on that exact field. */

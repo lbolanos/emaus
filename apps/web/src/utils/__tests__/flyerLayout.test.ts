@@ -26,8 +26,13 @@ describe('resolveFlyerLayout', () => {
 			const resolved = resolveFlyerLayout({ showQrCodesRegistration: false });
 			const qr = resolved.blocks.find((b) => b.id === 'registrationQr');
 			expect(qr?.visible).toBe(false);
-			// Every other block stays visible
-			expect(resolved.blocks.filter((b) => b.visible === false)).toHaveLength(1);
+			// Every other block keeps its default: only the picture blocks start hidden
+			expect(
+				resolved.blocks
+					.filter((b) => b.visible === false)
+					.map((b) => b.id)
+					.sort(),
+			).toEqual(['image1', 'image2', 'registrationQr']);
 		});
 
 		it('translates the deprecated showQrCodes flag too', () => {
@@ -167,7 +172,14 @@ describe('moveBlockInLayout', () => {
 
 	it('moves a block to another slot at the requested index', () => {
 		const moved = moveBlockInLayout(layout(), 'intro', 'right', 1);
-		expect(inSlot(moved, 'right')).toEqual(['registrationQr', 'intro', 'contact', 'payment']);
+		expect(inSlot(moved, 'right')).toEqual([
+			'registrationQr',
+			'intro',
+			'contact',
+			'payment',
+			'image1',
+			'image2',
+		]);
 		expect(inSlot(moved, 'left')).toEqual(['startTime', 'location', 'endTime']);
 	});
 
@@ -206,5 +218,23 @@ describe('moveBlockInLayout', () => {
 		const snapshot = JSON.stringify(original);
 		moveBlockInLayout(original, 'intro', 'wide', 0);
 		expect(JSON.stringify(original)).toBe(snapshot);
+	});
+});
+
+describe('picture blocks on flyers saved before they existed', () => {
+	it('adds them hidden, so a stored design keeps its look', () => {
+		const resolved = resolveFlyerLayout({
+			layoutVersion: 2,
+			blocks: [{ id: 'intro', slot: 'left', order: 0, visible: true }],
+		});
+		const pictures = resolved.blocks.filter((b) => b.id === 'image1' || b.id === 'image2');
+		expect(pictures).toHaveLength(2);
+		expect(pictures.every((b) => b.visible === false)).toBe(true);
+	});
+
+	it('keeps the picture URLs in the resolved images', () => {
+		const resolved = resolveFlyerLayout({ images: { image1: 'https://a/x.webp', image2: 'https://a/y.webp' } });
+		expect(resolved.images.image1).toBe('https://a/x.webp');
+		expect(resolved.images.image2).toBe('https://a/y.webp');
 	});
 });

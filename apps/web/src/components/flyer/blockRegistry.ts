@@ -1,4 +1,4 @@
-import type { Component } from 'vue';
+import { defineComponent, h, type Component, type PropType } from 'vue';
 import type {
 	FlyerBlockId,
 	FlyerBlockLayout,
@@ -15,6 +15,18 @@ import FlyerBlockContact from './blocks/FlyerBlockContact.vue';
 import FlyerBlockPayment from './blocks/FlyerBlockPayment.vue';
 import FlyerBlockWhatToBring from './blocks/FlyerBlockWhatToBring.vue';
 import FlyerBlockRegistrationQr from './blocks/FlyerBlockRegistrationQr.vue';
+import FlyerBlockImage from './blocks/FlyerBlockImage.vue';
+import type { FlyerContent } from '@/composables/useFlyerContent';
+
+/** The column renders every block as `<component :is :content>`; this binds
+ *  which picture an image block shows without the column knowing about it. */
+function imageBlock(imageKey: 'image1' | 'image2'): Component {
+	return defineComponent({
+		name: `FlyerBlock_${imageKey}`,
+		props: { content: { type: Object as PropType<FlyerContent>, required: true } },
+		setup: (props) => () => h(FlyerBlockImage, { content: props.content, imageKey }),
+	});
+}
 
 export const FLYER_BLOCK_COMPONENTS: Record<FlyerBlockId, Component> = {
 	intro: FlyerBlockIntro,
@@ -25,6 +37,8 @@ export const FLYER_BLOCK_COMPONENTS: Record<FlyerBlockId, Component> = {
 	payment: FlyerBlockPayment,
 	whatToBring: FlyerBlockWhatToBring,
 	registrationQr: FlyerBlockRegistrationQr,
+	image1: imageBlock('image1'),
+	image2: imageBlock('image2'),
 };
 
 /**
@@ -44,6 +58,9 @@ export const FLYER_BLOCK_FONT_SLOTS: Record<FlyerBlockId, FlyerFontSlot[]> = {
 	whatToBring: ['title', 'body'],
 	// emphasis = the registration domain under the code, monospaced as designed
 	registrationQr: ['title', 'emphasis', 'body'],
+	// Pictures only: no lettering to tune
+	image1: [],
+	image2: [],
 };
 
 export const FLYER_SLOTS: FlyerSlot[] = ['left', 'right', 'wide'];
@@ -61,6 +78,9 @@ export const FLYER_DEFAULT_LAYOUT: FlyerBlockLayout[] = [
 	{ id: 'contact', slot: 'right', order: 1, visible: true },
 	{ id: 'payment', slot: 'right', order: 2, visible: true },
 	{ id: 'whatToBring', slot: 'wide', order: 0, visible: true },
+	// Off until an image is picked, so existing flyers keep their look
+	{ id: 'image1', slot: 'right', order: 3, visible: false },
+	{ id: 'image2', slot: 'right', order: 4, visible: false },
 ];
 
 /** Built-in images used when a retreat has no override. */
@@ -141,6 +161,9 @@ export const FLYER_BLOCK_STYLE_DEFAULTS: Record<FlyerBlockId, FlyerBlockStyle> =
 		textShadow: true,
 		textAlign: 'left',
 	},
+	// Centred so a block narrowed with the resize edge sits in the middle
+	image1: { textShadow: false, textAlign: 'center' },
+	image2: { textShadow: false, textAlign: 'center' },
 };
 
 /**

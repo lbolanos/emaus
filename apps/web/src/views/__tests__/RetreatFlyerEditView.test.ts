@@ -45,6 +45,7 @@ vi.mock('qrcode.vue', () => ({
 
 import RetreatFlyerEditView from '../RetreatFlyerEditView.vue';
 import { useFlyerEditorStore } from '@/stores/flyerEditorStore';
+import FlyerImagePicker from '@/components/flyer/editor/FlyerImagePicker.vue';
 
 async function mountEditor(flyerOptions?: Record<string, any>) {
 	retreat.flyer_options = flyerOptions;
@@ -310,5 +311,53 @@ describe('RetreatFlyerEditView', () => {
 		await nextTick();
 
 		expect(wrapper.find('#printable-area').text()).toContain('Anímate');
+	});
+	describe('picture blocks', () => {
+		const IMAGE_URL = 'https://emaus-media.s3.us-east-1.amazonaws.com/public-assets/flyer-assets/x-image1.webp';
+
+		const pickerFor = (wrapper: any, key: string) =>
+			wrapper
+				.findAllComponents(FlyerImagePicker)
+				.find((picker: any) => picker.props('imageKey') === key);
+
+		it('offers a picker for each picture block in the Images tab', async () => {
+			const wrapper = await mountEditor();
+			expect(pickerFor(wrapper, 'image1')).toBeTruthy();
+			expect(pickerFor(wrapper, 'image2')).toBeTruthy();
+		});
+
+		it('turns the block on and shows the picture once one is picked', async () => {
+			const wrapper = await mountEditor();
+			expect(previewBlocks(wrapper)).not.toContain('image1');
+
+			pickerFor(wrapper, 'image1').vm.$emit('update', IMAGE_URL);
+			await nextTick();
+
+			expect(slotBlocks(wrapper, 'right')).toContain('image1');
+			const img = wrapper.find('[data-flyer-block="image1"] img[data-flyer-block-image]');
+			expect(img.attributes('src')).toBe(IMAGE_URL);
+		});
+
+		it('hides the block again when the picture is cleared', async () => {
+			const wrapper = await mountEditor();
+			pickerFor(wrapper, 'image1').vm.$emit('update', IMAGE_URL);
+			await nextTick();
+
+			pickerFor(wrapper, 'image1').vm.$emit('update', undefined);
+			await nextTick();
+
+			expect(previewBlocks(wrapper)).not.toContain('image1');
+			expect(useFlyerEditorStore().images.image1).toBeUndefined();
+		});
+
+		it('leaves a block the coordinator already turned on alone when a new picture replaces the old', async () => {
+			const wrapper = await mountEditor();
+			pickerFor(wrapper, 'image2').vm.$emit('update', IMAGE_URL);
+			await nextTick();
+			pickerFor(wrapper, 'image2').vm.$emit('update', `${IMAGE_URL}?v=2`);
+			await nextTick();
+
+			expect(slotBlocks(wrapper, 'right')).toContain('image2');
+		});
 	});
 });

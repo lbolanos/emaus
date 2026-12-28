@@ -1,7 +1,7 @@
 // Guards on the flyer_options schema: it is a free-form JSON column written straight
 // through PUT /retreats/:id, so the schema is the only thing standing between a
 // coordinator and everyone else's flyer.
-import { flyerOptionsSchema, flyerTemplateSchema } from '@repo/types';
+import { flyerOptionsSchema, flyerTemplateSchema, uploadFlyerAssetSchema } from '@repo/types';
 
 const V2 = {
 	layoutVersion: 2,
@@ -71,6 +71,24 @@ describe('flyerOptionsSchema', () => {
 		it('rejects an image string beyond the inline bound', () => {
 			const huge = `data:image/webp;base64,${'A'.repeat(1_000_001)}`;
 			expect(flyerOptionsSchema.safeParse({ images: { logo: huge } }).success).toBe(false);
+		});
+
+		it('keeps the picture blocks: their URLs and their place in the layout', () => {
+			const url = 'https://bucket.s3.us-east-1.amazonaws.com/public-assets/flyer-assets/x-image1.webp';
+			const parsed = flyerOptionsSchema.parse({
+				layoutVersion: 2,
+				blocks: [{ id: 'image1', slot: 'right', order: 0, visible: true, width: 70 }],
+				images: { image1: url, image2: '' },
+			});
+			expect(parsed.images?.image1).toBe(url);
+			expect(parsed.images?.image2).toBeUndefined();
+			expect(parsed.blocks?.[0]).toMatchObject({ id: 'image1', width: 70 });
+		});
+
+		it('holds the picture blocks to the same scheme rules as every other image', () => {
+			expect(
+				flyerOptionsSchema.safeParse({ images: { image1: '//attacker.example/x.png' } }).success,
+			).toBe(false);
 		});
 	});
 
@@ -246,5 +264,17 @@ describe('flyerTemplateSchema', () => {
 		expect(flyerTemplateSchema.safeParse({ ...base, scope: 'personal', name: '  ' }).success).toBe(
 			false,
 		);
+	});
+});
+
+describe('uploadFlyerAssetSchema', () => {
+	const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+
+	it.each(['image1', 'image2'])('accepts an upload for the %s picture block', (kind) => {
+		expect(uploadFlyerAssetSchema.safeParse({ body: { kind, dataUrl } }).success).toBe(true);
+	});
+
+	it('rejects a kind no flyer slot uses', () => {
+		expect(uploadFlyerAssetSchema.safeParse({ body: { kind: 'image3', dataUrl } }).success).toBe(false);
 	});
 });

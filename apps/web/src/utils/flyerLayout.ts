@@ -94,6 +94,8 @@ export function resolveFlyerLayout(raw: Record<string, any> | null | undefined):
 		headerBackground: raw?.images?.headerBackground || undefined,
 		footerBackground: raw?.images?.footerBackground || undefined,
 		logo: raw?.images?.logo || undefined,
+		image1: raw?.images?.image1 || undefined,
+		image2: raw?.images?.image2 || undefined,
 	};
 
 	const storedBlocks: unknown = raw?.blocks;

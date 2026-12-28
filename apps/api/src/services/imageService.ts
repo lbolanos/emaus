@@ -19,7 +19,13 @@ interface ProcessedImage {
  */
 export class FlyerAssetError extends Error {}
 
-export type FlyerAssetKind = 'bodyBackground' | 'headerBackground' | 'footerBackground' | 'logo';
+export type FlyerAssetKind =
+	| 'bodyBackground'
+	| 'headerBackground'
+	| 'footerBackground'
+	| 'logo'
+	| 'image1'
+	| 'image2';
 
 class ImageService {
 	private readonly MAX_SIZE = 512; // pixels

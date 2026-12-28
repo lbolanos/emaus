@@ -4189,7 +4189,9 @@
       "contact": "Contact",
       "payment": "Cost and payment",
       "whatToBring": "What to bring",
-      "registrationQr": "Registration QR"
+      "registrationQr": "Registration QR",
+      "image1": "Image 1",
+      "image2": "Image 2"
     },
     "slots": {
       "left": "Left column",
@@ -4213,7 +4215,11 @@
       "current": "Current",
       "hint": "Works best with images at least 1200 px wide.",
       "tooLarge": "That image is too heavy. Try a lighter one.",
-      "failed": "The image could not be uploaded."
+      "failed": "The image could not be uploaded.",
+      "image1": "Image 1",
+      "image2": "Image 2",
+      "blockImagesTitle": "Pictures inside the flyer",
+      "blockImagesHint": "Each picture shows in its own block. Move it in the Design tab and resize it by dragging the block edge."
     },
     "texts": {
       "hint": "Leave a field empty to use the default text.",
@@ -4337,7 +4343,9 @@
         "contact": "Emphasis is the phones and emails (mono by design); the cards follow the Title.",
         "payment": "Emphasis is the price (Oswald by design); Text, the payment details.",
         "whatToBring": "Title is the heading; Text, the subtitle and the list.",
-        "registrationQr": "Emphasis is the link under the code (mono by design); Text, the scan line."
+        "registrationQr": "Emphasis is the link under the code (mono by design); Text, the scan line.",
+        "image1": "Pick the picture in the Images tab. Resize it by dragging the block right edge.",
+        "image2": "Pick the picture in the Images tab. Resize it by dragging the block right edge."
       },
       "contentlessNotice": "This block draws nothing on this retreat: it has no phone numbers or emails. The styles stay saved for when they do.",
       "columnGap": "Column gap",

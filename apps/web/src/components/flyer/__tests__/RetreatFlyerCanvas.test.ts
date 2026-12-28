@@ -40,9 +40,13 @@ function renderedBlocks(wrapper: ReturnType<typeof mountCanvas>): string[] {
 }
 
 describe('RetreatFlyerCanvas', () => {
-	it('renders every default block', () => {
+	it('renders every default block that starts visible', () => {
 		const wrapper = mountCanvas();
-		expect(renderedBlocks(wrapper).sort()).toEqual(FLYER_DEFAULT_LAYOUT.map((b) => b.id).sort());
+		expect(renderedBlocks(wrapper).sort()).toEqual(
+			FLYER_DEFAULT_LAYOUT.filter((b) => b.visible)
+				.map((b) => b.id)
+				.sort(),
+		);
 	});
 
 	it('renders blocks in slot order: left column, then right column, then the wide row', () => {
@@ -408,5 +412,24 @@ describe('RetreatFlyerCanvas', () => {
 		expect(mountCanvas({ scale: 0.5 }).find('#printable-area').attributes('style')).toContain(
 			'scale(0.5)',
 		);
+	});
+	describe('picture blocks', () => {
+		const withImageBlock = (images: Record<string, string>) =>
+			mountCanvas({
+				layout: FLYER_DEFAULT_LAYOUT.map((b) => (b.id === 'image1' ? { ...b, visible: true } : b)),
+				flyerOptions: { images },
+				imageOverrides: images,
+			});
+
+		it('shows the picture stored for the block', () => {
+			const wrapper = withImageBlock({ image1: 'https://example.com/jesus.webp' });
+			const img = wrapper.find('[data-flyer-block="image1"] img');
+			expect(img.attributes('src')).toBe('https://example.com/jesus.webp');
+		});
+
+		it('draws nothing inside the block while no picture is picked', () => {
+			const wrapper = withImageBlock({});
+			expect(wrapper.find('[data-flyer-block="image1"] img').exists()).toBe(false);
+		});
 	});
 });
