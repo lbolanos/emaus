@@ -8,10 +8,11 @@ jest.mock('@/services/emailService', () => ({
 import { setupTestDatabase, teardownTestDatabase, clearTestData } from '../test-setup';
 import { TestDataFactory } from '../test-utils/testDataFactory';
 import { MessageSequenceService, messageSequenceService } from '@/services/messageSequenceService';
-import { createParticipant } from '@/services/participantService';
+import { createParticipant, updateParticipant } from '@/services/participantService';
 import { AppDataSource } from '@/data-source';
 import { ScheduledMessage } from '@/entities/scheduledMessage.entity';
 import { Retreat } from '@/entities/retreat.entity';
+import { RetreatParticipant } from '@/entities/retreatParticipant.entity';
 import { Participant } from '@/entities/participant.entity';
 import { MessageTemplate } from '@/entities/messageTemplate.entity';
 import type { MessageSequence } from '@/entities/messageSequence.entity';
@@ -303,6 +304,92 @@ describe('MessageSequenceService — M2 retroactive enroll guard', () => {
 			expect(new Set(rows.map((r) => r.retreatId))).toEqual(new Set([next.id]));
 			// The hourly run afterwards does not queue them twice
 			expect(await svc.enrollAll()).toBe(0);
+		});
+
+		describe('leaving the waiting list', () => {
+			/** A walker who has been on the waiting list for `days`, in a retreat with the default sequences. */
+			const waitingFor = async (days: number) => {
+				const retreat = await TestDataFactory.createTestRetreat({
+					startDate: new Date(Date.now() + 60 * 86400000),
+					endDate: new Date(Date.now() + 62 * 86400000),
+					timezone: TZ,
+				});
+				await svc.createDefaultMessageSequencesForRetreat(retreat);
+				const participant = await TestDataFactory.createTestParticipant(retreat.id, {
+					type: 'waiting',
+					registrationDate: new Date(Date.now() - days * 86400000),
+				} as any);
+				await backdateJoin(retreat.id, participant.id, days);
+				return { retreat, participant };
+			};
+			const queuedFor = async (participantId: string) =>
+				(
+					await AppDataSource.getRepository(ScheduledMessage).find({
+						where: { participantId },
+						relations: ['sequence'],
+					})
+				)
+					.map((r) => r.sequence.name)
+					.sort();
+
+			it('queues the welcome when the place comes weeks after signing up', async () => {
+				const { retreat, participant } = await waitingFor(20);
+				await svc.enrollAll();
+				expect(await queuedFor(participant.id)).toEqual([]);
+
+				await updateParticipant(participant.id, { type: 'walker', contextRetreatId: retreat.id } as any);
+				await svc.enrollAll();
+				expect(await queuedFor(participant.id)).toEqual([
+					'Aviso al invitador (nuevo caminante)',
+					'Aviso de privacidad',
+					'Bienvenida al caminante',
+				]);
+				expect(await svc.enrollAll()).toBe(0);
+			});
+
+			it('queues it for both spouses when one of a couple gets the place', async () => {
+				const { retreat, participant } = await waitingFor(20);
+				const spouse = await TestDataFactory.createTestParticipant(retreat.id, {
+					type: 'waiting',
+					registrationDate: new Date(Date.now() - 20 * 86400000),
+				} as any);
+				await backdateJoin(retreat.id, spouse.id, 20);
+				await AppDataSource.query(
+					`UPDATE retreat_participants SET spouseParticipantId = CASE participantId WHEN ? THEN ? ELSE ? END WHERE retreatId = ?`,
+					[participant.id, spouse.id, participant.id, retreat.id],
+				);
+
+				await updateParticipant(participant.id, { type: 'walker', contextRetreatId: retreat.id } as any);
+				await svc.enrollAll();
+				expect(await queuedFor(participant.id)).toContain('Bienvenida al caminante');
+				expect(await queuedFor(spouse.id)).toContain('Bienvenida al caminante');
+			});
+
+			it('is a one-off date: later edits do not move it', async () => {
+				const { retreat, participant } = await waitingFor(20);
+				const leftAt = async () =>
+					(
+						await AppDataSource.getRepository(RetreatParticipant).findOneByOrFail({
+							participantId: participant.id,
+							retreatId: retreat.id,
+						})
+					).leftWaitingListAt?.getTime() ?? null;
+
+				await updateParticipant(participant.id, { type: 'waiting', contextRetreatId: retreat.id } as any);
+				expect(await leftAt()).toBeNull();
+
+				await updateParticipant(participant.id, { type: 'walker', contextRetreatId: retreat.id } as any);
+				const first = await leftAt();
+				expect(Math.abs(Date.now() - first!)).toBeLessThan(60000);
+
+				await AppDataSource.query(
+					`UPDATE retreat_participants SET leftWaitingListAt = '2026-01-01 12:00:00.000' WHERE participantId = ?`,
+					[participant.id],
+				);
+				await updateParticipant(participant.id, { type: 'walker', contextRetreatId: retreat.id } as any);
+				await updateParticipant(participant.id, { type: 'server', contextRetreatId: retreat.id } as any);
+				expect(await leftAt()).toBe(Date.UTC(2026, 0, 1, 12));
+			});
 		});
 
 		it('participant_created: a returning person who joined weeks ago is still not backfilled', async () => {

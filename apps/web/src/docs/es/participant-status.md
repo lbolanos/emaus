@@ -6,6 +6,8 @@ Estas tres pantallas te ayudan a dar seguimiento a los participantes según su s
 
 Muestra a los participantes marcados como **en espera** (cuando se rebasa el cupo del retiro) que todavía **no tienen mesa asignada**. Desde aquí ves su número, nombre, tipo (caminante o servidor) y si están cancelados, para decidir a quién promover cuando se libera un lugar.
 
+Al cambiar su tipo a caminante o servidor, sus mensajes de alta (como la bienvenida) se programan en la siguiente revisión automática, que corre cada hora, aunque se haya inscrito semanas antes. Los de WhatsApp entran a la bandeja.
+
 ## Cancelados
 
 Lista a los participantes **cancelados** del retiro. Verás nombre, correo, teléfono, parroquia, saldo por pagar y tipo, para hacer seguimiento (por ejemplo, reembolsos o contacto). El correo no es editable; los demás datos sí.

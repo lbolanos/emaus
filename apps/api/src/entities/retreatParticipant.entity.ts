@@ -54,6 +54,10 @@ export class RetreatParticipant {
 	@CreateDateColumn()
 	createdAt!: Date;
 
+	// When the row last stopped being 'waiting'. Set only by syncRetreatFields.
+	@Column({ type: 'datetime', nullable: true })
+	leftWaitingListAt?: Date | null;
+
 	// ---- Retreat-specific snapshot fields ----
 
 	@Column({ type: 'varchar', nullable: true })

@@ -202,13 +202,14 @@ describe('PATCH /history/retreat/:retreatId/participant/:participantId/shirt-ord
 		// be invoked without 'new'" (documented in palancasCountWritePath
 		// .test.ts), so the HTTP path is not exercisable here. The strip both
 		// CRUD entry points call is what this unit test pins down.
-		it('stripWriteProtectedFields drops shirtOrderConfirmedAt and keeps the rest', async () => {
+		it('stripWriteProtectedFields drops the fields with their own writer and keeps the rest', async () => {
 			const payload = stripWriteProtectedFields({
 				participantId,
 				retreatId,
 				roleInRetreat: 'server',
 				notes: 'coordinador',
 				shirtOrderConfirmedAt: '2020-01-01 00:00:00',
+				leftWaitingListAt: '2020-01-01 00:00:00',
 			});
 
 			expect(payload).toEqual({
@@ -218,6 +219,7 @@ describe('PATCH /history/retreat/:retreatId/participant/:participantId/shirt-ord
 				notes: 'coordinador',
 			});
 			expect('shirtOrderConfirmedAt' in payload).toBe(false);
+			expect('leftWaitingListAt' in payload).toBe(false);
 		});
 
 		it('is a no-op on payloads that never carried the field', async () => {
